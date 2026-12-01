@@ -99,13 +99,15 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
         "src/main.js": """import Phaser from 'phaser';
 import './style.css';
 
+const GAME_TITLE = __PIXELFORGE_GAME_TITLE__;
+
 class MainScene extends Phaser.Scene {
   constructor() { super('main'); this.score = 0; this.touchDirection = 0; }
   create() {
     const { width, height } = this.scale;
     this.physics.world.setBounds(0, 0, width, height);
     this.add.rectangle(width / 2, height / 2, width, height, 0x17243a);
-    this.add.text(20, 18, 'STAR RUNNER', { fontSize: '22px', color: '#ffffff' });
+    this.add.text(20, 18, GAME_TITLE, { fontSize: '22px', color: '#ffffff' });
     this.scoreText = this.add.text(20, 48, 'Stars: 0', { color: '#b9d7ff' });
     this.platforms = this.physics.add.staticGroup();
     const ground = this.add.rectangle(width / 2, height - 24, width, 48, 0x456b58);
@@ -176,6 +178,10 @@ canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; 
             "Use arrow keys and Space on desktop. Touch controls are available on mobile.\n"
         ),
     }
+
+    files["src/main.js"] = files["src/main.js"].replace(
+        "__PIXELFORGE_GAME_TITLE__", json.dumps(title, ensure_ascii=True)
+    )
 
     target = workspace.resolve(slug)
     if target.exists():

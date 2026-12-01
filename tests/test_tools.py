@@ -100,3 +100,15 @@ def test_scaffold_rolls_back_partial_generation(tmp_path, monkeypatch) -> None:
     assert not result["ok"]
     assert "simulated write failure" in result["error"]
     assert not (tmp_path / "incomplete-game").exists()
+
+def test_phaser_scaffold_uses_requested_title_in_scene_and_escapes_js_string(tmp_path) -> None:
+    title = 'Nova "Rocket" \\ Route'
+    result = build_registry(Workspace(tmp_path)).execute(
+        "create_phaser_game",
+        json.dumps({"name": title, "directory": "nova-rocket"}),
+    )
+    assert result["ok"]
+    generated = (tmp_path / "nova-rocket/src/main.js").read_text(encoding="utf-8")
+    assert f"const GAME_TITLE = {json.dumps(title, ensure_ascii=True)};" in generated
+    assert "this.add.text(20, 18, GAME_TITLE" in generated
+    assert "STAR RUNNER" not in generated
