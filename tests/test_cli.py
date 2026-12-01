@@ -24,7 +24,7 @@ def test_cli_init_creates_phaser_project(tmp_path, monkeypatch, capsys) -> None:
     main()
     assert (output / "package.json").is_file()
     assert (output / "src" / "main.js").is_file()
-    assert "Created Phaser project" in capsys.readouterr().out
+    assert f"Created Phaser 3 project at {output}" in capsys.readouterr().out
 
 
 def test_cli_inspect_reports_empty_workspace(tmp_path, monkeypatch, capsys) -> None:
