@@ -42,3 +42,10 @@ An item is complete only when code, tests, and documentation demonstrate it.
 - [ ] Desktop packaging
 - [ ] Plugin and adapter SDK
 - [ ] Public benchmark tasks
+
+
+## Delivered 2026-12-02 evening
+- Added bounded read-only project verification in src/pixelforge/verify.py.
+- Exposed verify_project to the agent tool registry and pixelforge verify --workspace CLI.
+- Added regression coverage and documentation.
+- Next: add engine-specific inspectors and safe opt-in build adapters.
