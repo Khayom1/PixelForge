@@ -12,6 +12,7 @@ from pixelforge.config import Settings
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
 from pixelforge.tools import build_registry
+from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace
 
 
@@ -54,6 +55,8 @@ def build_parser() -> argparse.ArgumentParser:
     inspect.add_argument("--workspace", required=True, help="Path to the game project directory")
 
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
+    verify = sub.add_parser("verify", help="Run bounded, read-only checks on a game project.")
+    verify.add_argument("--workspace", required=True, help="Path to the game project directory")
     return parser
 
 
@@ -78,6 +81,13 @@ def main() -> None:
             return
 
         settings = Settings.from_env()
+        if args.command == "verify":
+            result = verify_project(Path(args.workspace)).as_dict()
+            print(json.dumps(result, indent=2))
+            if not result["ok"]:
+                raise SystemExit(2)
+            return
+
         if args.command == "diagnose":
             provider = OpenAICompatibleProvider(
                 settings.base_url,
