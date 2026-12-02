@@ -94,3 +94,16 @@ def test_cli_ask_reports_missing_model_configuration(tmp_path, monkeypatch, caps
         main()
     assert error.value.code == 1
     assert "PIXELFORGE_MODEL" in capsys.readouterr().err
+
+
+def test_cli_verify_emits_json(tmp_path, monkeypatch, capsys) -> None:
+    (tmp_path / "package.json").write_text(json.dumps({
+        "name": "demo", "scripts": {"build": "vite build"},
+    }), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").write_text("console.log('ok');", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+    main()
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["project_type"] == "javascript"
+    assert payload["ok"] is True
