@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace, WorkspaceError
 
 
@@ -219,6 +220,12 @@ def build_registry(workspace: Workspace) -> ToolRegistry:
          "additionalProperties": False},
         lambda args: {"written": workspace.write_text(
             required_string(args, "path"), required_text(args, "content"))},
+    ))
+    registry.register(Tool(
+        "verify_project",
+        "Run bounded, read-only checks for a generated JavaScript/Phaser project.",
+        {"type": "object", "properties": {}, "additionalProperties": False},
+        lambda _args: verify_project(workspace.root).as_dict(),
     ))
     registry.register(Tool(
         "create_phaser_game", "Generate a playable Phaser 3 starter project.",
