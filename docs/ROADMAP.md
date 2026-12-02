@@ -15,8 +15,13 @@ An item is complete only when code, tests, and documentation demonstrate it.
 
 ## Near-term
 - [ ] Provider capability discovery and clearer error messages
+  - Detect model/list/health capabilities without leaking credentials; expose actionable CLI diagnostics.
 - [ ] Phaser scene/asset inspection helpers
+  - Parse project metadata and scene entrypoints without executing untrusted project code.
 - [ ] Reusable game-development skill snippets
+  - Versioned, tested prompt/tool recipes for movement, UI, state, audio, and save systems.
+- [ ] Verification command for generated projects
+  - Add a bounded, opt-in verification workflow that reports missing dependencies, build failures, and generated-file invariants.
 
 ## Game engineering
 - [ ] Engine adapter protocol
