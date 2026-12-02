@@ -30,7 +30,7 @@ It can:
 | Guarded workspace (path / symlink / secrets) | Done |
 | Phaser 3 playable starter generator | Done |
 | Project summary + file tools | Done |
-| CLI (`init`, `ask`, `inspect`, `diagnose`) | Done |
+| CLI (`init`, `ask`, `inspect`, `diagnose`, `verify`) | Done |
 | Automated tests + CI | Done |
 | Godot / Pygame adapters | Planned |
 | Visual / browser testing | Planned |
@@ -98,6 +98,7 @@ pixelforge --version
 pixelforge init --name "My Game" --output ./my-game
 pixelforge inspect --workspace ./my-game
 pixelforge diagnose
+pixelforge verify --workspace ./star-runner
 pixelforge ask --workspace ./my-game --prompt "Make the player jump higher"
 ```
 
@@ -162,3 +163,13 @@ Next priorities: bounded project verification, Phaser scene/asset inspection, ri
 MIT — free for personal and commercial use.
 
 Created and maintained by [Khayom Abdurahmonov (@Khayom1)](https://github.com/Khayom1).
+
+### Verify a generated project
+
+Run bounded, read-only checks before installing dependencies or starting a dev server:
+
+```bash
+pixelforge verify --workspace ./star-runner
+```
+
+Verification checks the manifest shape, build script, entrypoint, Phaser detection, lockfile presence, and HTML module entrypoint. It never installs packages, executes project code, or mutates the workspace.
