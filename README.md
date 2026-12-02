@@ -30,7 +30,7 @@ It can:
 | Guarded workspace (path / symlink / secrets) | Done |
 | Phaser 3 playable starter generator | Done |
 | Project summary + file tools | Done |
-| CLI (`init`, `ask`, `inspect`) | Done |
+| CLI (`init`, `ask`, `inspect`, `diagnose`) | Done |
 | Automated tests + CI | Done |
 | Godot / Pygame adapters | Planned |
 | Visual / browser testing | Planned |
@@ -97,6 +97,7 @@ pixelforge ask --workspace ./star-runner --prompt "Add a restart button that app
 pixelforge --version
 pixelforge init --name "My Game" --output ./my-game
 pixelforge inspect --workspace ./my-game
+pixelforge diagnose
 pixelforge ask --workspace ./my-game --prompt "Make the player jump higher"
 ```
 
@@ -152,7 +153,7 @@ CI tests Python 3.11–3.13 and builds a real Phaser project.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-Next priorities: project memory, richer game skills, Godot/Pygame adapters, and safe verification loops.
+Next priorities: bounded project verification, Phaser scene/asset inspection, richer game skills, Godot/Pygame adapters, and safe verification loops.
 
 ---
 
