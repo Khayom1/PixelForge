@@ -28,20 +28,17 @@ def build_parser() -> argparse.ArgumentParser:
             "  pixelforge init --name \"Star Runner\" --output ./star-runner\n"
             "  pixelforge ask --workspace ./star-runner --prompt \"Add a restart button\"\n"
             "  pixelforge inspect --workspace ./star-runner\n"
+            "  pixelforge diagnose\n"
             "\n"
             "Environment:\n"
             "  PIXELFORGE_BASE_URL   OpenAI-compatible endpoint (default: https://api.openai.com/v1)\n"
-            "  PIXELFORGE_MODEL     Model name (required for ask)\n"
+            "  PIXELFORGE_MODEL     Model name (required for ask and diagnose chat probe)\n"
             "  PIXELFORGE_API_KEY   API key (optional for local servers)\n"
             "  PIXELFORGE_TIMEOUT   Request timeout in seconds (1-600, default 60)\n"
             "  PIXELFORGE_MAX_STEPS Max agent steps (1-32, default 8)\n"
         ),
     )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"%(prog)s {__version__}",
-    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     init = sub.add_parser("init", help="Generate a playable Phaser 3 starter project.")
@@ -49,16 +46,14 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--name", required=True, help="Display name of the game")
     init.add_argument("--output", default="./game", help="Output directory (default: ./game)")
 
-    ask = sub.add_parser(
-        "ask",
-        help="Ask the AI agent to inspect or modify a game project.",
-    )
+    ask = sub.add_parser("ask", help="Ask the AI agent to inspect or modify a game project.")
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
 
     inspect = sub.add_parser("inspect", help="List files in a game project.")
     inspect.add_argument("--workspace", required=True, help="Path to the game project directory")
 
+    sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     return parser
 
 
@@ -82,18 +77,30 @@ def main() -> None:
             print("  npm run dev")
             return
 
-        workspace = Workspace(args.workspace)
-
-        if args.command == "inspect":
-            files = workspace.list_files()
-            if files:
-                print("\n".join(files))
-            else:
-                print("No project files found.")
+        settings = Settings.from_env()
+        if args.command == "diagnose":
+            provider = OpenAICompatibleProvider(
+                settings.base_url,
+                settings.model,
+                settings.api_key,
+                settings.timeout_seconds,
+            )
+            capabilities = provider.discover_capabilities()
+            print(json.dumps({
+                "endpoint": capabilities.endpoint,
+                "models": capabilities.models,
+                "chat_completions": capabilities.chat_completions,
+                "model_ids": list(capabilities.model_ids),
+                "diagnostics": list(capabilities.diagnostics),
+            }, indent=2))
             return
 
-        # ask command
-        settings = Settings.from_env()
+        workspace = Workspace(args.workspace)
+        if args.command == "inspect":
+            files = workspace.list_files()
+            print("\n".join(files) if files else "No project files found.")
+            return
+
         settings.validate_for_model_use()
         provider = OpenAICompatibleProvider(
             settings.base_url,
