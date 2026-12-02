@@ -14,8 +14,8 @@ An item is complete only when code, tests, and documentation demonstrate it.
 - [x] Automated tests, Ruff, and GitHub Actions CI
 
 ## Near-term
-- [ ] Provider capability discovery and clearer error messages
-  - Detect model/list/health capabilities without leaking credentials; expose actionable CLI diagnostics.
+- [x] Provider capability discovery and clearer error messages
+  - Detect model/list/health capabilities without leaking credentials; expose actionable CLI diagnostics. Implemented via bounded `/models` and `/chat/completions` probes plus `pixelforge diagnose` JSON output.
 - [ ] Phaser scene/asset inspection helpers
   - Parse project metadata and scene entrypoints without executing untrusted project code.
 - [ ] Reusable game-development skill snippets
