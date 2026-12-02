@@ -112,3 +112,23 @@ def test_phaser_scaffold_uses_requested_title_in_scene_and_escapes_js_string(tmp
     assert f"const GAME_TITLE = {json.dumps(title, ensure_ascii=True)};" in generated
     assert "this.add.text(20, 18, GAME_TITLE" in generated
     assert "STAR RUNNER" not in generated
+
+
+def test_verify_project_reports_missing_lockfile_but_valid_core(tmp_path) -> None:
+    (tmp_path / "package.json").write_text(json.dumps({
+        "name": "demo", "scripts": {"build": "vite build"},
+        "dependencies": {"phaser": "^3.90.0"},
+    }), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").write_text("console.log('ok');", encoding="utf-8")
+    result = build_registry(Workspace(tmp_path)).execute("verify_project", "{}")
+    assert result["ok"]
+    assert result["result"]["project_type"] == "phaser"
+    assert any(item["name"] == "lockfile" and not item["ok"] for item in result["result"]["checks"])
+
+
+def test_verify_project_rejects_missing_manifest(tmp_path) -> None:
+    result = build_registry(Workspace(tmp_path)).execute("verify_project", "{}")
+    assert result["ok"]
+    assert result["result"]["ok"] is False
+    assert result["result"]["checks"][0]["name"] == "package_json"
