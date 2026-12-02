@@ -23,6 +23,17 @@ class ModelReply:
     tool_calls: list[dict[str, Any]]
 
 
+@dataclass(frozen=True, slots=True)
+class ProviderCapabilities:
+    """Safe, non-secret capability summary for an OpenAI-compatible endpoint."""
+
+    endpoint: str
+    models: bool
+    chat_completions: bool
+    model_ids: tuple[str, ...]
+    diagnostics: tuple[str, ...]
+
+
 def _is_loopback_host(host: str | None) -> bool:
     if not host:
         return False
@@ -53,6 +64,81 @@ class OpenAICompatibleProvider:
                     "API keys require HTTPS; plain HTTP is allowed only for loopback providers."
                 )
 
+    def _request_json(self, path: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
+        headers = {"Accept": "application/json"}
+        data = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(payload).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=data,
+            headers=headers,
+            method=method,
+        )
+        if self.api_key:
+            request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+                body = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(body) > MAX_RESPONSE_BYTES:
+                raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
+            return json.loads(body.decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            raise ProviderError(f"Provider returned HTTP {exc.code} ({exc.reason}).") from exc
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
+
+    def discover_capabilities(self) -> ProviderCapabilities:
+        """Probe only documented, read-only OpenAI-compatible endpoints."""
+        diagnostics: list[str] = []
+        models_ok = False
+        chat_ok = False
+        model_ids: tuple[str, ...] = ()
+
+        try:
+            data = self._request_json("/models")
+            models_ok = isinstance(data, dict) and isinstance(data.get("data"), list)
+            if models_ok:
+                ids = [
+                    item.get("id")
+                    for item in data["data"]
+                    if isinstance(item, dict) and isinstance(item.get("id"), str)
+                ]
+                model_ids = tuple(ids[:100])
+                diagnostics.append(f"/models returned {len(ids)} model id(s).")
+            else:
+                diagnostics.append("/models returned an unexpected JSON shape.")
+        except ProviderError as exc:
+            diagnostics.append(f"/models unavailable: {exc}")
+
+        if self.model.strip():
+            try:
+                # A deliberately tiny request verifies the chat route without exposing content.
+                self._request_json(
+                    "/chat/completions",
+                    method="POST",
+                    payload={
+                        "model": self.model,
+                        "messages": [{"role": "user", "content": "ping"}],
+                        "max_tokens": 1,
+                    },
+                )
+                chat_ok = True
+                diagnostics.append("/chat/completions accepted a bounded probe.")
+            except ProviderError as exc:
+                diagnostics.append(f"/chat/completions unavailable: {exc}")
+        else:
+            diagnostics.append("Chat probe skipped because no model name is configured.")
+
+        return ProviderCapabilities(
+            endpoint=self.base_url,
+            models=models_ok,
+            chat_completions=chat_ok,
+            model_ids=model_ids,
+            diagnostics=tuple(diagnostics),
+        )
+
     def complete(
         self,
         messages: list[dict[str, Any]],
@@ -71,7 +157,6 @@ class OpenAICompatibleProvider:
             method="POST",
         )
         if self.api_key:
-            # urllib deliberately omits unredirected headers when following redirects.
             request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
@@ -80,7 +165,6 @@ class OpenAICompatibleProvider:
                 raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
             data = json.loads(body.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            # Error bodies can echo request data; expose only the status, never the body.
             raise ProviderError(f"Provider returned HTTP {exc.code} ({exc.reason}).") from exc
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
