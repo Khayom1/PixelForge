@@ -157,3 +157,29 @@ def test_provider_rejects_invalid_tool_call_payload(monkeypatch) -> None:
     provider = OpenAICompatibleProvider("http://localhost/v1", "test")
     with pytest.raises(ProviderError, match="Invalid"):
         provider.complete([], [])
+
+
+def test_provider_discovers_models_and_chat_capabilities(monkeypatch) -> None:
+    requests = []
+    def fake_urlopen(request, timeout):
+        requests.append((request.full_url, request.get_method()))
+        payload = {"data": [{"id": "local-a"}, {"id": "local-b"}]} if request.full_url.endswith("/models") else {"choices": [{"message": {"content": "ok", "tool_calls": []}}]}
+        return FakeResponse(json.dumps(payload).encode())
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("http://localhost:11434/v1", "local-a").discover_capabilities()
+    assert result.models is True
+    assert result.chat_completions is True
+    assert result.model_ids == ("local-a", "local-b")
+    assert requests == [("http://localhost:11434/v1/models", "GET"), ("http://localhost:11434/v1/chat/completions", "POST")]
+
+
+def test_provider_diagnosis_is_bounded_when_models_endpoint_fails(monkeypatch) -> None:
+    def fake_urlopen(request, timeout):
+        if request.full_url.endswith("/models"):
+            raise urllib.error.HTTPError(request.full_url, 404, "missing", {}, None)
+        return FakeResponse(json.dumps({"choices": [{"message": {"content": "ok", "tool_calls": []}}]}).encode())
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("http://localhost/v1", "test").discover_capabilities()
+    assert result.models is False
+    assert result.chat_completions is True
+    assert any("/models unavailable" in item for item in result.diagnostics)
