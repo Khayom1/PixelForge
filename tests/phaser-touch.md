@@ -32,6 +32,9 @@ instructions are visible above the game before play, that Chromium exposes
 them as a description of the named game landmark, and that both advertised
 jump keys work without focusing a button. Holding either key down or receiving
 a repeat event does not jump again on landing; release and press again to jump.
+With both horizontal arrows held, the newest press wins; an OS repeat from
+the older key does not steal movement, and releasing the newer arrow resumes
+the older key until it is released.
 The test also activates Left and Right in the browser without a pointer or
 key press. Each activation moves the player one short step and then stops.
 This is a virtual-click regression, not a test of a physical screen reader.

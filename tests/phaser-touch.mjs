@@ -254,9 +254,30 @@ try {
   await moves(released, -1, 'Keyboard LEFT did not move the player');
   await arrow('keyUp');
   const still = await stopped('Horizontal movement stuck after keyboard release');
+  // During a direction change, players often press the new arrow before
+  // letting go of the old one. Newest key should steer until it is released.
+  const horizontalKey = (direction, type) => direction < 0
+    ? arrow(type) : key(type, 'ArrowRight', 'ArrowRight', 39);
+  let directionStart = still;
+  for (const first of [-1, 1]) {
+    await horizontalKey(first, 'keyDown');
+    const beforeSwitch = await moves(directionStart, first, 'First arrow did not move');
+    await horizontalKey(-first, 'keyDown');
+    const switched = await moves(beforeSwitch, -first,
+      'Newest horizontal arrow did not take precedence over the arrow still held');
+    // An OS repeat from the older held arrow must not steal precedence.
+    const older = first < 0 ? 'ArrowLeft' : 'ArrowRight';
+    await key('keyDown', older, older, first < 0 ? 37 : 39, true);
+    await moves(switched, -first, 'Older held arrow stole direction on repeat');
+    await horizontalKey(-first, 'keyUp');
+    const priorToFallback = await position();
+    await moves(priorToFallback, first, 'Releasing the newer arrow did not resume the older one');
+    await horizontalKey(first, 'keyUp');
+    directionStart = await stopped('Movement stuck after releasing both arrows');
+  }
   await evaluate("document.getElementById('move-right').focus()");
   await key('keyDown', 'Enter', 'Enter', 13);
-  await moves(still, 1, 'Focused RIGHT did not respond to Enter');
+  await moves(directionStart, 1, 'Focused RIGHT did not respond to Enter');
   await evaluate("document.getElementById('jump').focus()");
   await key('keyUp', 'Enter', 'Enter', 13);
   await stopped('Horizontal movement stuck after button lost focus');
@@ -442,6 +463,7 @@ try {
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');
+  console.log('PASS: newest held arrow wins in either direction; repeats and releases keep steering predictable.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');
   console.log('PASS: trusted hide/show clears held touch and keyboard input; fresh presses still work.');
   console.log('Observed jump: ' + Math.round(ground.y - leaping.y) + ' game px; no external requests.');

@@ -145,6 +145,10 @@ class MainScene extends Phaser.Scene {
       this.star.body.updateFromGameObject();
     });
     this.keys = this.input.keyboard.createCursorKeys();
+    // Phaser Key's down event fires only on a new press, not OS repeats.
+    this.lastKeyboardDirection = 0;
+    this.keys.left.on('down', () => { this.lastKeyboardDirection = -1; });
+    this.keys.right.on('down', () => { this.lastKeyboardDirection = 1; });
     const jumpOnPress = event => { if (!event.repeat) this.jump(); };
     this.input.keyboard.on('keydown-UP', jumpOnPress);
     this.input.keyboard.on('keydown-SPACE', jumpOnPress);
@@ -231,13 +235,16 @@ class MainScene extends Phaser.Scene {
     }
   }
   update() {
-    if (this.keys.left.isDown) this.player.body.setVelocityX(-220);
-    else if (this.keys.right.isDown) this.player.body.setVelocityX(220);
+    const { left, right } = this.keys;
+    let direction;
+    if (left.isDown && right.isDown) direction = this.lastKeyboardDirection;
+    else if (left.isDown) direction = -1;
+    else if (right.isDown) direction = 1;
     else {
-      let direction = this.virtualDirection;
+      direction = this.virtualDirection;
       for (const held of this.heldDirections.values()) direction = held;
-      this.player.body.setVelocityX(direction * 220);
     }
+    this.player.body.setVelocityX(direction * 220);
   }
 }
 new Phaser.Game({
