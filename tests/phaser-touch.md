@@ -27,5 +27,8 @@ re-entry does not re-arm it, and release outside clears capture before another
 touch can move LEFT. It uses real Chromium input and measures the rendered
 player at a 390 px emulated viewport. It also checks
 that buttons are at least 44 × 44 CSS px, visible, and outside the game canvas
-in narrow portrait, landscape, and desktop layouts. It is separate from
+in narrow portrait, landscape, and desktop layouts. It verifies that control
+instructions are visible above the game before play, that Chromium exposes
+them as a description of the named game landmark, and that both advertised
+jump keys work without focusing a button. It is separate from
 the Python unit suite and does not require a JavaScript test dependency.

@@ -125,9 +125,13 @@ try {
       return { left, right, top, bottom, width, height };
     };
     const ids = ['move-left', 'move-right', 'jump'];
+    const help = document.getElementById('control-help');
     return {
+      help: help && { ...rect(help), text: help.innerText,
+        keys: [...help.querySelectorAll('kbd')].map(key => key.textContent) },
       width: innerWidth, height: innerHeight,
       pageWidth: document.documentElement.scrollWidth,
+      game: rect(document.getElementById('game')),
       canvas: rect(document.querySelector('canvas')),
       buttons: ids.map(id => {
         const button = document.getElementById(id);
@@ -138,9 +142,24 @@ try {
   const sizes = [];
   for (const [width, height] of [[320, 720], [640, 320], [1280, 800], [390, 844]]) {
     await viewport(width, height);
+    // Phaser resizes its canvas on a later frame than the HTML grid.
     const state = await until(measure, s => s?.width === width && s.height === height &&
-      s.canvas.width > 100 && s.canvas.right <= width + 0.5, 'Layout did not resize');
+      s.canvas.width > 100 &&
+      Math.abs(s.canvas.width - Math.min(s.game.width, s.game.height * 800 / 480)) < 1.5 &&
+      Math.abs(s.canvas.height - s.canvas.width * 480 / 800) < 1.5 &&
+      s.canvas.top >= s.game.top - 0.5 && s.canvas.bottom <= s.game.bottom + 0.5,
+      'Game canvas did not fit its resized container');
     assert.equal(state.pageWidth, width, 'Page scrolls horizontally');
+    assert(state.canvas.top >= state.game.top - 0.5 && state.canvas.bottom <= state.game.bottom + 0.5,
+      'Canvas extends outside the game row');
+    const help = state.help;
+    assert(help && help.width > 0 && help.height > 0 && help.top >= 0 &&
+      help.left >= 0 && help.right <= width && help.bottom <= state.canvas.top + 0.5,
+      'Keyboard and touch instructions are not visible above the game');
+    assert.match(help.text, /Keyboard:/);
+    assert.match(help.text, /to move;.*to jump\./s);
+    assert.match(help.text, /Touch: use the buttons below\./);
+    assert.deepEqual(help.keys, ['Left', 'Right', 'Up', 'Space']);
     for (const b of state.buttons) {
       assert(b && b.width >= 44 && b.height >= 44, 'Touch target below 44 CSS px');
       assert(b.left >= 0 && b.right <= width && b.bottom <= height, 'Touch target offscreen');
@@ -151,6 +170,11 @@ try {
     sizes.push(width + '×' + height + ' ' +
       state.buttons.map(b => b.width.toFixed(1) + '×' + b.height.toFixed(1)).join('/'));
   }
+  const ax = await cdp('Accessibility.getFullAXTree');
+  const landmark = ax.nodes.find(n => n.role?.value === 'main' && !n.ignored);
+  assert.match(landmark?.description?.value ?? '', /Keyboard:.*Touch: use the buttons below\./s,
+    'The game landmark does not expose the control instructions');
+
   // Read the rendered player, not a test-only export or private Phaser state.
   const position = () => evaluate(`(() => {
     const c = document.querySelector('canvas');
@@ -225,6 +249,16 @@ try {
   await key('keyUp', ' ', 'Space', 32);
   await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
 
+  await evaluate('document.activeElement.blur()');
+  for (const [name, code, number] of [['ArrowUp', 'ArrowUp', 38], [' ', 'Space', 32]]) {
+    // The rendered center can be near its grounded value just before collision.
+    await sleep(100);
+    await key('keyDown', name, code, number);
+    await until(position, p => p && p.y < ground.y - 15, code + ' did not jump');
+    await key('keyUp', name, code, number);
+    await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
+  }
+
   // Drag a held direction across another button and release there. CDP moves
   // the actual touch; the browser should deliver it to the original owner.
   await evaluate(`(() => {
@@ -266,6 +300,7 @@ try {
   await stopped('LEFT stuck after the new touch ended');
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
+  console.log('PASS: visible control help at all sizes and named game landmark description.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');

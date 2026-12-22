@@ -94,7 +94,10 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
             "<meta charset=\"UTF-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             f"<title>{safe_title}</title>\n</head>\n<body>\n"
-            f"<main id=\"stage\" aria-label=\"{safe_title} game\">\n"
+            f'<main id="stage" aria-label="{safe_title} game" aria-describedby="control-help">\n'
+            '<p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
+            'to move; <kbd>Up</kbd> or <kbd>Space</kbd> to jump. '
+            '<strong>Touch:</strong> use the buttons below.</p>\n'
             '<div id="game"></div>\n'
             '<div id="controls" role="group" aria-label="Game controls">\n'
             '  <div class="directions">\n'
@@ -223,9 +226,13 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #stage {
-  display: grid; grid-template-rows: minmax(0, 1fr) auto;
-  width: min(100%, 960px); height: min(100%, 640px, calc(60vw + 64px));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 960px); height: min(100%, 704px, calc(60vw + 128px));
 }
+#control-help {
+  margin: 0; padding: 8px; color: #d8e5f6; font: 0.875rem/1.5 system-ui, sans-serif;
+}
+#control-help kbd { font: inherit; font-weight: 600; }
 #game { min-width: 0; min-height: 0; }
 canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
 #controls { display: flex; justify-content: space-between; gap: 8px; padding: 8px; }
