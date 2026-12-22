@@ -192,6 +192,11 @@ def verify_project(root: Path) -> VerificationResult:
     index = root / "index.html"
     if index.is_file():
         checks.append(_check_html_entrypoint(index))
+    elif is_phaser:
+        checks.append(_check(
+            "html_entry", False,
+            "Restore the index.html file with a module script for the Phaser browser entrypoint.",
+        ))
 
     ok = all(item["ok"] for item in checks if item["name"] not in {"lockfile"})
     return VerificationResult(ok, project_type, tuple(checks), tuple(diagnostics))

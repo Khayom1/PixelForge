@@ -423,3 +423,42 @@ def test_cli_verify_checks_real_html_module_entrypoint(
     checks = {check["name"]: check for check in payload["checks"]}
     assert checks["entrypoint"]["ok"] is True
     assert checks["html_entry"]["ok"] is expected_ok
+
+
+@pytest.mark.parametrize(
+    ("dependency_field", "index_kind"),
+    [
+        pytest.param("dependencies", "missing", id="runtime-dependency-missing"),
+        pytest.param("devDependencies", "missing", id="dev-dependency-missing"),
+        pytest.param("dependencies", "directory", id="index-is-directory"),
+    ],
+)
+def test_cli_verify_requires_browser_entry_for_phaser(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, dependency_field, index_kind
+) -> None:
+    (tmp_path / "package.json").write_text(json.dumps({
+        "name": "demo", "scripts": {"build": "vite build"},
+        dependency_field: {"phaser": "3.90.0"},
+    }), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").touch()
+    if index_kind == "directory":
+        (tmp_path / "index.html").mkdir()
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 2
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert payload["ok"] is False
+    assert payload["project_type"] == "phaser"
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["entrypoint"]["ok"] is True
+    assert checks["html_entry"] == {
+        "name": "html_entry",
+        "ok": False,
+        "detail": "Restore the index.html file with a module script for the Phaser browser entrypoint.",
+    }
