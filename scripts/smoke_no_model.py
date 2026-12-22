@@ -77,16 +77,24 @@ def check_cached_build(root: Path, game: Path, cache: Path) -> None:
     env["npm_config_userconfig"] = str(root / "empty-user.npmrc")
     env["npm_config_globalconfig"] = str(root / "empty-global.npmrc")
     base = [npm, "--cache", str(cache), "--offline", "--no-audit", "--no-fund", "--ignore-scripts"]
+    timeout_seconds = 120
     for args in (["install"], ["run", "build"]):
-        result = subprocess.run(
-            [*base, *args],
-            cwd=game,
-            env=env,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=120,
-            check=False,
-        )
+        try:
+            result = subprocess.run(
+                [*base, *args],
+                cwd=game,
+                env=env,
+                capture_output=True,
+                encoding="utf-8",
+                timeout=timeout_seconds,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            raise SystemExit(
+                f"npm {' '.join(args)} exceeded the {timeout_seconds}-second smoke check limit. "
+                "Retry the optional build on a less busy machine, or omit --npm-cache "
+                "to run only the Python checks."
+            ) from None
         if args == ["install"] and result.returncode and re.search(
             r"^npm (?:error|ERR!) code ENOTCACHED[ \t]*$", result.stderr, re.MULTILINE,
         ):

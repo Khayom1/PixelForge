@@ -201,6 +201,11 @@ Retry with the cache used for a successful starter install on the same platform.
 have one, omit `--npm-cache` to run the Python-only checks, or run the quick-start install
 separately when network access is available.
 
+
+The optional check allows up to 120 seconds each for npm install and build. A timeout names
+the stage and exits with code 1; retry when the machine is less busy, or omit `--npm-cache`
+for the Python-only checks.
+
 CI tests Python 3.11–3.13 and builds a real Phaser project.
 
 ---

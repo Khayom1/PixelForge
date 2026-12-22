@@ -2,7 +2,7 @@
 
 import runpy
 from pathlib import Path
-from subprocess import CompletedProcess
+from subprocess import CompletedProcess, TimeoutExpired
 from unittest.mock import Mock, patch
 
 import pytest
@@ -74,6 +74,28 @@ def test_only_install_cache_miss_gets_cache_hint(starter, stage, stderr):
     assert stderr.strip() in str(error.value)
     assert "omit --npm-cache" not in str(error.value)
     assert run.call_count == len(results)
+
+
+@pytest.mark.parametrize("stage", ["install", "run build"])
+def test_cached_build_timeout_names_the_stage_without_exposing_command(starter, stage):
+    private_detail = "fixture-private-cache-path"
+    timeout = TimeoutExpired(["npm", "--cache", private_detail, *stage.split()], 120)
+    results = [timeout]
+    if stage == "run build":
+        results.insert(0, CompletedProcess(["npm", "install"], 0, "", ""))
+    with (
+        patch("shutil.which", side_effect={"npm": "npm", "node": "node"}.get),
+        patch("subprocess.run", side_effect=results) as run,
+        pytest.raises(SystemExit) as error,
+    ):
+        check_cached_build(*starter)
+
+    message = str(error.value.code)
+    assert f"npm {stage} exceeded the 120-second smoke check limit." in message
+    assert "omit --npm-cache" in message
+    assert private_detail not in message
+    assert run.call_count == len(results)
+    assert run.call_args.kwargs["timeout"] == 120
 
 
 @pytest.mark.parametrize("cache_kind", ["missing", "file"])
