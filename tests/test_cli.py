@@ -94,6 +94,47 @@ def test_cli_inspect_requires_existing_directory_without_writes(
         assert not workspace.parent.exists()
 
 
+@pytest.mark.parametrize(
+    ("command", "flags"),
+    [
+        pytest.param("inspect", [], id="inspect-text"),
+        pytest.param("inspect", ["--json"], id="inspect-json"),
+        pytest.param("verify", [], id="verify"),
+    ],
+)
+def test_cli_offline_workspace_requires_explicit_current_directory(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, command, flags
+) -> None:
+    (tmp_path / "package.json").write_text(
+        '{"name": "test-game", "scripts": {"build": "vite build"}}',
+        encoding="utf-8",
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").touch()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", command, "--workspace", "", *flags])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    rejected = capsys.readouterr()
+    assert error.value.code == 2
+    assert rejected.out == ""
+    assert "argument --workspace: expected a non-empty path" in rejected.err
+
+    monkeypatch.setattr(sys, "argv", ["pixelforge", command, "--workspace", ".", *flags])
+    main()
+
+    accepted = capsys.readouterr()
+    assert accepted.err == ""
+    if command == "verify":
+        assert json.loads(accepted.out)["ok"]
+    elif flags:
+        assert json.loads(accepted.out) == {"files": ["package.json", "src/main.js"]}
+    else:
+        assert accepted.out.splitlines() == ["package.json", "src/main.js"]
+
+
 def test_cli_inspect_lists_project_files(
     tmp_path, monkeypatch, capsys, malformed_provider_settings
 ) -> None:

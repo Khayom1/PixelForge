@@ -17,6 +17,12 @@ from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace
 
 
+def _explicit_workspace(value: str) -> str:
+    if not value:
+        raise argparse.ArgumentTypeError("expected a non-empty path (use . for the current directory)")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pixelforge",
@@ -53,7 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
 
     inspect = sub.add_parser("inspect", help="List files in an existing game project.")
-    inspect.add_argument("--workspace", required=True, help="Path to an existing project directory")
+    inspect.add_argument(
+        "--workspace", required=True, type=_explicit_workspace, help="Path to an existing project directory"
+    )
     inspect.add_argument(
         "--json",
         action="store_true",
@@ -62,7 +70,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser("verify", help="Run bounded, read-only checks on a game project.")
-    verify.add_argument("--workspace", required=True, help="Path to the game project directory")
+    verify.add_argument(
+        "--workspace", required=True, type=_explicit_workspace, help="Path to the game project directory"
+    )
     return parser
 
 
