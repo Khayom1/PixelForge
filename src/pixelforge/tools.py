@@ -145,7 +145,9 @@ class MainScene extends Phaser.Scene {
       this.star.body.updateFromGameObject();
     });
     this.keys = this.input.keyboard.createCursorKeys();
-    this.input.keyboard.on('keydown-SPACE', () => this.jump());
+    const jumpOnPress = event => { if (!event.repeat) this.jump(); };
+    this.input.keyboard.on('keydown-UP', jumpOnPress);
+    this.input.keyboard.on('keydown-SPACE', jumpOnPress);
     const controls = new AbortController();
     this.bindControl('move-left', -1, controls.signal);
     this.bindControl('move-right', 1, controls.signal);
@@ -219,7 +221,6 @@ class MainScene extends Phaser.Scene {
       for (const held of this.heldDirections.values()) direction = held;
       this.player.body.setVelocityX(direction * 220);
     }
-    if (this.keys.up.isDown) this.jump();
   }
 }
 new Phaser.Game({

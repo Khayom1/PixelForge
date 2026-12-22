@@ -30,7 +30,9 @@ that buttons are at least 44 × 44 CSS px, visible, and outside the game canvas
 in narrow portrait, landscape, and desktop layouts. It verifies that control
 instructions are visible above the game before play, that Chromium exposes
 them as a description of the named game landmark, and that both advertised
-jump keys work without focusing a button. The score keeps its CSS text size
+jump keys work without focusing a button. Holding either key down or receiving
+a repeat event does not jump again on landing; release and press again to jump.
+The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random
 draws to check that a replacement star remains within the jumping lane,

@@ -247,8 +247,8 @@ try {
   await touch('touchEnd');
   const released = await stopped('Horizontal movement stuck after normal release');
 
-  const key = (type, key, code, number) => cdp('Input.dispatchKeyEvent',
-    { type, key, code, windowsVirtualKeyCode: number, nativeVirtualKeyCode: number });
+  const key = (type, key, code, number, autoRepeat = false) => cdp('Input.dispatchKeyEvent',
+    { type, key, code, windowsVirtualKeyCode: number, nativeVirtualKeyCode: number, autoRepeat });
   const arrow = type => key(type, 'ArrowLeft', 'ArrowLeft', 37);
   await arrow('keyDown');
   await moves(released, -1, 'Keyboard LEFT did not move the player');
@@ -272,6 +272,19 @@ try {
     await sleep(100);
     await key('keyDown', name, code, number);
     await until(position, p => p && p.y < ground.y - 15, code + ' did not jump');
+    // Keep the original physical key down after landing. Capture the bounce
+    // before it can land again, including one real repeat event after landing.
+    await until(position, p => p && Math.abs(p.y - ground.y) < 5, 'Player did not land');
+    await key('keyDown', name, code, number, true);
+    const observeUntil = Date.now() + 450;
+    do {
+      const landed = await position();
+      assert(landed && Math.abs(landed.y - ground.y) < 6, code + ' jumped again without a new press');
+      await sleep(30);
+    } while (Date.now() < observeUntil);
+    await key('keyUp', name, code, number);
+    await key('keyDown', name, code, number);
+    await until(position, p => p && p.y < ground.y - 15, code + ' did not jump again after release');
     await key('keyUp', name, code, number);
     await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
   }
@@ -415,6 +428,7 @@ try {
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
+  console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');
   console.log('PASS: trusted hide/show clears held touch and keyboard input; fresh presses still work.');
   console.log('Observed jump: ' + Math.round(ground.y - leaping.y) + ' game px; no external requests.');
