@@ -107,6 +107,18 @@ pixelforge verify --workspace ./my-game
 pixelforge ask --workspace ./my-game --prompt "Make the player jump higher"
 ```
 
+### Read a verification report
+
+Run `pixelforge verify --workspace ./star-runner` before installing dependencies. It prints JSON with an overall `ok` value and individual `checks`, each with a name, result and detail.
+
+| Workspace | Exit code | What the JSON reports |
+|---|---:|---|
+| Fresh Phaser starter without a lockfile | `0` | `ok: true`, `project_type: "phaser"`; the `lockfile` check is false but does not fail the report. |
+| Path does not exist | `2` | `ok: false`; the `workspace` check explains the missing directory. |
+| More than 2,000 files | `2` | `ok: false`; the `file_count` check stops verification before deeper inspection. |
+
+The file count includes files under `node_modules` if already installed, so use a clean project copy if the count gets in the way. A passing report does not run the declared build script or test gameplay; use the build and play steps above for those checks.
+
 ### Environment variables
 
 | Variable | Meaning | Default |
