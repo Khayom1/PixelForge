@@ -7,7 +7,7 @@ import stat
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 MAX_MANIFEST_BYTES = 256_000
 MAX_HTML_BYTES = 1 << 20
@@ -130,6 +130,14 @@ def _check_lockfile(root: Path) -> tuple[dict[str, Any], str | None]:
     )
 
 
+class _NonJsonNumber(ValueError):
+    """Python's JSON decoder otherwise accepts these non-JSON values."""
+
+
+def _reject_non_json_number(token: str) -> NoReturn:
+    raise _NonJsonNumber(token)
+
+
 def verify_project(root: Path) -> VerificationResult:
     """Inspect project invariants without installing, executing, or mutating anything."""
     root = root.expanduser().resolve()
@@ -163,13 +171,21 @@ def verify_project(root: Path) -> VerificationResult:
     manifest_error = None
     try:
         # npm accepts a UTF-8 BOM written by some editors. Ignore only the initial marker.
-        manifest = json.loads(package_path.read_text(encoding="utf-8-sig"))
+        manifest = json.loads(
+            package_path.read_text(encoding="utf-8-sig"),
+            parse_constant=_reject_non_json_number,
+        )
     except OSError:
         manifest_error = "Could not read package.json."
     except UnicodeDecodeError:
         manifest_error = "package.json is not valid UTF-8."
     except json.JSONDecodeError as error:
         manifest_error = f"package.json has invalid JSON at line {error.lineno}, column {error.colno}."
+    except _NonJsonNumber as error:
+        manifest_error = (
+            f"package.json contains {error}, which is not a JSON number. "
+            "Use a finite number or null."
+        )
 
     if manifest_error is not None:
         checks.append(_check("package_json", False, manifest_error))
