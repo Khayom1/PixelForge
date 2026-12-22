@@ -110,14 +110,24 @@ class BuiltAssets(HTMLParser):
         super().__init__()
         self.modules: list[str] = []
         self.stylesheets: list[str] = []
+        self._template_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "template":
+            self._template_depth += 1
+        if self._template_depth:
+            return
+
         values = dict(attrs)
         if tag == "script" and (values.get("type") or "").lower() == "module":
             if "src" in values:
                 self.modules.append(values["src"] or "")
         elif tag == "link" and "stylesheet" in (values.get("rel") or "").lower().split():
             self.stylesheets.append(values.get("href") or "")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "template" and self._template_depth:
+            self._template_depth -= 1
 
 
 def check_built_assets(dist: Path) -> None:

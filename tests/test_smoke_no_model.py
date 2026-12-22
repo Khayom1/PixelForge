@@ -182,3 +182,46 @@ def test_cached_build_checks_actual_stylesheet_references(starter, link, error):
                 check_cached_build(*starter)
         else:
             check_cached_build(*starter)
+
+
+@pytest.mark.parametrize(
+    ("active", "expected_error"),
+    [
+        ('<link rel="stylesheet" href="/assets/index-Hw9.css">', "JavaScript module"),
+        ('<script src="/assets/index-mQ0.js" type="module"></script>', "stylesheet"),
+    ],
+    ids=["module-in-template-only", "stylesheet-in-template-only"],
+)
+def test_cached_build_ignores_assets_in_nested_templates(starter, active, expected_error):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<template><template><script src="/assets/index-mQ0.js" type="module"></script>'
+        '</template><link rel="stylesheet" href="/assets/index-Hw9.css"></template>' + active,
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    with (
+        patch("shutil.which", side_effect={"npm": "npm", "node": "node"}.get),
+        patch("subprocess.run", return_value=CompletedProcess(["npm"], 0, "", "")),
+        pytest.raises(RuntimeError, match=f"Built index has no local {expected_error}"),
+    ):
+        check_cached_build(*starter)
+
+
+def test_cached_build_checks_active_assets_after_templates(starter):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<template><script src="/assets/unused.js" type="module"></script>'
+        '<link rel="stylesheet" href="/assets/unused.css"></template>'
+        '<script src="/assets/index-mQ0.js" type="module"></script>'
+        '<link rel="stylesheet" href="/assets/index-Hw9.css">',
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    with (
+        patch("shutil.which", side_effect={"npm": "npm", "node": "node"}.get),
+        patch("subprocess.run", return_value=CompletedProcess(["npm"], 0, "", "")),
+    ):
+        check_cached_build(*starter)
