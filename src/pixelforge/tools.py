@@ -95,9 +95,11 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             f"<title>{safe_title}</title>\n</head>\n<body>\n"
             f'<main id="stage" aria-label="{safe_title} game" aria-describedby="control-help">\n'
-            '<p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
+            '<header><p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
             'to move; <kbd>Up</kbd> or <kbd>Space</kbd> to jump. '
             '<strong>Touch:</strong> use the buttons below.</p>\n'
+            '<p id="game-score" role="status" aria-atomic="true">'
+            'Stars: <span id="score-value">0</span></p></header>\n'
             '<div id="game"></div>\n'
             '<div id="controls" role="group" aria-label="Game controls">\n'
             '  <div class="directions">\n'
@@ -120,7 +122,8 @@ class MainScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, width, height);
     this.add.rectangle(width / 2, height / 2, width, height, 0x17243a);
     this.add.text(20, 18, GAME_TITLE, { fontSize: '22px', color: '#ffffff' });
-    this.scoreText = this.add.text(20, 48, 'Stars: 0', { color: '#b9d7ff' });
+    this.scoreValue = document.getElementById('score-value');
+    this.scoreValue.textContent = String(this.score);
     this.platforms = this.physics.add.staticGroup();
     const ground = this.add.rectangle(width / 2, height - 24, width, 48, 0x456b58);
     this.physics.add.existing(ground, true);
@@ -133,7 +136,7 @@ class MainScene extends Phaser.Scene {
     this.physics.add.existing(this.star, true);
     this.physics.add.overlap(this.player, this.star, () => {
       this.score += 1;
-      this.scoreText.setText('Stars: ' + this.score);
+      this.scoreValue.textContent = String(this.score);
       this.star.setPosition(Phaser.Math.Between(40, width - 40),
         Phaser.Math.Between(90, Math.max(100, height - 100)));
       this.star.body.updateFromGameObject();
@@ -236,10 +239,16 @@ body {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(100%, 960px); height: min(100%, 704px, calc(60vw + 128px));
 }
+@media (min-width: 600px) {
+  #stage > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+}
 #control-help {
   margin: 0; padding: 8px; color: #d8e5f6; font: 0.875rem/1.5 system-ui, sans-serif;
 }
 #control-help kbd { font: inherit; font-weight: 600; }
+#game-score {
+  margin: 0; padding: 8px; color: #b9d7ff; font: 600 1rem/1.5 system-ui, sans-serif;
+}
 #game { min-width: 0; min-height: 0; }
 canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
 #controls { display: flex; justify-content: space-between; gap: 8px; padding: 8px; }

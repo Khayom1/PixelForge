@@ -30,9 +30,11 @@ that buttons are at least 44 × 44 CSS px, visible, and outside the game canvas
 in narrow portrait, landscape, and desktop layouts. It verifies that control
 instructions are visible above the game before play, that Chromium exposes
 them as a description of the named game landmark, and that both advertised
-jump keys work without focusing a button. It uses Chromium's page lifecycle
-controls to verify trusted hide/show events without blur: held touch and
-keyboard movement stop on resume, and a new press still moves the player.
+jump keys work without focusing a button. The score keeps its CSS text size
+at all tested widths, is exposed as a polite status, and updates when a real
+keyboard-controlled player collects a star. The test uses Chromium's page
+lifecycle controls to verify trusted hide/show events without blur: held touch
+and keyboard movement stop on resume, and a new press still moves the player.
 This is an emulated visibility transition, not a physical tab-switch test.
 The browser regression is separate from the Python unit suite and does not
 require a JavaScript test dependency.

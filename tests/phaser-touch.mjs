@@ -126,7 +126,10 @@ try {
     };
     const ids = ['move-left', 'move-right', 'jump'];
     const help = document.getElementById('control-help');
+    const score = document.getElementById('game-score');
     return {
+      score: score && { ...rect(score), text: score.innerText,
+        fontSize: parseFloat(getComputedStyle(score).fontSize) },
       help: help && { ...rect(help), text: help.innerText,
         keys: [...help.querySelectorAll('kbd')].map(key => key.textContent) },
       width: innerWidth, height: innerHeight,
@@ -160,6 +163,15 @@ try {
     assert.match(help.text, /to move;.*to jump\./s);
     assert.match(help.text, /Touch: use the buttons below\./);
     assert.deepEqual(help.keys, ['Left', 'Right', 'Up', 'Space']);
+    const score = state.score;
+    assert(score && score.width > 0 && score.height > 0 && score.fontSize >= 16 &&
+      score.top >= 0 && score.bottom <= state.canvas.top + 0.5 &&
+      score.left >= 0 && score.right <= width && score.text === 'Stars: 0' &&
+      (score.top >= help.bottom - 0.5 || score.left >= help.right - 0.5),
+      'The starting score should be readable above the game at CSS text size');
+    if (width >= 640) {
+      assert(score.top < help.bottom, 'Score unnecessarily takes a second row on wide layouts');
+    }
     for (const b of state.buttons) {
       assert(b && b.width >= 44 && b.height >= 44, 'Touch target below 44 CSS px');
       assert(b.left >= 0 && b.right <= width && b.bottom <= height, 'Touch target offscreen');
@@ -174,11 +186,16 @@ try {
   const landmark = ax.nodes.find(n => n.role?.value === 'main' && !n.ignored);
   assert.match(landmark?.description?.value ?? '', /Keyboard:.*Touch: use the buttons below\./s,
     'The game landmark does not expose the control instructions');
+  const scoreRegion = ax.nodes.find(n => n.role?.value === 'status' && !n.ignored);
+  assert.equal(scoreRegion?.properties?.find(prop => prop.name === 'live')?.value?.value, 'polite',
+    'Chromium did not expose a polite score status');
 
   // Read the rendered player, not a test-only export or private Phaser state.
   const position = () => evaluate(`(() => {
     const c = document.querySelector('canvas');
-    const rgba = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const context = c?.getContext('2d');
+    if (!context) return null;
+    const rgba = context.getImageData(0, 0, c.width, c.height).data;
     let x = 0, y = 0, count = 0;
     for (let i = 0; i < rgba.length; i += 4) {
       if (rgba[i] === 105 && rgba[i+1] === 196 && rgba[i+2] === 255) {
@@ -344,9 +361,23 @@ try {
   await moves(afterKeySwitch, -1, 'New keyboard LEFT press did not work after visibility change');
   await arrow('keyUp');
   await stopped('Movement stuck after post-switch keyboard release');
+
+  // Reload first so that the star is at its known initial location. Use the
+  // real keyboard and collision, not a test-only score setter or private state.
+  await cdp('Page.reload');
+  await until(() => evaluate("!window.__lifecycleWitness && document.getElementById('score-value')?.textContent"),
+    value => value === '0', 'Fresh game did not reset the visible score');
+  await until(position, p => p && Math.abs(p.y - ground.y) < 2 && p.x < 110,
+    'Fresh game did not start on the ground');
+  const rightArrow = type => key(type, 'ArrowRight', 'ArrowRight', 39);
+  await rightArrow('keyDown');
+  await until(() => evaluate("Number(document.getElementById('score-value')?.textContent)"),
+    score => score >= 1, 'Collecting the first star did not update the HTML score', 4500);
+  await rightArrow('keyUp');
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
+  console.log('PASS: readable score at all sizes, polite status, and real pickup updates.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');
