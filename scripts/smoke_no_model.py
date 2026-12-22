@@ -75,9 +75,22 @@ def snapshot(root: Path) -> dict[str, bytes | None]:
     }
 
 
-def check_cached_build(root: Path, game: Path, cache: Path) -> None:
-    npm = shutil.which("npm")
-    require(npm is not None and shutil.which("node") is not None, "Node.js and npm are required")
+def find_build_npm() -> str:
+    node, npm = shutil.which("node"), shutil.which("npm")
+    if npm is None or node is None:
+        missing = " and ".join(
+            name for name, executable in (("Node.js", node), ("npm", npm)) if executable is None
+        )
+        raise SystemExit(
+            f"Optional build requires {missing} on PATH. Install the missing tools, "
+            "or omit --npm-cache to run only the Python checks."
+        )
+    return npm
+
+
+def check_cached_build(root: Path, game: Path, cache: Path, *, npm: str | None = None) -> None:
+    if npm is None:
+        npm = find_build_npm()
     manifest = json.loads((game / "package.json").read_text(encoding="utf-8"))
     require(manifest["scripts"].get("build") == "vite build", "Unexpected starter build command")
 
@@ -182,6 +195,7 @@ def main() -> None:
             "--npm-cache must point to an existing directory; "
             "omit it to run only the Python checks."
         )
+    npm = find_build_npm() if cache is not None else None
     with TemporaryDirectory(prefix="pixelforge-smoke-") as tmp:
         root = Path(tmp).resolve()
         game = root / "star-runner"
@@ -210,7 +224,7 @@ def main() -> None:
                 root, "init", "--engine", "phaser", "--name", "Build Smoke",
                 "--output", str(build_game),
             )
-            check_cached_build(root, build_game, cache)
+            check_cached_build(root, build_game, cache, npm=npm)
 
     print("Passed: no-model init, inspect, verify, and missing-entrypoint check.")
     if cache is not None:

@@ -207,6 +207,34 @@ def test_smoke_rejects_empty_cache_without_falling_back_to_cwd(tmp_path, monkeyp
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("tools", "missing"),
+    [
+        ({}, "Node.js and npm"),
+        ({"npm": "/fixture/npm"}, "Node.js"),
+        ({"node": "/fixture/node"}, "npm"),
+    ],
+)
+def test_smoke_build_reports_missing_node_tools_before_starting(tmp_path, monkeypatch, tools, missing):
+    workspace = Mock(side_effect=AssertionError("Unexpected smoke workspace"))
+    monkeypatch.setitem(smoke["main"].__globals__, "TemporaryDirectory", workspace)
+    with (
+        patch("sys.argv", [str(SMOKE), "--npm-cache", str(tmp_path)]),
+        patch("shutil.which", side_effect=tools.get),
+        patch("subprocess.run", side_effect=AssertionError("Unexpected process")) as process,
+        pytest.raises(SystemExit) as error,
+    ):
+        smoke["main"]()
+
+    assert str(error.value.code) == (
+        f"Optional build requires {missing} on PATH. Install the missing tools, "
+        "or omit --npm-cache to run only the Python checks."
+    )
+    process.assert_not_called()
+    workspace.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
 def write_production_fixture(game, html):
     assets = game / "dist" / "assets"
     assets.mkdir(parents=True)

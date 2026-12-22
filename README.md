@@ -196,7 +196,9 @@ local JavaScript and CSS build assets. References inside inactive HTML templates
 The smoke check does not run gameplay or launch a server.
 
 Pass an existing cache directory. Empty values (such as an unset shell variable), missing paths,
-and regular files are rejected before npm runs. Omit the flag entirely to skip the npm build.
+and regular files are rejected before npm runs. The optional build also checks that both
+`node` and `npm` are on your PATH before it creates a temporary project. If either is missing,
+install the missing tool or omit the flag to run the Python-only checks.
 
 If npm reports `ENOTCACHED`, the optional build check exits with code 1 without downloading.
 Retry with the cache used for a successful starter install on the same platform. If you don't
