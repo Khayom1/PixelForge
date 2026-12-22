@@ -1,10 +1,12 @@
 import json
+import shlex
 import sys
+from pathlib import PureWindowsPath
 
 import pytest
 
 from pixelforge import __version__
-from pixelforge.cli import main
+from pixelforge.cli import _project_navigation_hint, main
 
 
 @pytest.fixture
@@ -32,6 +34,28 @@ def test_cli_init_creates_phaser_project(tmp_path, monkeypatch, capsys) -> None:
     assert (output / "package.json").is_file()
     assert (output / "src" / "main.js").is_file()
     assert f"Created Phaser 3 project at {output}" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX-specific navigation hint")
+def test_cli_init_quotes_navigation_path(tmp_path, monkeypatch, capsys) -> None:
+    output = tmp_path / "Khayom's Games" / "star-runner"
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "init", "--name", "Star Runner", "--output", str(output)]
+    )
+
+    main()
+
+    lines = capsys.readouterr().out.splitlines()
+    cd_line = next(line for line in lines if line.startswith("  cd "))
+    assert shlex.split(cd_line) == ["cd", str(output.resolve())]
+    assert (output / "package.json").is_file()
+
+
+def test_windows_navigation_hint_does_not_assume_a_shell() -> None:
+    output = PureWindowsPath("C:/Users/Khayom's Games/star-runner")
+    assert _project_navigation_hint(output) == (
+        "Open a terminal in the project folder shown above, then run:"
+    )
 
 
 def test_cli_inspect_reports_empty_workspace(tmp_path, monkeypatch, capsys) -> None:

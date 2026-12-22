@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
 from pixelforge.config import Settings
@@ -60,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _project_navigation_hint(output: PurePath) -> str:
+    if isinstance(output, PureWindowsPath):
+        return "Open a terminal in the project folder shown above, then run:"
+    return f"cd {shlex.quote(str(output))}"
+
+
 def main() -> None:
     args = build_parser().parse_args()
     try:
@@ -75,7 +82,7 @@ def main() -> None:
             for item in result["result"]["files"]:
                 print(f"  + {item}")
             print("\nNext steps:")
-            print(f"  cd {output}")
+            print(f"  {_project_navigation_hint(output)}")
             print("  npm install")
             print("  npm run dev")
             return
