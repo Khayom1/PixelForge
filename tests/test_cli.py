@@ -208,6 +208,47 @@ def test_cli_failed_verification_keeps_json_and_exit_code(
 
 
 @pytest.mark.parametrize(
+    ("name_field", "expected_ok", "expected_detail"),
+    [
+        pytest.param({}, False, "Declare a package name in package.json.", id="missing"),
+        pytest.param({"name": None}, False, "Package name must be a string.", id="null"),
+        pytest.param({"name": 123}, False, "Package name must be a string.", id="number"),
+        pytest.param({"name": False}, False, "Package name must be a string.", id="boolean"),
+        pytest.param({"name": {}}, False, "Package name must be a string.", id="object"),
+        pytest.param({"name": ""}, False, "Package name must not be blank.", id="empty"),
+        pytest.param({"name": " \t\n"}, False, "Package name must not be blank.", id="whitespace"),
+        pytest.param({"name": "demo-game"}, True, "Package name is present.", id="valid"),
+    ],
+)
+def test_cli_verify_explains_package_name_check(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, name_field,
+    expected_ok, expected_detail,
+) -> None:
+    manifest = {**name_field, "scripts": {"build": "vite build"}}
+    (tmp_path / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ok');", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert captured.err == ""
+    assert payload["ok"] is expected_ok
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["package_json"]["ok"] is True
+    assert checks["package_name"] == {
+        "name": "package_name", "ok": expected_ok, "detail": expected_detail,
+    }
+
+
+@pytest.mark.parametrize(
     ("build", "expected_ok"),
     [
         pytest.param("", False, id="empty"),

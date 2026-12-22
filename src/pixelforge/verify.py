@@ -152,8 +152,15 @@ def verify_project(root: Path) -> VerificationResult:
     is_phaser = is_phaser or isinstance(dev_dependencies, dict) and "phaser" in dev_dependencies
     project_type = "phaser" if is_phaser else "javascript"
 
-    checks.append(_check("package_name", isinstance(manifest.get("name"), str) and bool(manifest["name"].strip()),
-                         "Package name is present." if manifest.get("name") else "Package name is missing."))
+    package_name = manifest.get("name")
+    if "name" not in manifest:
+        checks.append(_check("package_name", False, "Declare a package name in package.json."))
+    elif not isinstance(package_name, str):
+        checks.append(_check("package_name", False, "Package name must be a string."))
+    elif not package_name.strip():
+        checks.append(_check("package_name", False, "Package name must not be blank."))
+    else:
+        checks.append(_check("package_name", True, "Package name is present."))
     build_script = scripts.get("build") if isinstance(scripts, dict) else None
     has_build_script = isinstance(build_script, str) and bool(build_script.strip())
     checks.append(_check(
