@@ -310,6 +310,36 @@ try {
     await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
   }
 
+  // A deliberate tap just before touchdown should be buffered only until
+  // the imminent landing. Use the rendered center during the falling phase.
+  const tapJump = async () => {
+    await key('keyDown', 'ArrowUp', 'ArrowUp', 38);
+    await key('keyUp', 'ArrowUp', 'ArrowUp', 38);
+  };
+  await sleep(120);
+  await tapJump();
+  await until(position, p => p && p.y < ground.y - 55, 'Jump did not reach its arc');
+  // This tap is hundreds of milliseconds before landing and must expire.
+  await tapJump();
+  await until(position, p => p && Math.abs(p.y - ground.y) < 3, 'Player did not fall back');
+  await sleep(160);
+  const afterEarlyTap = await position();
+  assert(afterEarlyTap && Math.abs(afterEarlyTap.y - ground.y) < 3,
+    'An early airborne tap should expire rather than automatically jumping');
+  await tapJump();
+  await until(position, p => p && p.y < ground.y - 65, 'Second jump did not reach its arc');
+  const lateDescent = await until(position, p => p && p.y > ground.y - 28 && p.y < ground.y - 5,
+    'Did not observe the final falling frames before landing');
+  assert(lateDescent.y < ground.y - 5, 'The buffered tap must occur in the air');
+  await tapJump();
+  await until(position, p => p && p.y < ground.y - 45,
+    'A new tap immediately before landing was not carried into the next jump', 1400);
+  await until(position, p => p && Math.abs(p.y - ground.y) < 3, 'Buffered jump did not land');
+  await sleep(160);
+  const afterBufferedTap = await position();
+  assert(afterBufferedTap && Math.abs(afterBufferedTap.y - ground.y) < 3,
+    'A single buffered jump must not repeat');
+
   // Assistive activation can arrive as a zero-detail click without pointerdown
   // or keydown. Use the browser's button activation and inspect real pixels.
   for (const [id, direction] of [['move-right', 1], ['move-left', -1], ['move-right', 1]]) {
@@ -463,6 +493,7 @@ try {
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');
+  console.log('PASS: a fresh near-landing tap is buffered once; an earlier tap expires.');
   console.log('PASS: newest held arrow wins in either direction; repeats and releases keep steering predictable.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');
   console.log('PASS: trusted hide/show clears held touch and keyboard input; fresh presses still work.');

@@ -114,6 +114,7 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
 import './style.css';
 
 const GAME_TITLE = __PIXELFORGE_GAME_TITLE__;
+const JUMP_BUFFER_MS = 110;
 
 class MainScene extends Phaser.Scene {
   constructor() { super('main'); this.score = 0; this.heldDirections = new Map(); }
@@ -153,26 +154,28 @@ class MainScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-UP', jumpOnPress);
     this.input.keyboard.on('keydown-SPACE', jumpOnPress);
     this.virtualDirection = 0;
+    this.jumpQueuedUntil = 0;
     const controls = new AbortController();
     this.bindControl('move-left', -1, controls.signal);
     this.bindControl('move-right', 1, controls.signal);
     this.bindControl('jump', 0, controls.signal);
-    const resetDirections = () => {
+    const resetControls = () => {
       this.heldDirections.clear();
       this.clearVirtualStep();
+      this.jumpQueuedUntil = 0;
     };
     const resetHiddenInput = () => {
       // A page can become hidden without giving Phaser a blur event.
-      resetDirections();
+      resetControls();
       this.input.keyboard.resetKeys();
     };
-    this.game.events.on('blur', resetDirections);
+    this.game.events.on('blur', resetControls);
     this.game.events.on('hidden', resetHiddenInput);
     this.events.once('shutdown', () => {
       controls.abort();
-      this.game.events.off('blur', resetDirections);
+      this.game.events.off('blur', resetControls);
       this.game.events.off('hidden', resetHiddenInput);
-      resetDirections();
+      resetControls();
     });
   }
   bindControl(id, direction, signal) {
@@ -229,12 +232,23 @@ class MainScene extends Phaser.Scene {
     this.virtualStep = null;
     this.virtualDirection = 0;
   }
+  grounded() {
+    return this.player.body.blocked.down || this.player.body.touching.down;
+  }
   jump() {
-    if (this.player.body.blocked.down || this.player.body.touching.down) {
+    if (this.grounded()) {
+      this.jumpQueuedUntil = 0;
       this.player.body.setVelocityY(-420);
+    } else {
+      // Remember a new tap briefly so pressing just before landing still works.
+      this.jumpQueuedUntil = this.time.now + JUMP_BUFFER_MS;
     }
   }
   update() {
+    if (this.jumpQueuedUntil) {
+      if (this.time.now > this.jumpQueuedUntil) this.jumpQueuedUntil = 0;
+      else if (this.grounded()) this.jump();
+    }
     const { left, right } = this.keys;
     let direction;
     if (left.isDown && right.isDown) direction = this.lastKeyboardDirection;

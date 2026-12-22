@@ -32,6 +32,8 @@ instructions are visible above the game before play, that Chromium exposes
 them as a description of the named game landmark, and that both advertised
 jump keys work without focusing a button. Holding either key down or receiving
 a repeat event does not jump again on landing; release and press again to jump.
+A new tap immediately before landing is buffered for at most 110 ms, while a
+tap much earlier in the air expires and does not restart the jump.
 With both horizontal arrows held, the newest press wins; an OS repeat from
 the older key does not steal movement, and releasing the newer arrow resumes
 the older key until it is released.
