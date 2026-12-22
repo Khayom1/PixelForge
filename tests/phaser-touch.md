@@ -1,0 +1,26 @@
+# Optional Phaser starter touch regression
+
+Run from the PixelForge repository with Python 3.11+, Node.js 24, Chromium, and
+an npm cache containing the generated starter's dependencies. This is a local
+browser test, not a physical phone or Safari test. No key or model is needed.
+
+```sh
+workspace=$(mktemp -d)
+PYTHONPATH=src python -m pixelforge.cli init --engine phaser --name "Touch Test" \
+  --output "$workspace/touch-test"
+npm install --offline --no-audit --no-fund --prefix "$workspace/touch-test"
+npm run build --prefix "$workspace/touch-test"
+node tests/phaser-touch.mjs "$workspace/touch-test/dist" chromium
+```
+
+Pass a different Chromium executable as the second argument if needed. Keep
+Chromium's sandbox enabled on a regular machine. The optional third argument
+`--no-sandbox` is only for an isolated disposable container that cannot run the
+browser sandbox and serves the freshly generated fixture without further edits.
+
+The test serves the built fixture on an ephemeral loopback port and blocks
+nonlocal page requests. It checks movement and jumping with two independent
+touches, release of just JUMP while RIGHT remains held, direction cancellation
+and normal release, and keyboard movement. It uses real Chromium input and
+measures the rendered player at a 390 px emulated viewport. It is separate from
+the Python unit suite and does not require a JavaScript test dependency.
