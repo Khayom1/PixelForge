@@ -173,10 +173,11 @@ def check_built_assets(dist: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--npm-cache", type=Path, help="Also build from this populated npm cache")
+    parser.add_argument("--npm-cache", help="Also build from this populated npm cache")
     args = parser.parse_args()
-    cache = args.npm_cache.resolve() if args.npm_cache is not None else None
-    if cache is not None and not cache.is_dir():
+    # Path("") is ".", but an explicitly empty shell argument is not a cache choice.
+    cache = Path(args.npm_cache).resolve() if args.npm_cache else None
+    if args.npm_cache is not None and (cache is None or not cache.is_dir()):
         raise SystemExit(
             "--npm-cache must point to an existing directory; "
             "omit it to run only the Python checks."

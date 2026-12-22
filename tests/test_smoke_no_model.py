@@ -186,6 +186,27 @@ def test_smoke_rejects_invalid_cache_path_without_creating_it(tmp_path, cache_ki
         assert cache.read_bytes() == b"unchanged"
 
 
+@pytest.mark.parametrize("options", [("--npm-cache", ""), ("--npm-cache=",)])
+def test_smoke_rejects_empty_cache_without_falling_back_to_cwd(tmp_path, monkeypatch, options):
+    monkeypatch.chdir(tmp_path)
+    workspace = Mock(side_effect=AssertionError("Unexpected smoke workspace"))
+    monkeypatch.setitem(smoke["main"].__globals__, "TemporaryDirectory", workspace)
+    with (
+        patch("sys.argv", [str(SMOKE), *options]),
+        patch("subprocess.run", side_effect=AssertionError("Unexpected process")) as process,
+        pytest.raises(SystemExit) as error,
+    ):
+        smoke["main"]()
+
+    assert error.value.code == (
+        "--npm-cache must point to an existing directory; "
+        "omit it to run only the Python checks."
+    )
+    process.assert_not_called()
+    workspace.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
 def write_production_fixture(game, html):
     assets = game / "dist" / "assets"
     assets.mkdir(parents=True)

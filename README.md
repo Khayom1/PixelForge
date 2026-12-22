@@ -195,8 +195,8 @@ with package lifecycle scripts disabled, and checks that the generated HTML refe
 local JavaScript and CSS build assets. References inside inactive HTML templates do not count.
 The smoke check does not run gameplay or launch a server.
 
-Pass an existing cache directory. A missing path or a regular file is rejected before npm runs,
-so a mistyped path will not create a new cache directory.
+Pass an existing cache directory. Empty values (such as an unset shell variable), missing paths,
+and regular files are rejected before npm runs. Omit the flag entirely to skip the npm build.
 
 If npm reports `ENOTCACHED`, the optional build check exits with code 1 without downloading.
 Retry with the cache used for a successful starter install on the same platform. If you don't
