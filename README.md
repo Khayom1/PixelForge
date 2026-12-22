@@ -52,16 +52,21 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
 
-### 1. Create a new game
+### 1. Generate, check, and play a game
+
+No model or API key is needed for this step. The starter uses Node.js and npm; CI builds it with Node.js 24. Run these commands from the PixelForge checkout:
 
 ```bash
-pixelforge init --name "Star Runner" --output ./star-runner
-cd star-runner
-npm install
-npm run dev
+pixelforge init --engine phaser --name "Star Runner" --output ./star-runner
+pixelforge verify --workspace ./star-runner
+npm --prefix ./star-runner install
+npm --prefix ./star-runner run build
+npm --prefix ./star-runner run dev
 ```
 
-The generated game includes keyboard + touch controls and is playable in the browser.
+Run `verify` before installing dependencies. It checks the project structure and does not install packages, run code, or write files. On a fresh starter, the missing-lockfile warning is expected and does not fail verification. A passing check is not a successful build: `npm run build` compiles the starter into `star-runner/dist/`. The install needs npm registry access or a populated cache; add `--offline` to the install command to use only the cache.
+
+Open the local URL printed by Vite to play with keyboard or touch, then press Ctrl+C to stop the server. The commands above keep your shell in the PixelForge checkout, so `./star-runner` stays the right path for the next steps.
 
 ### 2. Configure an AI model
 
@@ -98,7 +103,7 @@ pixelforge --version
 pixelforge init --name "My Game" --output ./my-game
 pixelforge inspect --workspace ./my-game
 pixelforge diagnose
-pixelforge verify --workspace ./star-runner
+pixelforge verify --workspace ./my-game
 pixelforge ask --workspace ./my-game --prompt "Make the player jump higher"
 ```
 
@@ -163,13 +168,3 @@ Next priorities: bounded project verification, Phaser scene/asset inspection, ri
 MIT — free for personal and commercial use.
 
 Created and maintained by [Khayom Abdurahmonov (@Khayom1)](https://github.com/Khayom1).
-
-### Verify a generated project
-
-Run bounded, read-only checks before installing dependencies or starting a dev server:
-
-```bash
-pixelforge verify --workspace ./star-runner
-```
-
-Verification checks the manifest shape, build script, entrypoint, Phaser detection, lockfile presence, and HTML module entrypoint. It never installs packages, executes project code, or mutates the workspace.
