@@ -80,7 +80,6 @@ def main() -> None:
             print("  npm run dev")
             return
 
-        settings = Settings.from_env()
         if args.command == "verify":
             result = verify_project(Path(args.workspace)).as_dict()
             print(json.dumps(result, indent=2))
@@ -88,6 +87,12 @@ def main() -> None:
                 raise SystemExit(2)
             return
 
+        if args.command == "inspect":
+            files = Workspace(args.workspace).list_files()
+            print("\n".join(files) if files else "No project files found.")
+            return
+
+        settings = Settings.from_env()
         if args.command == "diagnose":
             provider = OpenAICompatibleProvider(
                 settings.base_url,
@@ -106,11 +111,6 @@ def main() -> None:
             return
 
         workspace = Workspace(args.workspace)
-        if args.command == "inspect":
-            files = workspace.list_files()
-            print("\n".join(files) if files else "No project files found.")
-            return
-
         settings.validate_for_model_use()
         provider = OpenAICompatibleProvider(
             settings.base_url,

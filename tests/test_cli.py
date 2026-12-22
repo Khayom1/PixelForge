@@ -7,6 +7,12 @@ from pixelforge import __version__
 from pixelforge.cli import main
 
 
+@pytest.fixture
+def malformed_provider_settings(monkeypatch) -> None:
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "invalid-number")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "invalid-number")
+
+
 def test_cli_version(monkeypatch, capsys) -> None:
     monkeypatch.setattr(sys, "argv", ["pixelforge", "--version"])
     with pytest.raises(SystemExit) as error:
@@ -36,7 +42,9 @@ def test_cli_inspect_reports_empty_workspace(tmp_path, monkeypatch, capsys) -> N
     assert capsys.readouterr().out.strip() == "No project files found."
 
 
-def test_cli_inspect_lists_project_files(tmp_path, monkeypatch, capsys) -> None:
+def test_cli_inspect_lists_project_files(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
     (tmp_path / "main.js").write_text("console.log('ready');", encoding="utf-8")
     monkeypatch.setattr(
         sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path)]
@@ -96,7 +104,9 @@ def test_cli_ask_reports_missing_model_configuration(tmp_path, monkeypatch, caps
     assert "PIXELFORGE_MODEL" in capsys.readouterr().err
 
 
-def test_cli_verify_emits_json(tmp_path, monkeypatch, capsys) -> None:
+def test_cli_verify_emits_json(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
     (tmp_path / "package.json").write_text(json.dumps({
         "name": "demo", "scripts": {"build": "vite build"},
     }), encoding="utf-8")
@@ -107,3 +117,20 @@ def test_cli_verify_emits_json(tmp_path, monkeypatch, capsys) -> None:
     payload = json.loads(capsys.readouterr().out)
     assert payload["project_type"] == "javascript"
     assert payload["ok"] is True
+
+
+def test_cli_failed_verification_keeps_json_and_exit_code(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    missing_workspace = tmp_path / "missing"
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "verify", "--workspace", str(missing_workspace)]
+    )
+    with pytest.raises(SystemExit) as error:
+        main()
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert error.value.code == 2
+    assert payload["ok"] is False
+    assert payload["checks"][0]["name"] == "workspace"
+    assert captured.err == ""
