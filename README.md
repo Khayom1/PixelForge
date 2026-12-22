@@ -163,6 +163,16 @@ pytest
 ruff check src tests
 ```
 
+After installing PixelForge, replay the no-model setup in a temporary workspace:
+
+```bash
+python scripts/smoke_no_model.py
+```
+
+The smoke check generates, inspects, and verifies a fresh Phaser starter, then checks
+that removing its entry point fails verification with exit 2. It needs only the installed
+Python package, not a model, Node.js, or network access. It does not build or play the game.
+
 CI tests Python 3.11–3.13 and builds a real Phaser project.
 
 ---
