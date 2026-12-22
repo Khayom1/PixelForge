@@ -289,6 +289,18 @@ try {
     await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
   }
 
+  // Assistive activation can arrive as a zero-detail click without pointerdown
+  // or keydown. Use the browser's button activation and inspect real pixels.
+  for (const [id, direction] of [['move-right', 1], ['move-left', -1], ['move-right', 1]]) {
+    const beforeStep = await position();
+    await evaluate(`document.getElementById('${id}').click()`);
+    await moves(beforeStep, direction, id + ' ignored virtual activation');
+    await sleep(240);
+    const afterStep = await stopped(id + ' got stuck after virtual activation');
+    const distance = (afterStep.x - beforeStep.x) * direction;
+    assert(distance >= 15 && distance <= 55, id + ' did not make a bounded step: ' + distance);
+  }
+
   // Drag a held direction across another button and release there. CDP moves
   // the actual touch; the browser should deliver it to the original owner.
   await evaluate(`(() => {
@@ -426,6 +438,7 @@ try {
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
+  console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');

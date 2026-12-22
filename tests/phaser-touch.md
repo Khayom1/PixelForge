@@ -32,6 +32,9 @@ instructions are visible above the game before play, that Chromium exposes
 them as a description of the named game landmark, and that both advertised
 jump keys work without focusing a button. Holding either key down or receiving
 a repeat event does not jump again on landing; release and press again to jump.
+The test also activates Left and Right in the browser without a pointer or
+key press. Each activation moves the player one short step and then stops.
+This is a virtual-click regression, not a test of a physical screen reader.
 The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random
