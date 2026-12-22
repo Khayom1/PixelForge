@@ -15,7 +15,8 @@ from tempfile import TemporaryDirectory
 
 # Run the console script's entry point in a separate interpreter. Catch accidental
 # network and child-process calls by this Python CLI; this is not a sandbox.
-CLI = """
+MISSING_INSTALL_EXIT = 3  # Internal status, translated to a user-facing error below.
+CLI = f"MISSING_INSTALL_EXIT = {MISSING_INSTALL_EXIT}\n" + """
 import sys
 
 def offline(event, args):
@@ -25,7 +26,12 @@ def offline(event, args):
         raise RuntimeError("Unexpected network or process call in smoke check: " + event)
 
 sys.addaudithook(offline)
-from pixelforge.cli import main
+try:
+    from pixelforge.cli import main
+except ModuleNotFoundError as error:
+    if error.name != "pixelforge":
+        raise
+    raise SystemExit(MISSING_INSTALL_EXIT) from None
 sys.argv[0] = "pixelforge"
 main()
 """
@@ -49,6 +55,12 @@ def run_cli(root: Path, *args: str, expected_exit: int = 0) -> str:
         timeout=15,
         check=False,
     )
+    if result.returncode == MISSING_INSTALL_EXIT and not result.stdout and not result.stderr:
+        raise SystemExit(
+            "PixelForge is not installed for this Python. Activate the intended virtual "
+            "environment and run `python -m pip install -e .` from the PixelForge checkout, "
+            "then rerun the smoke check."
+        )
     require(
         result.returncode == expected_exit and not result.stderr,
         f"{args[0]}: expected exit {expected_exit}, got {result.returncode}: {result.stderr}",

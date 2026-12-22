@@ -170,7 +170,8 @@ pytest
 ruff check src tests
 ```
 
-After installing PixelForge, replay the no-model setup in a temporary workspace:
+Replay the no-model setup in a temporary workspace using the same Python virtual
+environment where you installed PixelForge:
 
 ```bash
 python scripts/smoke_no_model.py
@@ -179,7 +180,8 @@ python scripts/smoke_no_model.py
 The smoke check generates, inspects, and verifies a fresh Phaser starter, then checks
 that removing its entry point fails verification with exit 2. It needs only the installed
 Python package, not a model, Node.js, or network access. By default it does not build
-or play the game.
+or play the game. If the check says PixelForge is not installed, activate the intended
+virtual environment and run `python -m pip install -e .` from the checkout before retrying.
 
 To also check the production build locally, use Node.js/npm and a cache already populated
 with the starter dependencies for this platform (for example, by the quick-start install above):

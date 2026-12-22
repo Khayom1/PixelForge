@@ -1,6 +1,9 @@
 """Offline regression checks for the optional cache-only build smoke."""
 
+import os
 import runpy
+import subprocess
+import venv
 from pathlib import Path
 from subprocess import CompletedProcess, TimeoutExpired
 from unittest.mock import Mock, patch
@@ -10,6 +13,63 @@ import pytest
 SMOKE = Path(__file__).resolve().parents[1] / "scripts" / "smoke_no_model.py"
 smoke = runpy.run_path(str(SMOKE))
 check_cached_build = smoke["check_cached_build"]
+
+
+@pytest.fixture
+def clean_python(tmp_path):
+    environment = tmp_path / "fresh environment"
+    venv.EnvBuilder(with_pip=False).create(environment)
+    relative = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+    return environment / relative
+
+
+def test_smoke_in_uninstalled_venv_gives_clean_install_guidance(clean_python):
+    result = subprocess.run(
+        [str(clean_python), str(SMOKE)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not result.stdout
+    expected = (
+        "PixelForge is not installed for this Python. Activate the intended virtual "
+        "environment and run `python -m pip install -e .` from the PixelForge checkout, "
+        "then rerun the smoke check."
+    )
+    assert result.stderr.splitlines() == [expected]
+
+
+def test_smoke_does_not_hide_a_broken_install(clean_python):
+    broken_install = (
+        "from pathlib import Path; import sysconfig; "
+        "path = Path(sysconfig.get_path('purelib')) / 'pixelforge'; path.mkdir(); "
+        "(path / '__init__.py').touch(); "
+        "(path / 'cli.py').write_text('import fixture_missing_dependency', encoding='utf-8')"
+    )
+    fixture = subprocess.run(
+        [str(clean_python), "-I", "-c", broken_install],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+    assert fixture.returncode == 0, fixture.stderr
+
+    result = subprocess.run(
+        [str(clean_python), str(SMOKE)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "fixture_missing_dependency" in result.stderr
+    assert "PixelForge is not installed" not in result.stderr
 
 
 @pytest.fixture
