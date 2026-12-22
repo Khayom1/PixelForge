@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 MAX_MANIFEST_BYTES = 256_000
+MAX_HTML_BYTES = 1 << 20
 MAX_FILE_COUNT = 2_000
 
 
@@ -29,6 +31,77 @@ class VerificationResult:
 
 def _check(name: str, ok: bool, detail: str) -> dict[str, Any]:
     return {"name": name, "ok": ok, "detail": detail}
+
+
+class _ModuleEntryParser(HTMLParser):
+    """Recognize script declarations without resolving URLs or reading JavaScript."""
+
+    # These elements contain text, not nested script declarations. Older supported
+    # Python versions only include script/style in the parser's raw-text list.
+    CDATA_CONTENT_ELEMENTS = (
+        *HTMLParser.CDATA_CONTENT_ELEMENTS,
+        "textarea", "title", "iframe", "xmp", "noembed", "noframes", "noscript",
+    )
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.has_module = False
+        self._template_depth = 0
+        self._inline_candidate = False
+        self._script_has_source = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "template":
+            self._template_depth += 1
+        if tag != "script" or self._template_depth:
+            return
+        attributes: dict[str, str | None] = {}
+        for name, value in attrs:
+            attributes.setdefault(name, value)
+        if (attributes.get("type") or "").strip().lower() == "module":
+            self._inline_candidate = "src" not in attributes
+            self._script_has_source = bool((attributes.get("src") or "").strip())
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # An XML-style empty script isn't a complete HTML script declaration.
+        if tag not in {"script", "template"}:
+            super().handle_startendtag(tag, attrs)
+
+    def handle_data(self, data: str) -> None:
+        if self._inline_candidate and data.strip():
+            self._script_has_source = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "template" and self._template_depth:
+            self._template_depth -= 1
+        if tag == "script":
+            self.has_module |= self._script_has_source
+            self._script_has_source = self._inline_candidate = False
+
+
+def _check_html_entrypoint(index: Path) -> dict[str, Any]:
+    try:
+        with index.open("rb") as source:
+            data = source.read(MAX_HTML_BYTES + 1)
+        if len(data) > MAX_HTML_BYTES:
+            return _check("html_entry", False, "index.html exceeds the verification size limit.")
+        html = data.decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return _check("html_entry", False, "index.html could not be read as UTF-8.")
+
+    parser = _ModuleEntryParser()
+    try:
+        parser.feed(html)
+        parser.close()
+    except AssertionError:
+        # Older stdlib parsers can raise on malformed markup declarations.
+        return _check("html_entry", False, "index.html could not be parsed.")
+    return _check(
+        "html_entry",
+        parser.has_module,
+        "index.html declares a module script." if parser.has_module
+        else "Declare a module script with a non-empty src or inline body in index.html.",
+    )
 
 
 def verify_project(root: Path) -> VerificationResult:
@@ -103,12 +176,7 @@ def verify_project(root: Path) -> VerificationResult:
 
     index = root / "index.html"
     if index.is_file():
-        try:
-            html = index.read_text(encoding="utf-8")
-            checks.append(_check("html_entry", '<script type="module"' in html,
-                                 "index.html references a module entrypoint." if '<script type="module"' in html else "Module entrypoint reference is missing."))
-        except (OSError, UnicodeDecodeError):
-            checks.append(_check("html_entry", False, "index.html could not be read as UTF-8."))
+        checks.append(_check_html_entrypoint(index))
 
     ok = all(item["ok"] for item in checks if item["name"] not in {"lockfile"})
     return VerificationResult(ok, project_type, tuple(checks), tuple(diagnostics))

@@ -7,6 +7,7 @@ import pytest
 
 from pixelforge import __version__
 from pixelforge.cli import _project_navigation_hint, main
+from pixelforge.verify import MAX_HTML_BYTES
 
 
 @pytest.fixture
@@ -240,3 +241,75 @@ def test_cli_verify_requires_nonempty_build_script(
     if not expected_ok:
         assert "non-empty build script" in build_check["detail"]
     assert captured.err == ""
+
+
+@pytest.mark.parametrize(
+    ("html", "expected_ok"),
+    [
+        pytest.param('<script type="module" src="/src/main.js"></script>', True, id="starter"),
+        pytest.param(
+            "<SCRIPT src='./src/main.js?v=1' TYPE=module></SCRIPT>",
+            True, id="attribute-order-and-quoting",
+        ),
+        pytest.param(
+            '<script type="module">import "./src/main.js";</script>',
+            True, id="inline",
+        ),
+        pytest.param(
+            '<!-- <script type="module" src="/src/main.js"></script> -->',
+            False, id="comment",
+        ),
+        pytest.param(
+            '<template><script type="module" src="/src/main.js"></script></template>',
+            False, id="template",
+        ),
+        pytest.param(
+            '<textarea><script type="module" src="/src/main.js"></script></textarea>',
+            False, id="text-content",
+        ),
+        pytest.param(
+            '<template><script type="module"></script></template>'
+            '<script type="module" src="./bootstrap.js"></script>',
+            True, id="module-after-template",
+        ),
+        pytest.param('<script type="module">  \n</script>', False, id="empty-inline"),
+        pytest.param(
+            '<script type="module" src=" ">import "./src/main.js";</script>',
+            False, id="empty-src",
+        ),
+        pytest.param('<script src="/src/main.js"></script>', False, id="classic"),
+        pytest.param(
+            '<script type="module" src="/src/main.js"></script>'.ljust(MAX_HTML_BYTES),
+            True, id="exact-size-limit",
+        ),
+        pytest.param(
+            '<script type="module" src="/src/main.js"></script>'.ljust(MAX_HTML_BYTES + 1),
+            False, id="above-size-limit",
+        ),
+    ],
+)
+def test_cli_verify_checks_real_html_module_entrypoint(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, html, expected_ok
+) -> None:
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "demo", "scripts": {"build": "vite build"}}), encoding="utf-8"
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ok');", encoding="utf-8")
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert captured.err == ""
+    assert payload["ok"] is expected_ok
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["entrypoint"]["ok"] is True
+    assert checks["html_entry"]["ok"] is expected_ok
