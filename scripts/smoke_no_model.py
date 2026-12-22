@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -59,7 +62,49 @@ def snapshot(root: Path) -> dict[str, bytes | None]:
     }
 
 
+def check_cached_build(root: Path, game: Path, cache: Path) -> None:
+    npm = shutil.which("npm")
+    require(npm is not None and shutil.which("node") is not None, "Node.js and npm are required")
+    manifest = json.loads((game / "package.json").read_text(encoding="utf-8"))
+    require(manifest["scripts"].get("build") == "vite build", "Unexpected starter build command")
+
+    # No user npm config, model variables, or lifecycle scripts. The explicit
+    # build below runs the known Vite command, not the contents of a user project.
+    keep = {"PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TMP", "TEMP", "TMPDIR"}
+    env = {key: value for key, value in os.environ.items() if key.upper() in keep}
+    env["npm_config_update_notifier"] = "false"
+    env["npm_config_userconfig"] = str(root / "empty-user.npmrc")
+    env["npm_config_globalconfig"] = str(root / "empty-global.npmrc")
+    base = [npm, "--cache", str(cache), "--offline", "--no-audit", "--no-fund", "--ignore-scripts"]
+    for args in (["install"], ["run", "build"]):
+        result = subprocess.run(
+            [*base, *args],
+            cwd=game,
+            env=env,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=120,
+            check=False,
+        )
+        require(
+            result.returncode == 0,
+            f"npm {' '.join(args)} failed with the supplied cache:\n{result.stdout}{result.stderr}",
+        )
+
+    dist = game / "dist"
+    index = (dist / "index.html").read_text(encoding="utf-8")
+    scripts = re.findall(r"""<script\b[^>]*\bsrc=["']/assets/([\w.-]+\.js)["']""", index)
+    require(bool(scripts), "Built index has no local JavaScript bundle")
+    for name in scripts:
+        bundle = dist / "assets" / name
+        require(bundle.is_file() and bundle.stat().st_size > 0, f"Missing built bundle: {name}")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--npm-cache", type=Path, help="Also build from this populated npm cache")
+    args = parser.parse_args()
+    cache = args.npm_cache.resolve() if args.npm_cache is not None else None
     with TemporaryDirectory(prefix="pixelforge-smoke-") as tmp:
         root = Path(tmp).resolve()
         game = root / "star-runner"
@@ -82,7 +127,17 @@ def main() -> None:
         require(result["ok"] is False and checks.get("entrypoint") is False, "Missing entry accepted")
         require(snapshot(game) == before, "Failed verification modified the starter")
 
+        if cache is not None:
+            build_game = root / "build-smoke"
+            run_cli(
+                root, "init", "--engine", "phaser", "--name", "Build Smoke",
+                "--output", str(build_game),
+            )
+            check_cached_build(root, build_game, cache)
+
     print("Passed: no-model init, inspect, verify, and missing-entrypoint check.")
+    if cache is not None:
+        print("Passed: cache-only Vite build and local JavaScript bundle check.")
 
 
 if __name__ == "__main__":

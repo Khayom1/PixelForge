@@ -171,7 +171,20 @@ python scripts/smoke_no_model.py
 
 The smoke check generates, inspects, and verifies a fresh Phaser starter, then checks
 that removing its entry point fails verification with exit 2. It needs only the installed
-Python package, not a model, Node.js, or network access. It does not build or play the game.
+Python package, not a model, Node.js, or network access. By default it does not build
+or play the game.
+
+To also check the production build locally, use Node.js/npm and a cache already populated
+with the starter dependencies for this platform (for example, by the quick-start install above):
+
+```bash
+python scripts/smoke_no_model.py --npm-cache "$(npm config get cache)"
+```
+
+This optional check creates a separate temporary starter, installs only from the supplied cache
+with package lifecycle scripts disabled, and checks that Vite produces HTML referencing a
+non-empty local JavaScript bundle. A cache miss fails rather than downloading dependencies.
+It does not run gameplay or launch a server.
 
 CI tests Python 3.11–3.13 and builds a real Phaser project.
 
