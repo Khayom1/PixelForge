@@ -203,6 +203,9 @@ def main() -> None:
         before = snapshot(game)
         listed = set(run_cli(root, "inspect", "--workspace", str(game)).splitlines())
         require({"package.json", "index.html", "src/main.js"} <= listed, "Starter files missing")
+        stylesheet = game / "src" / "style.css"
+        if "src/style.css" not in listed or not stylesheet.is_file() or stylesheet.stat().st_size == 0:
+            raise SystemExit("Missing or empty starter stylesheet: src/style.css")
 
         result = json.loads(run_cli(root, "verify", "--workspace", str(game)))
         checks = {item["name"]: item["ok"] for item in result["checks"]}

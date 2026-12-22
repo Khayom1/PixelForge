@@ -72,6 +72,56 @@ def test_smoke_does_not_hide_a_broken_install(clean_python):
     assert "PixelForge is not installed" not in result.stderr
 
 
+@pytest.mark.parametrize("stylesheet", ["missing", "empty"])
+def test_python_only_smoke_rejects_broken_starter_stylesheet(clean_python, stylesheet):
+    # Exercise the documented command against a disposable installed package
+    # that returns an otherwise valid starter with missing or empty imported CSS.
+    package = SMOKE.parents[1] / "src" / "pixelforge"
+    install_fixture = """
+import shutil
+import sys
+import sysconfig
+from pathlib import Path
+
+target = Path(sysconfig.get_path("purelib")) / "pixelforge"
+shutil.copytree(sys.argv[1], target)
+with (target / "tools.py").open("a", encoding="utf-8") as source:
+    source.write(sys.argv[2])
+"""
+    mutation = """
+_original_create_phaser_game = create_phaser_game
+
+def create_phaser_game(workspace, name, directory):
+    result = _original_create_phaser_game(workspace, name, directory)
+    stylesheet = workspace.root / directory / "src" / "style.css"
+"""
+    if stylesheet == "missing":
+        mutation += "    stylesheet.unlink()\n"
+    else:
+        mutation += '    stylesheet.write_bytes(b"")\n'
+    mutation += "    return result\n"
+    fixture = subprocess.run(
+        [str(clean_python), "-I", "-c", install_fixture, str(package), mutation],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+    assert fixture.returncode == 0, fixture.stderr
+
+    result = subprocess.run(
+        [str(clean_python), str(SMOKE)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not result.stdout
+    assert result.stderr.splitlines() == ["Missing or empty starter stylesheet: src/style.css"]
+
+
 @pytest.fixture
 def starter(tmp_path):
     game = tmp_path / "starter"
