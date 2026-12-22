@@ -223,10 +223,52 @@ try {
   await key('keyDown', ' ', 'Space', 32);
   await until(position, p => p && p.y < ground.y - 15, 'Focused JUMP did not respond to Space');
   await key('keyUp', ' ', 'Space', 32);
+  await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
+
+  // Drag a held direction across another button and release there. CDP moves
+  // the actual touch; the browser should deliver it to the original owner.
+  await evaluate(`(() => {
+    window.__dragWitness = [];
+    for (const type of ['pointermove', 'pointerup', 'lostpointercapture']) {
+      document.addEventListener(type, e => {
+        if (e.pointerType !== 'touch' || !e.isTrusted) return;
+        window.__dragWitness.push({
+          type, owner: e.target.id, hit: document.elementFromPoint(e.clientX, e.clientY)?.id,
+          captured: e.target.hasPointerCapture(e.pointerId)
+        });
+      }, true);
+    }
+  })()`);
+  const dragStart = point(3, layout.buttons[1]), dragOutside = point(3, layout.buttons[0]);
+  const beforeDrag = await position();
+  assert(beforeDrag, 'Player missing before drag');
+  await touch('touchStart', dragStart);
+  await moves(beforeDrag, 1, 'RIGHT did not move before drag');
+  await touch('touchMove', dragOutside);
+  const dragEvent = (await evaluate('window.__dragWitness')).at(-1);
+  assert.deepEqual(dragEvent,
+    { type: 'pointermove', owner: 'move-right', hit: 'move-left', captured: true },
+    'Drag over LEFT did not stay captured by RIGHT');
+  await stopped('Moving outside a held direction did not stop');
+  await touch('touchMove', dragStart);
+  await stopped('Returning to RIGHT re-armed the same touch without a new press');
+  await touch('touchMove', dragOutside);
+  await touch('touchEnd');
+  const dragEvents = await evaluate('window.__dragWitness');
+  assert(dragEvents.some(e => e.type === 'pointerup' && e.owner === 'move-right' &&
+    e.hit === 'move-left' && e.captured), 'Outside release did not reach the original button');
+  assert(dragEvents.some(e => e.type === 'lostpointercapture' &&
+    e.owner === 'move-right' && !e.captured), 'RIGHT did not lose capture after outside release');
+  const afterOutsideRelease = await stopped('Movement stuck after outside release');
+  await touch('touchStart', dragOutside);
+  await moves(afterOutsideRelease, -1, 'LEFT did not work for a new touch after outside release');
+  await touch('touchEnd');
+  await stopped('LEFT stuck after the new touch ended');
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
+  console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');
   console.log('Observed jump: ' + Math.round(ground.y - leaping.y) + ' game px; no external requests.');
 } finally {
   ws?.close();

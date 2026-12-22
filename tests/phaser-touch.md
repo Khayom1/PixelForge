@@ -21,8 +21,11 @@ browser sandbox and serves the freshly generated fixture without further edits.
 The test serves the built fixture on an ephemeral loopback port and blocks
 nonlocal page requests. It checks movement and jumping with two independent
 touches, release of just JUMP while RIGHT remains held, direction cancellation
-and normal release, and keyboard movement. It uses real Chromium input and
-measures the rendered player at a 390 px emulated viewport. It also checks
+and normal release, and keyboard movement. It also drags RIGHT onto LEFT with
+the original touch still down: movement stops without switching direction,
+re-entry does not re-arm it, and release outside clears capture before another
+touch can move LEFT. It uses real Chromium input and measures the rendered
+player at a 390 px emulated viewport. It also checks
 that buttons are at least 44 × 44 CSS px, visible, and outside the game canvas
 in narrow portrait, landscape, and desktop layouts. It is separate from
 the Python unit suite and does not require a JavaScript test dependency.
