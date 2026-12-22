@@ -1,7 +1,7 @@
 import json
 import shlex
 import sys
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -205,6 +205,75 @@ def test_cli_failed_verification_keeps_json_and_exit_code(
     assert payload["ok"] is False
     assert payload["checks"][0]["name"] == "workspace"
     assert captured.err == ""
+
+
+@pytest.mark.parametrize(
+    ("data", "expected_type", "expected_detail"),
+    [
+        pytest.param(None, "unknown", "package.json is missing.", id="missing"),
+        pytest.param(
+            b'{\r\n  "name": "example",\r\n  not-a-key\r\n}',
+            "javascript",
+            "package.json has invalid JSON at line 3, column 3.",
+            id="json-syntax",
+        ),
+        pytest.param(
+            b'{"name": "\xff"}', "javascript", "package.json is not valid UTF-8.",
+            id="encoding",
+        ),
+        pytest.param(
+            b'[]', "javascript", "Root value must be an object.", id="root-type",
+        ),
+    ],
+)
+def test_cli_verify_distinguishes_manifest_errors(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings,
+    data, expected_type, expected_detail,
+) -> None:
+    if data is not None:
+        (tmp_path / "package.json").write_bytes(data)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert error.value.code == 2
+    assert captured.err == ""
+    assert payload["ok"] is False
+    assert payload["project_type"] == expected_type
+    assert payload["checks"] == [{"name": "package_json", "ok": False, "detail": expected_detail}]
+
+
+def test_cli_verify_reports_unreadable_manifest_without_exception_text(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings,
+) -> None:
+    manifest = tmp_path / "package.json"
+    manifest.write_text("{}", encoding="utf-8")
+    read_text = Path.read_text
+
+    def read_manifest_or_raise(path: Path, *args, **kwargs):
+        if path == manifest.resolve():
+            raise OSError("simulated read failure with an internal file path")
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_manifest_or_raise)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert error.value.code == 2
+    assert captured.err == ""
+    assert payload == {
+        "ok": False,
+        "project_type": "javascript",
+        "checks": [{"name": "package_json", "ok": False, "detail": "Could not read package.json."}],
+        "diagnostics": [],
+    }
 
 
 @pytest.mark.parametrize(

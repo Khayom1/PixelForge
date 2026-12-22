@@ -134,10 +134,18 @@ def verify_project(root: Path) -> VerificationResult:
         checks.append(_check("package_json_size", False, "package.json exceeds the safety limit."))
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
+    manifest_error = None
     try:
         manifest = json.loads(package_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        checks.append(_check("package_json", False, "package.json is not valid UTF-8 JSON."))
+    except OSError:
+        manifest_error = "Could not read package.json."
+    except UnicodeDecodeError:
+        manifest_error = "package.json is not valid UTF-8."
+    except json.JSONDecodeError as error:
+        manifest_error = f"package.json has invalid JSON at line {error.lineno}, column {error.colno}."
+
+    if manifest_error is not None:
+        checks.append(_check("package_json", False, manifest_error))
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
     is_object = isinstance(manifest, dict)
