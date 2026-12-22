@@ -298,12 +298,59 @@ try {
   await moves(afterOutsideRelease, -1, 'LEFT did not work for a new touch after outside release');
   await touch('touchEnd');
   await stopped('LEFT stuck after the new touch ended');
+  // Headless Chromium does not hide an inactive tab just by switching
+  // targets. Drive its real page lifecycle instead; no DOM event is mocked.
+  await evaluate(`(() => {
+    const witness = window.__lifecycleWitness = [];
+    document.addEventListener('visibilitychange', event => {
+      witness.push({ type: event.type, state: document.visibilityState, trusted: event.isTrusted });
+    });
+    window.addEventListener('blur', event => {
+      witness.push({ type: 'blur', trusted: event.isTrusted });
+    });
+  })()`);
+  async function hideAndShow() {
+    await evaluate('window.__lifecycleWitness.length = 0');
+    await cdp('Emulation.setFocusEmulationEnabled', { enabled: false });
+    await cdp('Page.setWebLifecycleState', { state: 'frozen' });
+    await cdp('Page.setWebLifecycleState', { state: 'active' });
+    await until(() => evaluate('document.hidden'), Boolean, 'Chromium did not hide the game');
+    await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await until(() => evaluate('!document.hidden'), Boolean, 'Chromium did not show the game');
+    const witness = await evaluate('window.__lifecycleWitness');
+    assert(witness.some(e => e.trusted && e.type === 'visibilitychange' && e.state === 'hidden') &&
+      witness.some(e => e.trusted && e.type === 'visibilitychange' && e.state === 'visible') &&
+      !witness.some(e => e.type === 'blur'), 'Expected trusted visibility changes without blur');
+  }
+  const beforeTouchSwitch = await position();
+  await touch('touchStart', right);
+  await moves(beforeTouchSwitch, 1, 'RIGHT did not move before touch visibility change');
+  await hideAndShow();
+  await stopped('Touch movement stayed active after hide/show without release');
+  await touch('touchEnd');
+  const afterTouchSwitch = await position();
+  await touch('touchStart', right);
+  await moves(afterTouchSwitch, 1, 'New RIGHT touch did not work after visibility change');
+  await touch('touchEnd');
+  const beforeKeySwitch = await stopped('Movement stuck after post-switch touch release');
+
+  await arrow('keyDown');
+  await moves(beforeKeySwitch, -1, 'Keyboard LEFT did not move before visibility change');
+  await hideAndShow();
+  await stopped('Keyboard movement stayed active after hide/show without keyup');
+  await arrow('keyUp');
+  const afterKeySwitch = await position();
+  await arrow('keyDown');
+  await moves(afterKeySwitch, -1, 'New keyboard LEFT press did not work after visibility change');
+  await arrow('keyUp');
+  await stopped('Movement stuck after post-switch keyboard release');
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');
+  console.log('PASS: trusted hide/show clears held touch and keyboard input; fresh presses still work.');
   console.log('Observed jump: ' + Math.round(ground.y - leaping.y) + ' game px; no external requests.');
 } finally {
   ws?.close();

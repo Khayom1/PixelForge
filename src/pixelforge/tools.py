@@ -144,12 +144,19 @@ class MainScene extends Phaser.Scene {
     this.bindControl('move-left', -1, controls.signal);
     this.bindControl('move-right', 1, controls.signal);
     this.bindControl('jump', 0, controls.signal);
-    const reset = () => this.heldDirections.clear();
-    this.game.events.on('blur', reset);
+    const resetDirections = () => this.heldDirections.clear();
+    const resetHiddenInput = () => {
+      // A page can become hidden without giving Phaser a blur event.
+      resetDirections();
+      this.input.keyboard.resetKeys();
+    };
+    this.game.events.on('blur', resetDirections);
+    this.game.events.on('hidden', resetHiddenInput);
     this.events.once('shutdown', () => {
       controls.abort();
-      this.game.events.off('blur', reset);
-      reset();
+      this.game.events.off('blur', resetDirections);
+      this.game.events.off('hidden', resetHiddenInput);
+      resetDirections();
     });
   }
   bindControl(id, direction, signal) {
