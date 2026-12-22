@@ -67,6 +67,33 @@ def test_cli_inspect_reports_empty_workspace(tmp_path, monkeypatch, capsys) -> N
     assert capsys.readouterr().out.strip() == "No project files found."
 
 
+@pytest.mark.parametrize("json_flag", [[], ["--json"]], ids=["human", "json"])
+@pytest.mark.parametrize("workspace_kind", ["missing", "file"])
+def test_cli_inspect_requires_existing_directory_without_writes(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, json_flag, workspace_kind
+) -> None:
+    if workspace_kind == "file":
+        workspace = tmp_path / "not-a-directory.txt"
+        workspace.write_text("keep intact", encoding="utf-8")
+    else:
+        workspace = tmp_path / "typo" / "game"
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "inspect", "--workspace", str(workspace), *json_flag]
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 1
+    assert captured.out == ""
+    assert captured.err.strip() == "PixelForge error: Choose an existing workspace directory."
+    if workspace_kind == "file":
+        assert workspace.read_text(encoding="utf-8") == "keep intact"
+    else:
+        assert not workspace.parent.exists()
+
+
 def test_cli_inspect_lists_project_files(
     tmp_path, monkeypatch, capsys, malformed_provider_settings
 ) -> None:

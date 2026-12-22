@@ -52,8 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
 
-    inspect = sub.add_parser("inspect", help="List files in a game project.")
-    inspect.add_argument("--workspace", required=True, help="Path to the game project directory")
+    inspect = sub.add_parser("inspect", help="List files in an existing game project.")
+    inspect.add_argument("--workspace", required=True, help="Path to an existing project directory")
     inspect.add_argument(
         "--json",
         action="store_true",
@@ -100,7 +100,7 @@ def main() -> None:
             return
 
         if args.command == "inspect":
-            files = Workspace(args.workspace).list_files()
+            files = Workspace(args.workspace, create=False).list_files()
             if args.json:
                 print(json.dumps({"files": files}, indent=2))
             else:
