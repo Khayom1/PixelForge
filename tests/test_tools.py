@@ -101,17 +101,19 @@ def test_scaffold_rolls_back_partial_generation(tmp_path, monkeypatch) -> None:
     assert "simulated write failure" in result["error"]
     assert not (tmp_path / "incomplete-game").exists()
 
-def test_phaser_scaffold_uses_requested_title_in_scene_and_escapes_js_string(tmp_path) -> None:
-    title = 'Nova "Rocket" \\ Route'
+def test_phaser_scaffold_uses_requested_title_as_a_readable_heading(tmp_path) -> None:
+    title = 'Ситораи "Нав" & Friends'
     result = build_registry(Workspace(tmp_path)).execute(
         "create_phaser_game",
         json.dumps({"name": title, "directory": "nova-rocket"}),
     )
     assert result["ok"]
-    generated = (tmp_path / "nova-rocket/src/main.js").read_text(encoding="utf-8")
-    assert f"const GAME_TITLE = {json.dumps(title, ensure_ascii=True)};" in generated
-    assert "this.add.text(20, 18, GAME_TITLE" in generated
-    assert "STAR RUNNER" not in generated
+    page = (tmp_path / "nova-rocket/index.html").read_text(encoding="utf-8")
+    escaped_title = "Ситораи &quot;Нав&quot; &amp; Friends"
+    assert f'<h1 id="game-title">{escaped_title}</h1>' in page
+    assert f"<title>{escaped_title}</title>" in page
+    js = (tmp_path / "nova-rocket/src/main.js").read_text(encoding="utf-8")
+    assert "this.add.text(" not in js
 
 
 def test_verify_project_reports_missing_lockfile_but_valid_core(tmp_path) -> None:

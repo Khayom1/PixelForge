@@ -125,9 +125,13 @@ try {
       return { left, right, top, bottom, width, height };
     };
     const ids = ['move-left', 'move-right', 'jump'];
+    const title = document.querySelector('#stage header h1');
     const help = document.getElementById('control-help');
     const score = document.getElementById('game-score');
     return {
+      title: title && { ...rect(title), text: title.innerText,
+        fontSize: parseFloat(getComputedStyle(title).fontSize) },
+      documentTitle: document.title,
       score: score && { ...rect(score), text: score.innerText,
         fontSize: parseFloat(getComputedStyle(score).fontSize) },
       help: help && { ...rect(help), text: help.innerText,
@@ -163,15 +167,19 @@ try {
     assert.match(help.text, /to move;.*to jump\./s);
     assert.match(help.text, /Touch: use the buttons below\./);
     assert.deepEqual(help.keys, ['Left', 'Right', 'Up', 'Space']);
+    const title = state.title;
+    assert(title && title.text === state.documentTitle && title.fontSize >= 18 &&
+      title.top >= 0 && title.bottom <= state.canvas.top + 0.5 &&
+      title.left >= 0 && title.right <= width && title.width > 0 && title.height > 0,
+      'The game title must be readable DOM text above the canvas');
     const score = state.score;
     assert(score && score.width > 0 && score.height > 0 && score.fontSize >= 16 &&
       score.top >= 0 && score.bottom <= state.canvas.top + 0.5 &&
       score.left >= 0 && score.right <= width && score.text === 'Stars: 0' &&
-      (score.top >= help.bottom - 0.5 || score.left >= help.right - 0.5),
-      'The starting score should be readable above the game at CSS text size');
-    if (width >= 640) {
-      assert(score.top < help.bottom, 'Score unnecessarily takes a second row on wide layouts');
-    }
+      score.left >= title.right - 0.5 && score.top < title.bottom,
+      'The starting score should remain readable beside the title');
+    assert(title.bottom <= help.top + 0.5 || title.right <= help.left + 0.5,
+      'The title and controls instructions overlap');
     for (const b of state.buttons) {
       assert(b && b.width >= 44 && b.height >= 44, 'Touch target below 44 CSS px');
       assert(b.left >= 0 && b.right <= width && b.bottom <= height, 'Touch target offscreen');
@@ -186,6 +194,11 @@ try {
   const landmark = ax.nodes.find(n => n.role?.value === 'main' && !n.ignored);
   assert.match(landmark?.description?.value ?? '', /Keyboard:.*Touch: use the buttons below\./s,
     'The game landmark does not expose the control instructions');
+  const heading = ax.nodes.find(n => n.role?.value === 'heading' && !n.ignored);
+  assert.equal(heading?.name?.value, await evaluate('document.title'),
+    'Chromium did not expose the game title as a heading');
+  assert.equal(heading?.properties?.find(prop => prop.name === 'level')?.value?.value, 1,
+    'The game title is not a top-level heading');
   const scoreRegion = ax.nodes.find(n => n.role?.value === 'status' && !n.ignored);
   assert.equal(scoreRegion?.properties?.find(prop => prop.name === 'live')?.value?.value, 'polite',
     'Chromium did not expose a polite score status');
@@ -488,6 +501,7 @@ try {
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
+  console.log('PASS: readable game-title heading at all sizes, including a narrow viewport.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));

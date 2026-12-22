@@ -6,7 +6,7 @@ browser test, not a physical phone or Safari test. No key or model is needed.
 
 ```sh
 workspace=$(mktemp -d)
-PYTHONPATH=src python -m pixelforge.cli init --engine phaser --name "Touch Test" \
+PYTHONPATH=src python -m pixelforge.cli init --engine phaser --name "StargazerNarrowScreenBrowserFixtureOfAnExtraLongTitle" \
   --output "$workspace/touch-test"
 npm install --offline --no-audit --no-fund --prefix "$workspace/touch-test"
 npm run build --prefix "$workspace/touch-test"
@@ -40,6 +40,8 @@ the older key until it is released.
 The test also activates Left and Right in the browser without a pointer or
 key press. Each activation moves the player one short step and then stops.
 This is a virtual-click regression, not a test of a physical screen reader.
+The game title is a readable top-level heading above the canvas, wraps on
+a narrow screen, and leaves room for the score and controls.
 The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random

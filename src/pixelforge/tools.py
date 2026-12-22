@@ -95,7 +95,8 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             f"<title>{safe_title}</title>\n</head>\n<body>\n"
             f'<main id="stage" aria-label="{safe_title} game" aria-describedby="control-help">\n'
-            '<header><p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
+            f'<header><h1 id="game-title">{safe_title}</h1>\n'
+            '<p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
             'to move; <kbd>Up</kbd> or <kbd>Space</kbd> to jump. '
             '<strong>Touch:</strong> use the buttons below.</p>\n'
             '<p id="game-score" role="status" aria-atomic="true">'
@@ -113,7 +114,6 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
         "src/main.js": """import Phaser from 'phaser';
 import './style.css';
 
-const GAME_TITLE = __PIXELFORGE_GAME_TITLE__;
 const JUMP_BUFFER_MS = 110;
 
 class MainScene extends Phaser.Scene {
@@ -122,7 +122,6 @@ class MainScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.physics.world.setBounds(0, 0, width, height);
     this.add.rectangle(width / 2, height / 2, width, height, 0x17243a);
-    this.add.text(20, 18, GAME_TITLE, { fontSize: '22px', color: '#ffffff' });
     this.scoreValue = document.getElementById('score-value');
     this.scoreValue.textContent = String(this.score);
     this.platforms = this.physics.add.staticGroup();
@@ -281,15 +280,29 @@ body {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(100%, 960px); height: min(100%, 704px, calc(60vw + 128px));
 }
-@media (min-width: 600px) {
-  #stage > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+#stage > header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title score" "help help";
+  align-items: baseline;
+}
+@media (min-width: 760px) {
+  #stage > header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    grid-template-areas: "title help score";
+  }
+}
+#game-title {
+  grid-area: title; margin: 0; padding: 8px; overflow-wrap: anywhere;
+  color: #fff; font: 700 1.125rem/1.3 system-ui, sans-serif;
 }
 #control-help {
-  margin: 0; padding: 8px; color: #d8e5f6; font: 0.875rem/1.5 system-ui, sans-serif;
+  grid-area: help; margin: 0; padding: 8px;
+  color: #d8e5f6; font: 0.875rem/1.5 system-ui, sans-serif;
 }
 #control-help kbd { font: inherit; font-weight: 600; }
 #game-score {
-  margin: 0; padding: 8px; color: #b9d7ff; font: 600 1rem/1.5 system-ui, sans-serif;
+  grid-area: score; margin: 0; padding: 8px;
+  color: #b9d7ff; font: 600 1rem/1.5 system-ui, sans-serif;
 }
 #game { min-width: 0; min-height: 0; }
 canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
@@ -310,10 +323,6 @@ canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; 
             "A single assistive activation of Left or Right moves the player one short step.\n"
         ),
     }
-
-    files["src/main.js"] = files["src/main.js"].replace(
-        "__PIXELFORGE_GAME_TITLE__", json.dumps(title, ensure_ascii=True)
-    )
 
     target = workspace.resolve(slug)
     if target.exists():
