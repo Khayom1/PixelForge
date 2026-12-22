@@ -258,6 +258,30 @@ def test_cli_verify_emits_json(
     assert payload["ok"] is True
 
 
+def test_cli_verify_accepts_utf8_bom_in_phaser_manifest(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    manifest = (
+        '\ufeff{"name":"star-runner","description":"Ситора",'
+        '"dependencies":{"phaser":"^3.90.0"},"scripts":{"build":"vite build"}}'
+    ).encode("utf-8")
+    package = tmp_path / "package.json"
+    package.write_bytes(manifest)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").write_text("export {};", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        '<script type="module" src="/src/main.js"></script>', encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert (result["ok"], result["project_type"], captured.err) == (True, "phaser", "")
+    assert package.read_bytes() == manifest
+
+
 def test_cli_failed_verification_keeps_json_and_exit_code(
     tmp_path, monkeypatch, capsys, malformed_provider_settings
 ) -> None:
@@ -288,6 +312,18 @@ def test_cli_failed_verification_keeps_json_and_exit_code(
         pytest.param(
             b'{"name": "\xff"}', "javascript", "package.json is not valid UTF-8.",
             id="encoding",
+        ),
+        pytest.param(
+            b'\xef\xbb\xbf{\n  invalid\n}', "javascript",
+            "package.json has invalid JSON at line 2, column 3.", id="bom-json-syntax",
+        ),
+        pytest.param(
+            b'\xef\xbb\xbf{"name": "\xff"}', "javascript",
+            "package.json is not valid UTF-8.", id="bom-invalid-encoding",
+        ),
+        pytest.param(
+            b' \xef\xbb\xbf{}', "javascript",
+            "package.json has invalid JSON at line 1, column 2.", id="bom-not-at-start",
         ),
         pytest.param(
             b'[]', "javascript", "Root value must be an object.", id="root-type",

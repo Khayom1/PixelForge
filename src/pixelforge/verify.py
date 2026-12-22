@@ -136,7 +136,8 @@ def verify_project(root: Path) -> VerificationResult:
 
     manifest_error = None
     try:
-        manifest = json.loads(package_path.read_text(encoding="utf-8"))
+        # npm accepts a UTF-8 BOM written by some editors. Ignore only the initial marker.
+        manifest = json.loads(package_path.read_text(encoding="utf-8-sig"))
     except OSError:
         manifest_error = "Could not read package.json."
     except UnicodeDecodeError:
