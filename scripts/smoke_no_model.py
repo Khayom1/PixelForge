@@ -86,6 +86,14 @@ def check_cached_build(root: Path, game: Path, cache: Path) -> None:
             timeout=120,
             check=False,
         )
+        if args == ["install"] and result.returncode and re.search(
+            r"^npm (?:error|ERR!) code ENOTCACHED[ \t]*$", result.stderr, re.MULTILINE,
+        ):
+            raise SystemExit(
+                "npm cache miss (ENOTCACHED): use a cache from a successful starter install "
+                "on this platform, or omit --npm-cache to run only the Python checks. "
+                "No download was attempted."
+            )
         require(
             result.returncode == 0,
             f"npm {' '.join(args)} failed with the supplied cache:\n{result.stdout}{result.stderr}",
