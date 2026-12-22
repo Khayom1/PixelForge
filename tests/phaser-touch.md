@@ -41,7 +41,9 @@ The test also activates Left and Right in the browser without a pointer or
 key press. Each activation moves the player one short step and then stops.
 This is a virtual-click regression, not a test of a physical screen reader.
 The game title is a readable top-level heading above the canvas, wraps on
-a narrow screen, and leaves room for the score and controls.
+a narrow screen, and leaves room for the score and controls. With a 320 × 300
+viewport and simulated 200% root text sizing, the game keeps a visible canvas
+and the page scrolls vertically so the controls can still receive visible focus.
 The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random

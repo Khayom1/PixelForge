@@ -138,6 +138,7 @@ try {
         keys: [...help.querySelectorAll('kbd')].map(key => key.textContent) },
       width: innerWidth, height: innerHeight,
       pageWidth: document.documentElement.scrollWidth,
+      pageHeight: document.documentElement.scrollHeight,
       game: rect(document.getElementById('game')),
       canvas: rect(document.querySelector('canvas')),
       buttons: ids.map(id => {
@@ -190,6 +191,34 @@ try {
     sizes.push(width + '×' + height + ' ' +
       state.buttons.map(b => b.width.toFixed(1) + '×' + b.height.toFixed(1)).join('/'));
   }
+  // Enlarged text in a short mobile viewport must not squash away the play area.
+  await viewport(320, 300);
+  await evaluate("document.documentElement.style.fontSize = '200%'");
+  const short = await until(measure, s => s.width === 320 && s.height === 300 &&
+    s.title?.fontSize >= 36, 'The enlarged-text fixture did not apply');
+  assert(short.game.height >= 96 && short.title.top >= 0,
+    'Large text leaves no usable game row in a short viewport: ' + JSON.stringify(short));
+  const shortCanvas = await until(measure, s => s.canvas.height >= 95 &&
+    s.canvas.bottom <= s.game.bottom + 0.5, 'The canvas did not fit the minimum game row');
+  assert.equal(shortCanvas.pageWidth, 320, 'Enlarged text causes horizontal scroll');
+  assert(shortCanvas.pageHeight > shortCanvas.height, 'The short page cannot scroll vertically');
+  assert(shortCanvas.buttons.every(b => b.left >= 0 && b.right <= 320 &&
+    b.width >= 44 && b.height >= 44 && b.top >= shortCanvas.canvas.bottom - 0.5 &&
+    b.bottom <= shortCanvas.pageHeight), 'Enlarged controls are clipped or cover the canvas');
+  await evaluate("document.getElementById('jump').focus()");
+  assert(await evaluate(`(() => {
+    const jump = document.getElementById('jump');
+    const b = jump.getBoundingClientRect();
+    return document.activeElement === jump && b.top >= 0 && b.bottom <= innerHeight;
+  })()`), 'Keyboard focus does not bring Jump into the visible area');
+  await evaluate(`(() => {
+    document.activeElement.blur();
+    document.documentElement.style.fontSize = '';
+    scrollTo(0, 0);
+  })()`);
+  await viewport(390, 844);
+  await until(measure, s => s.width === 390 && s.height === 844 && s.canvas.width > 100 &&
+    s.canvas.bottom <= s.game.bottom + 0.5, 'The regular viewport did not recover');
   const ax = await cdp('Accessibility.getFullAXTree');
   const landmark = ax.nodes.find(n => n.role?.value === 'main' && !n.ignored);
   assert.match(landmark?.description?.value ?? '', /Keyboard:.*Touch: use the buttons below\./s,
@@ -502,6 +531,8 @@ try {
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
   console.log('PASS: readable game-title heading at all sizes, including a narrow viewport.');
+  console.log('PASS: 200% text at 320×300 keeps a ' + shortCanvas.canvas.height.toFixed(1) +
+    ' px canvas and scrollable, focusable controls.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));

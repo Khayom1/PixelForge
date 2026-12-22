@@ -272,13 +272,18 @@ new Phaser.Game({
         "src/style.css": """* { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; background: #101827; }
 body {
-  height: 100vh; height: 100dvh; display: grid; place-items: center;
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #stage {
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(100%, 960px); height: min(100%, 704px, calc(60vw + 128px));
+  display: grid; grid-template-rows: auto minmax(96px, 1fr) auto;
+  width: min(100%, 960px); min-height: min-content;
+  /* Let the page scroll rather than squeezing the canvas away at large text sizes. */
+  height: min(calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    704px, calc(60vw + 128px));
+  height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    704px, calc(60vw + 128px));
 }
 #stage > header {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
