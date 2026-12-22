@@ -189,8 +189,8 @@ python scripts/smoke_no_model.py --npm-cache "$(npm config get cache)"
 ```
 
 This optional check creates a separate temporary starter, installs only from the supplied cache
-with package lifecycle scripts disabled, and checks that Vite produces HTML referencing a
-non-empty local JavaScript bundle. It does not run gameplay or launch a server.
+with package lifecycle scripts disabled, and checks that the generated HTML references non-empty local JavaScript and CSS build
+assets. It does not run gameplay or launch a server.
 
 If npm reports `ENOTCACHED`, the optional build check exits with code 1 without downloading.
 Retry with the cache used for a successful starter install on the same platform. If you don't

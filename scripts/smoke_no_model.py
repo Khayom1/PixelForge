@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -99,13 +100,45 @@ def check_cached_build(root: Path, game: Path, cache: Path) -> None:
             f"npm {' '.join(args)} failed with the supplied cache:\n{result.stdout}{result.stderr}",
         )
 
-    dist = game / "dist"
-    index = (dist / "index.html").read_text(encoding="utf-8")
-    scripts = re.findall(r"""<script\b[^>]*\bsrc=["']/assets/([\w.-]+\.js)["']""", index)
-    require(bool(scripts), "Built index has no local JavaScript bundle")
-    for name in scripts:
-        bundle = dist / "assets" / name
-        require(bundle.is_file() and bundle.stat().st_size > 0, f"Missing built bundle: {name}")
+    check_built_assets(game / "dist")
+
+
+class BuiltAssets(HTMLParser):
+    """Collect the generated entry module and stylesheet without executing them."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.modules: list[str] = []
+        self.stylesheets: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "script" and (values.get("type") or "").lower() == "module":
+            if "src" in values:
+                self.modules.append(values["src"] or "")
+        elif tag == "link" and "stylesheet" in (values.get("rel") or "").lower().split():
+            self.stylesheets.append(values.get("href") or "")
+
+
+def check_built_assets(dist: Path) -> None:
+    assets = BuiltAssets()
+    assets.feed((dist / "index.html").read_text(encoding="utf-8"))
+    assets.close()
+    for kind, extension, urls in (
+        ("JavaScript module", "js", assets.modules),
+        ("stylesheet", "css", assets.stylesheets),
+    ):
+        require(bool(urls), f"Built index has no local {kind}")
+        for url in urls:
+            match = re.fullmatch(rf"/assets/([A-Za-z0-9_.-]+\.{extension})", url)
+            if match is None:
+                raise RuntimeError(f"Built index has an unexpected {kind} URL; expected /assets/…")
+            name = match.group(1)
+            asset = dist / "assets" / name
+            require(
+                asset.is_file() and asset.stat().st_size > 0,
+                f"Missing or empty built {kind}: {name}",
+            )
 
 
 def main() -> None:
@@ -145,7 +178,7 @@ def main() -> None:
 
     print("Passed: no-model init, inspect, verify, and missing-entrypoint check.")
     if cache is not None:
-        print("Passed: cache-only Vite build and local JavaScript bundle check.")
+        print("Passed: cache-only Vite build and local JavaScript/CSS asset checks.")
 
 
 if __name__ == "__main__":

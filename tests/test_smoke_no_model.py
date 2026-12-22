@@ -73,3 +73,83 @@ def test_only_install_cache_miss_gets_cache_hint(starter, stage, stderr):
     assert stderr.strip() in str(error.value)
     assert "omit --npm-cache" not in str(error.value)
     assert run.call_count == len(results)
+
+
+def write_production_fixture(game, html):
+    assets = game / "dist" / "assets"
+    assets.mkdir(parents=True)
+    (assets.parent / "index.html").write_text(html, encoding="utf-8")
+    (assets / "index-mQ0.js").write_text("export {};", encoding="utf-8")
+    return assets
+
+
+@pytest.mark.parametrize(
+    "css_present",
+    [False, True],
+    ids=["missing", "empty"],
+)
+def test_cached_build_rejects_missing_or_empty_stylesheet(starter, css_present):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<script type="module" crossorigin src="/assets/index-mQ0.js"></script>'
+        '<link rel="stylesheet" crossorigin href="/assets/index-Hw9.css">',
+    )
+    if css_present:
+        (assets / "index-Hw9.css").touch()
+
+    with (
+        patch("shutil.which", side_effect={"npm": "npm", "node": "node"}.get),
+        patch("subprocess.run", return_value=CompletedProcess(["npm"], 0, "", "")),
+        pytest.raises(RuntimeError, match="Missing or empty built stylesheet: index-Hw9.css"),
+    ):
+        check_cached_build(*starter)
+
+
+def test_cached_build_rejects_inert_script_and_stylesheet_markup(starter):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<!-- <script type="module" src="/assets/index-mQ0.js"></script> -->'
+        '<script type="module" data-src="/assets/index-mQ0.js"></script>'
+        '<script type="application/json" src="/assets/index-mQ0.js"></script>'
+        '<link rel="stylesheet" href="/assets/index-Hw9.css">',
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    with (
+        patch("shutil.which", side_effect={"npm": "npm", "node": "node"}.get),
+        patch("subprocess.run", return_value=CompletedProcess(["npm"], 0, "", "")),
+        pytest.raises(RuntimeError, match="Built index has no local JavaScript module"),
+    ):
+        check_cached_build(*starter)
+
+
+@pytest.mark.parametrize(
+    ("link", "error"),
+    [
+        ("", "Built index has no local stylesheet"),
+        (
+            '<link rel="stylesheet" href="https://example.invalid/game.css">',
+            "Built index has an unexpected stylesheet URL; expected /assets/…",
+        ),
+        ('<link href=/assets/index-Hw9.css rel=StyleSheet crossorigin>', None),
+    ],
+    ids=["absent-reference", "external-reference", "valid-vite-asset"],
+)
+def test_cached_build_checks_actual_stylesheet_references(starter, link, error):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game, '<script src="/assets/index-mQ0.js" type="module"></script>' + link,
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    with (
+        patch("shutil.which", side_effect={"npm": "npm", "node": "node"}.get),
+        patch("subprocess.run", return_value=CompletedProcess(["npm"], 0, "", "")),
+    ):
+        if error:
+            with pytest.raises(RuntimeError, match=error):
+                check_cached_build(*starter)
+        else:
+            check_cached_build(*starter)
