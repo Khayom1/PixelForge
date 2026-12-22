@@ -370,14 +370,49 @@ try {
   await until(position, p => p && Math.abs(p.y - ground.y) < 2 && p.x < 110,
     'Fresh game did not start on the ground');
   const rightArrow = type => key(type, 'ArrowRight', 'ArrowRight', 39);
+  const score = () => evaluate("Number(document.getElementById('score-value')?.textContent)");
+  const starPosition = () => evaluate(`(() => {
+    const canvas = document.querySelector('canvas');
+    const { width, height } = canvas;
+    const rgba = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+    let x = 0, y = 0, count = 0;
+    // Exclude title and ground. Read only the star's rendered golden pixels.
+    for (let py = 65; py < height - 48; py++) {
+      for (let px = 0; px < width; px++) {
+        const i = (py * width + px) * 4;
+        if (rgba[i] === 255 && rgba[i+1] === 209 && rgba[i+2] === 102) {
+          x += px; y += py; count++;
+        }
+      }
+    }
+    return count > 100 ? { x: x/count, y: y/count } : null;
+  })()`);
+  // Force the lowest random draw: the former respawn calculation placed
+  // the star at y=90, well above the platformer's maximum jump.
+  await evaluate('window.__realRandom = Math.random; Math.random = () => 0');
   await rightArrow('keyDown');
-  await until(() => evaluate("Number(document.getElementById('score-value')?.textContent)"),
-    score => score >= 1, 'Collecting the first star did not update the HTML score', 4500);
+  await until(score, n => n === 1, 'Collecting the first star did not update the HTML score', 4500);
   await rightArrow('keyUp');
+  const highStar = await until(starPosition, p => p?.x < 361, 'No rendered respawn on the left');
+  assert(Math.abs(highStar.y - 339.5) < 2,
+    'The highest possible respawn is outside the jumping lane: ' + JSON.stringify(highStar));
+  await arrow('keyDown');
+  await until(position, p => p && p.x < 53, 'Player could not approach the respawned star', 4500);
+  await arrow('keyUp');
+  await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not settle below star');
+  assert.equal(await score(), 1, 'The high star should require a jump');
+  await evaluate('Math.random = () => 0.999999');
+  await key('keyDown', ' ', 'Space', 32);
+  await until(score, n => n === 2, 'The next star could not be collected with a normal jump', 3000);
+  await key('keyUp', ' ', 'Space', 32);
+  const lowStar = await until(starPosition, p => p?.x > 439, 'No rendered respawn on the right');
+  assert(Math.abs(lowStar.y - 389.5) < 2,
+    'The lowest possible respawn is outside the walking lane: ' + JSON.stringify(lowStar));
+  await evaluate('Math.random = window.__realRandom; delete window.__realRandom');
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
-  console.log('PASS: readable score at all sizes, polite status, and real pickup updates.');
+  console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: captured outside drag stops movement, re-entry stays stopped, and outside release clears capture.');

@@ -137,8 +137,11 @@ class MainScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.star, () => {
       this.score += 1;
       this.scoreValue.textContent = String(this.score);
-      this.star.setPosition(Phaser.Math.Between(40, width - 40),
-        Phaser.Math.Between(90, Math.max(100, height - 100)));
+      // Spawn beyond the player's immediate reach, but no higher than a normal jump.
+      const middle = width / 2;
+      const [left, right] = this.player.x < middle ? [middle + 40, width - 40] : [40, middle - 40];
+      this.star.setPosition(Phaser.Math.Between(left, right),
+        Phaser.Math.Between(height - 140, height - 90));
       this.star.body.updateFromGameObject();
     });
     this.keys = this.input.keyboard.createCursorKeys();
