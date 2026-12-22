@@ -61,12 +61,19 @@ pixelforge init --engine phaser --name "Star Runner" --output ./star-runner
 pixelforge verify --workspace ./star-runner
 npm --prefix ./star-runner install
 npm --prefix ./star-runner run build
-npm --prefix ./star-runner run dev
 ```
 
 Run `verify` before installing dependencies. It checks the project structure and does not install packages, run code, or write files. On a fresh starter, the missing-lockfile warning is expected and does not fail verification. A passing check is not a successful build: `npm run build` compiles the starter into `star-runner/dist/`. The install needs npm registry access or a populated cache; add `--offline` to the install command to use only the cache.
 
-Open the local URL printed by Vite to play with keyboard or touch, then press Ctrl+C to stop the server. The commands above keep your shell in the PixelForge checkout, so `./star-runner` stays the right path for the next steps.
+To play the build you just made, serve `dist/` with the starter's local preview:
+
+```bash
+npm --prefix ./star-runner run preview -- --host 127.0.0.1 --strictPort
+```
+
+Open the local URL printed by Vite to play with keyboard or touch, then press Ctrl+C to stop preview. Preview is for checking the built files on this computer, not for deployment. If the port is already in use, add `--port 4174` or choose another free port.
+
+While editing the game, use `npm --prefix ./star-runner run dev` instead. It serves the source with live updates; rebuild before previewing those edits. Both commands can run from the PixelForge checkout, so `./star-runner` stays the right path for the next steps.
 
 ### 2. Configure an AI model
 
