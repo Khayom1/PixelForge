@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import stat
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -205,8 +206,16 @@ def verify_project(root: Path) -> VerificationResult:
     ))
 
     entrypoint = root / "src" / "main.js"
-    checks.append(_check("entrypoint", entrypoint.is_file(),
-                         "src/main.js exists." if entrypoint.is_file() else "src/main.js is missing."))
+    try:
+        entry_stat = entrypoint.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        entry_stat = None
+    if entry_stat is None or not stat.S_ISREG(entry_stat.st_mode):
+        checks.append(_check("entrypoint", False, "src/main.js is missing."))
+    elif entry_stat.st_size == 0:
+        checks.append(_check("entrypoint", False, "src/main.js is empty. Restore the game entrypoint."))
+    else:
+        checks.append(_check("entrypoint", True, "src/main.js exists."))
 
     lockfile_check, lockfile_diagnostic = _check_lockfile(root)
     checks.append(lockfile_check)

@@ -110,7 +110,7 @@ def test_cli_offline_workspace_requires_explicit_current_directory(
         encoding="utf-8",
     )
     (tmp_path / "src").mkdir()
-    (tmp_path / "src/main.js").touch()
+    (tmp_path / "src/main.js").write_text("export {};", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", ["pixelforge", command, "--workspace", "", *flags])
 
@@ -545,7 +545,7 @@ def test_cli_verify_requires_browser_entry_for_phaser(
         dependency_field: {"phaser": "3.90.0"},
     }), encoding="utf-8")
     (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "main.js").touch()
+    (tmp_path / "src" / "main.js").write_text("export {};", encoding="utf-8")
     if index_kind == "directory":
         (tmp_path / "index.html").mkdir()
     monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
@@ -618,3 +618,55 @@ def test_cli_verify_accepts_nonempty_lockfile_alongside_empty(
     assert result["ok"] is True
     assert any(item["name"] == "lockfile" and item["ok"] for item in result["checks"])
     assert not result["diagnostics"]
+
+
+@pytest.mark.parametrize("project_type", ["javascript", "phaser"])
+@pytest.mark.parametrize(
+    ("entry", "expected_detail"),
+    [
+        pytest.param("empty", "src/main.js is empty. Restore the game entrypoint.", id="empty"),
+        pytest.param("missing", "src/main.js is missing.", id="missing"),
+        pytest.param("directory", "src/main.js is missing.", id="directory"),
+        pytest.param("present", "src/main.js exists.", id="present"),
+    ],
+)
+def test_cli_verify_checks_required_game_entry_contents_are_present(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, project_type, entry, expected_detail
+) -> None:
+    manifest = {"name": "demo", "scripts": {"build": "vite build"}}
+    if project_type == "phaser":
+        manifest["dependencies"] = {"phaser": "^3.90.0"}
+        (tmp_path / "index.html").write_text(
+            '<script type="module" src="/src/main.js"></script>', encoding="utf-8"
+        )
+    (tmp_path / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    source = tmp_path / "src/main.js"
+    if entry == "directory":
+        source.mkdir()
+    elif entry == "empty":
+        source.touch()
+    elif entry == "present":
+        source.write_text("export {};", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    expected_ok = entry == "present"
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert captured.err == ""
+    assert result["ok"] is expected_ok
+    assert result["project_type"] == project_type
+    assert next(item for item in result["checks"] if item["name"] == "entrypoint") == {
+        "name": "entrypoint",
+        "ok": expected_ok,
+        "detail": expected_detail,
+    }
+    if entry == "empty":
+        assert source.read_bytes() == b""
