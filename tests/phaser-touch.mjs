@@ -106,8 +106,9 @@ try {
   }
   await cdp('Fetch.enable');
   await cdp('Runtime.enable');
-  await cdp('Emulation.setDeviceMetricsOverride',
-    { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  const viewport = (width, height) => cdp('Emulation.setDeviceMetricsOverride',
+    { width, height, deviceScaleFactor: 1, mobile: true });
+  await viewport(320, 720);
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   const navigation = await cdp('Page.navigate', { url: origin });
   assert(!navigation.errorText, JSON.stringify(navigation));
@@ -118,6 +119,38 @@ try {
     return {left, top, width, height, w: c.width, h: c.height};
   })()`), b => b?.width > 100, 'No rendered game canvas');
   assert.deepEqual([bounds.w, bounds.h], [800, 480]);
+  const measure = () => evaluate(`(() => {
+    const rect = element => {
+      const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+      return { left, right, top, bottom, width, height };
+    };
+    const ids = ['move-left', 'move-right', 'jump'];
+    return {
+      width: innerWidth, height: innerHeight,
+      pageWidth: document.documentElement.scrollWidth,
+      canvas: rect(document.querySelector('canvas')),
+      buttons: ids.map(id => {
+        const button = document.getElementById(id);
+        return button instanceof HTMLButtonElement ? rect(button) : null;
+      })
+    };
+  })()`);
+  const sizes = [];
+  for (const [width, height] of [[320, 720], [640, 320], [1280, 800], [390, 844]]) {
+    await viewport(width, height);
+    const state = await until(measure, s => s?.width === width && s.height === height &&
+      s.canvas.width > 100 && s.canvas.right <= width + 0.5, 'Layout did not resize');
+    assert.equal(state.pageWidth, width, 'Page scrolls horizontally');
+    for (const b of state.buttons) {
+      assert(b && b.width >= 44 && b.height >= 44, 'Touch target below 44 CSS px');
+      assert(b.left >= 0 && b.right <= width && b.bottom <= height, 'Touch target offscreen');
+      assert(b.top >= state.canvas.bottom - 0.5, 'Touch target obscures game canvas');
+    }
+    assert(state.buttons[0].right < state.buttons[1].left &&
+      state.buttons[1].right < state.buttons[2].left, 'Touch targets overlap');
+    sizes.push(width + '×' + height + ' ' +
+      state.buttons.map(b => b.width.toFixed(1) + '×' + b.height.toFixed(1)).join('/'));
+  }
   // Read the rendered player, not a test-only export or private Phaser state.
   const position = () => evaluate(`(() => {
     const c = document.querySelector('canvas');
@@ -141,11 +174,9 @@ try {
       }), true);
     }
   })()`);
-  const point = (id, x) => ({
-    id, x: bounds.left + x * bounds.width / bounds.w,
-    y: bounds.top + 462 * bounds.height / bounds.h
-  });
-  const right = point(1, 705), jump = point(2, 765);
+  const point = (id, b) => ({ id, x: b.left + b.width / 2, y: b.top + b.height / 2 });
+  const layout = await measure();
+  const right = point(1, layout.buttons[1]), jump = point(2, layout.buttons[2]);
   const touch = (type, ...touchPoints) => cdp('Input.dispatchTouchEvent', { type, touchPoints });
   const moves = (start, direction, label) =>
     until(position, p => p && (p.x - start.x) * direction > 12, label);
@@ -175,15 +206,27 @@ try {
   await touch('touchEnd');
   const released = await stopped('Horizontal movement stuck after normal release');
 
-  const arrow = type => cdp('Input.dispatchKeyEvent',
-    { type, key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37, nativeVirtualKeyCode: 37 });
+  const key = (type, key, code, number) => cdp('Input.dispatchKeyEvent',
+    { type, key, code, windowsVirtualKeyCode: number, nativeVirtualKeyCode: number });
+  const arrow = type => key(type, 'ArrowLeft', 'ArrowLeft', 37);
   await arrow('keyDown');
   await moves(released, -1, 'Keyboard LEFT did not move the player');
   await arrow('keyUp');
-  await stopped('Horizontal movement stuck after keyboard release');
+  const still = await stopped('Horizontal movement stuck after keyboard release');
+  await evaluate("document.getElementById('move-right').focus()");
+  await key('keyDown', 'Enter', 'Enter', 13);
+  await moves(still, 1, 'Focused RIGHT did not respond to Enter');
+  await evaluate("document.getElementById('jump').focus()");
+  await key('keyUp', 'Enter', 'Enter', 13);
+  await stopped('Horizontal movement stuck after button lost focus');
+  await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
+  await key('keyDown', ' ', 'Space', 32);
+  await until(position, p => p && p.y < ground.y - 15, 'Focused JUMP did not respond to Space');
+  await key('keyUp', ' ', 'Space', 32);
   assert.deepEqual(external, [], 'The game attempted an external request (blocked)');
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
-  console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard intact.');
+  console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
+  console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('Observed jump: ' + Math.round(ground.y - leaping.y) + ' game px; no external requests.');
 } finally {
   ws?.close();

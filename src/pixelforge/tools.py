@@ -94,7 +94,15 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
             "<meta charset=\"UTF-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             f"<title>{safe_title}</title>\n</head>\n<body>\n"
-            f"<main id=\"game\" aria-label=\"{safe_title} game\"></main>\n"
+            f"<main id=\"stage\" aria-label=\"{safe_title} game\">\n"
+            '<div id="game"></div>\n'
+            '<div id="controls" role="group" aria-label="Game controls">\n'
+            '  <div class="directions">\n'
+            '    <button type="button" id="move-left">Left</button>\n'
+            '    <button type="button" id="move-right">Right</button>\n'
+            '  </div>\n'
+            '  <button type="button" id="jump">Jump</button>\n'
+            '</div>\n</main>\n'
             "<script type=\"module\" src=\"/src/main.js\"></script>\n</body>\n</html>\n"
         ),
         "src/main.js": """import Phaser from 'phaser';
@@ -129,40 +137,58 @@ class MainScene extends Phaser.Scene {
     });
     this.keys = this.input.keyboard.createCursorKeys();
     this.input.keyboard.on('keydown-SPACE', () => this.jump());
-    this.button(width - 160, 'LEFT', -1);
-    this.button(width - 95, 'RIGHT', 1);
-    this.button(width - 35, 'JUMP');
-    const release = pointer => this.heldDirections.delete(pointer.id);
-    this.input.on('pointerup', release);
-    this.input.on('pointerupoutside', release);
+    const controls = new AbortController();
+    this.bindControl('move-left', -1, controls.signal);
+    this.bindControl('move-right', 1, controls.signal);
+    this.bindControl('jump', 0, controls.signal);
     const reset = () => this.heldDirections.clear();
     this.game.events.on('blur', reset);
     this.events.once('shutdown', () => {
-      this.input.off('pointerup', release);
-      this.input.off('pointerupoutside', release);
+      controls.abort();
       this.game.events.off('blur', reset);
       reset();
     });
   }
-  button(x, label, direction = 0) {
-    const item = this.add.text(x, this.scale.height - 18, label, {
-      fontSize: '13px', color: '#fff', backgroundColor: '#314b6b',
-      padding: { x: 10, y: 12 }
-    }).setOrigin(0.5).setInteractive();
+  bindControl(id, direction, signal) {
+    const button = document.getElementById(id);
+    const keyId = 'key:' + id;
+    const press = key => {
+      if (!direction) { this.jump(); return; }
+      // Most recent held direction wins; a jumping finger never changes it.
+      this.heldDirections.delete(key);
+      this.heldDirections.set(key, direction);
+    };
+    const listen = (event, handler) => button.addEventListener(event, handler, { signal });
+    listen('pointerdown', event => {
+      if (event.button !== 0) return;
+      button.setPointerCapture(event.pointerId);
+      press(event.pointerId);
+    });
+    const release = event => this.heldDirections.delete(event.pointerId);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(type, release);
+    listen('pointermove', event => {
+      if (!this.heldDirections.has(event.pointerId)) return;
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right ||
+          event.clientY < top || event.clientY > bottom) release(event);
+    });
+    listen('keydown', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) press(keyId);
+    });
+    listen('keyup', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.heldDirections.delete(keyId);
+    });
+    listen('blur', () => this.heldDirections.delete(keyId));
     if (!direction) {
-      item.on('pointerdown', () => this.jump());
-      return;
+      // Pointer jumps occur immediately; a virtual activation has no pointerdown.
+      listen('click', event => { if (event.detail === 0) this.jump(); });
     }
-    item.on('pointerdown', pointer => {
-      // Most recent held direction wins, even when another finger is jumping.
-      this.heldDirections.delete(pointer.id);
-      this.heldDirections.set(pointer.id, direction);
-    });
-    item.on('pointerout', pointer => {
-      if (this.heldDirections.get(pointer.id) === direction) {
-        this.heldDirections.delete(pointer.id);
-      }
-    });
   }
   jump() {
     if (this.player.body.blocked.down || this.player.body.touching.down) {
@@ -191,9 +217,26 @@ new Phaser.Game({
 """,
         "src/style.css": """* { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; background: #101827; }
-body { min-height: 100dvh; display: grid; place-items: center; overflow: hidden; }
-#game { width: min(100vw, 960px); height: min(100dvh, 576px); }
+body {
+  height: 100vh; height: 100dvh; display: grid; place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#stage {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  width: min(100%, 960px); height: min(100%, 640px, calc(60vw + 64px));
+}
+#game { min-width: 0; min-height: 0; }
 canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
+#controls { display: flex; justify-content: space-between; gap: 8px; padding: 8px; }
+.directions { display: flex; gap: 8px; }
+#controls button {
+  min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #6682a7;
+  border-radius: 6px; background: #314b6b; color: #fff; font: inherit;
+  touch-action: none; user-select: none; cursor: pointer;
+}
+#controls button:active { background: #49688e; }
+#controls button:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
 """,
         "README.md": (
             f"# {safe_title}\n\nPhaser 3 starter generated by PixelForge.\n\n"
