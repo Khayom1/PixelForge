@@ -72,10 +72,16 @@ def required_text(args: dict[str, Any], key: str) -> str:
     return value
 
 
-def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[str, Any]:
+def validate_phaser_directory(directory: str) -> None:
+    """Validate the project basename, which also becomes the package name."""
     slug = re.sub(r"[^a-z0-9-]+", "-", directory.lower()).strip("-")
     if not slug or slug != directory:
         raise ValueError("directory must use lowercase letters, numbers, and hyphens.")
+
+
+def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[str, Any]:
+    validate_phaser_directory(directory)
+    slug = directory
     title = name.strip()
     if not title or len(title) > 64 or any(ord(char) < 32 for char in title):
         raise ValueError("name must contain 1 to 64 printable characters.")

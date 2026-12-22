@@ -37,6 +37,26 @@ def test_cli_init_creates_phaser_project(tmp_path, monkeypatch, capsys) -> None:
     assert f"Created Phaser 3 project at {output}" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("basename", ["Invalid Name", "UPPERCASE", "-leading-hyphen"])
+def test_cli_init_validates_basename_before_creating_parents(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, basename
+) -> None:
+    parent = tmp_path / "new parent" / "nested"
+    output = parent / basename
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "init", "--name", "Star Runner", "--output", str(output)]
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 1
+    assert captured.out == ""
+    assert "directory must use lowercase letters, numbers, and hyphens" in captured.err
+    assert not (tmp_path / "new parent").exists()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX-specific navigation hint")
 def test_cli_init_quotes_navigation_path(tmp_path, monkeypatch, capsys) -> None:
     output = tmp_path / "Khayom's Games" / "star-runner"

@@ -12,7 +12,7 @@ from pixelforge import __version__
 from pixelforge.config import Settings
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
-from pixelforge.tools import build_registry
+from pixelforge.tools import build_registry, validate_phaser_directory
 from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace
 
@@ -87,6 +87,8 @@ def main() -> None:
     try:
         if args.command == "init":
             output = Path(args.output).expanduser().resolve()
+            # Workspace construction can create parents; reject an invalid basename first.
+            validate_phaser_directory(output.name)
             result = build_registry(Workspace(output.parent)).execute(
                 "create_phaser_game",
                 json.dumps({"name": args.name, "directory": output.name}),

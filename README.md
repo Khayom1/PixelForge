@@ -62,6 +62,9 @@ npm run dev
 ```
 
 The generated game includes keyboard + touch controls and is playable in the browser.
+The final directory name in `--output` must use lowercase letters, digits, and
+internal hyphens (parent names can contain spaces). Invalid project directory names
+are rejected before any parent directories are created.
 
 ### 2. Configure an AI model
 
