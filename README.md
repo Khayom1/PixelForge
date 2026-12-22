@@ -192,6 +192,9 @@ This optional check creates a separate temporary starter, installs only from the
 with package lifecycle scripts disabled, and checks that the generated HTML references non-empty local JavaScript and CSS build
 assets. It does not run gameplay or launch a server.
 
+Pass an existing cache directory. A missing path or a regular file is rejected before npm runs,
+so a mistyped path will not create a new cache directory.
+
 If npm reports `ENOTCACHED`, the optional build check exits with code 1 without downloading.
 Retry with the cache used for a successful starter install on the same platform. If you don't
 have one, omit `--npm-cache` to run the Python-only checks, or run the quick-start install

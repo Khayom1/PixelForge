@@ -3,12 +3,13 @@
 import runpy
 from pathlib import Path
 from subprocess import CompletedProcess
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
 SMOKE = Path(__file__).resolve().parents[1] / "scripts" / "smoke_no_model.py"
-check_cached_build = runpy.run_path(str(SMOKE))["check_cached_build"]
+smoke = runpy.run_path(str(SMOKE))
+check_cached_build = smoke["check_cached_build"]
 
 
 @pytest.fixture
@@ -73,6 +74,34 @@ def test_only_install_cache_miss_gets_cache_hint(starter, stage, stderr):
     assert stderr.strip() in str(error.value)
     assert "omit --npm-cache" not in str(error.value)
     assert run.call_count == len(results)
+
+
+@pytest.mark.parametrize("cache_kind", ["missing", "file"])
+def test_smoke_rejects_invalid_cache_path_without_creating_it(tmp_path, cache_kind, monkeypatch):
+    parent = tmp_path / "custom cache folder"
+    cache = parent / "npm cache"
+    if cache_kind == "file":
+        parent.mkdir()
+        cache.write_bytes(b"unchanged")
+    workspace = Mock(side_effect=AssertionError("Unexpected smoke workspace"))
+    monkeypatch.setitem(smoke["main"].__globals__, "TemporaryDirectory", workspace)
+    with (
+        patch("sys.argv", [str(SMOKE), "--npm-cache", str(cache)]),
+        patch("subprocess.run", side_effect=AssertionError("Unexpected process")) as process,
+        pytest.raises(SystemExit) as error,
+    ):
+        smoke["main"]()
+
+    assert str(error.value.code) == (
+        "--npm-cache must point to an existing directory; "
+        "omit it to run only the Python checks."
+    )
+    workspace.assert_not_called()
+    process.assert_not_called()
+    if cache_kind == "missing":
+        assert not parent.exists()
+    else:
+        assert cache.read_bytes() == b"unchanged"
 
 
 def write_production_fixture(game, html):

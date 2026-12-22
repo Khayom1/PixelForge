@@ -146,6 +146,11 @@ def main() -> None:
     parser.add_argument("--npm-cache", type=Path, help="Also build from this populated npm cache")
     args = parser.parse_args()
     cache = args.npm_cache.resolve() if args.npm_cache is not None else None
+    if cache is not None and not cache.is_dir():
+        raise SystemExit(
+            "--npm-cache must point to an existing directory; "
+            "omit it to run only the Python checks."
+        )
     with TemporaryDirectory(prefix="pixelforge-smoke-") as tmp:
         root = Path(tmp).resolve()
         game = root / "star-runner"
