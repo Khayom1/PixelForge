@@ -103,7 +103,7 @@ import './style.css';
 const GAME_TITLE = __PIXELFORGE_GAME_TITLE__;
 
 class MainScene extends Phaser.Scene {
-  constructor() { super('main'); this.score = 0; this.touchDirection = 0; }
+  constructor() { super('main'); this.score = 0; this.heldDirections = new Map(); }
   create() {
     const { width, height } = this.scale;
     this.physics.world.setBounds(0, 0, width, height);
@@ -129,23 +129,40 @@ class MainScene extends Phaser.Scene {
     });
     this.keys = this.input.keyboard.createCursorKeys();
     this.input.keyboard.on('keydown-SPACE', () => this.jump());
-    this.button(width - 160, 'LEFT', () => { this.touchDirection = -1; }, -1);
-    this.button(width - 95, 'RIGHT', () => { this.touchDirection = 1; }, 1);
-    this.button(width - 35, 'JUMP', () => this.jump());
+    this.button(width - 160, 'LEFT', -1);
+    this.button(width - 95, 'RIGHT', 1);
+    this.button(width - 35, 'JUMP');
+    const release = pointer => this.heldDirections.delete(pointer.id);
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
+    const reset = () => this.heldDirections.clear();
+    this.game.events.on('blur', reset);
+    this.events.once('shutdown', () => {
+      this.input.off('pointerup', release);
+      this.input.off('pointerupoutside', release);
+      this.game.events.off('blur', reset);
+      reset();
+    });
   }
-  button(x, label, action, direction = 0) {
+  button(x, label, direction = 0) {
     const item = this.add.text(x, this.scale.height - 18, label, {
       fontSize: '13px', color: '#fff', backgroundColor: '#314b6b',
       padding: { x: 10, y: 12 }
     }).setOrigin(0.5).setInteractive();
-    item.on('pointerdown', action);
-    if (direction) {
-      const release = () => {
-        if (this.touchDirection === direction) this.touchDirection = 0;
-      };
-      item.on('pointerup', release);
-      item.on('pointerout', release);
+    if (!direction) {
+      item.on('pointerdown', () => this.jump());
+      return;
     }
+    item.on('pointerdown', pointer => {
+      // Most recent held direction wins, even when another finger is jumping.
+      this.heldDirections.delete(pointer.id);
+      this.heldDirections.set(pointer.id, direction);
+    });
+    item.on('pointerout', pointer => {
+      if (this.heldDirections.get(pointer.id) === direction) {
+        this.heldDirections.delete(pointer.id);
+      }
+    });
   }
   jump() {
     if (this.player.body.blocked.down || this.player.body.touching.down) {
@@ -155,13 +172,18 @@ class MainScene extends Phaser.Scene {
   update() {
     if (this.keys.left.isDown) this.player.body.setVelocityX(-220);
     else if (this.keys.right.isDown) this.player.body.setVelocityX(220);
-    else this.player.body.setVelocityX(this.touchDirection * 220);
+    else {
+      let direction = 0;
+      for (const held of this.heldDirections.values()) direction = held;
+      this.player.body.setVelocityX(direction * 220);
+    }
     if (this.keys.up.isDown) this.jump();
   }
 }
 new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: 800, height: 480,
   backgroundColor: '#17243a',
+  input: { activePointers: 2 },
   physics: { default: 'arcade', arcade: { gravity: { y: 900 }, debug: false } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [MainScene]
