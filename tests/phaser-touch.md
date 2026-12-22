@@ -44,6 +44,8 @@ The game title is a readable top-level heading above the canvas, wraps on
 a narrow screen, and leaves room for the score and controls. With a 320 × 300
 viewport and simulated 200% root text sizing, the game keeps a visible canvas
 and the page scrolls vertically so the controls can still receive visible focus.
+An actual ArrowDown press scrolls the short page instead of being captured by
+the game; movement and jump shortcuts remain available.
 The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random

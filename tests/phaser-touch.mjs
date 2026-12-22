@@ -205,6 +205,15 @@ try {
   assert(shortCanvas.buttons.every(b => b.left >= 0 && b.right <= 320 &&
     b.width >= 44 && b.height >= 44 && b.top >= shortCanvas.canvas.bottom - 0.5 &&
     b.bottom <= shortCanvas.pageHeight), 'Enlarged controls are clipped or cover the canvas');
+  // The starter has no Down action. A real ArrowDown press should retain
+  // Chromium's usual scrolling behavior when the layout needs more height.
+  await cdp('Input.dispatchKeyEvent',
+    { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  await cdp('Input.dispatchKeyEvent',
+    { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  await until(() => evaluate('scrollY'), y => y > 0,
+    'ArrowDown is captured instead of scrolling the enlarged-text page', 1200);
+  await evaluate('scrollTo(0, 0)');
   await evaluate("document.getElementById('jump').focus()");
   assert(await evaluate(`(() => {
     const jump = document.getElementById('jump');

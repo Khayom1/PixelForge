@@ -144,7 +144,10 @@ class MainScene extends Phaser.Scene {
         Phaser.Math.Between(height - 140, height - 90));
       this.star.body.updateFromGameObject();
     });
-    this.keys = this.input.keyboard.createCursorKeys();
+    // Only capture keys the game uses; Down must still scroll a short page.
+    this.keys = this.input.keyboard.addKeys({
+      left: 'LEFT', right: 'RIGHT', up: 'UP', space: 'SPACE'
+    });
     // Phaser Key's down event fires only on a new press, not OS repeats.
     this.lastKeyboardDirection = 0;
     this.keys.left.on('down', () => { this.lastKeyboardDirection = -1; });
