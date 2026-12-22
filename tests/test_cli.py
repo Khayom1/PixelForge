@@ -566,3 +566,55 @@ def test_cli_verify_requires_browser_entry_for_phaser(
         "ok": False,
         "detail": "Restore the index.html file with a module script for the Phaser browser entrypoint.",
     }
+
+
+@pytest.mark.parametrize(
+    "lockfile", ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]
+)
+def test_cli_verify_warns_about_empty_lockfile(tmp_path, monkeypatch, capsys, lockfile) -> None:
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "star-runner", "scripts": {"build": "vite build"}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ready');", encoding="utf-8")
+    lock = tmp_path / lockfile
+    lock.touch()
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] is True
+    check = next(item for item in result["checks"] if item["name"] == "lockfile")
+    assert check == {
+        "name": "lockfile",
+        "ok": False,
+        "detail": "Dependency lockfiles exist but are empty.",
+    }
+    assert "Regenerate and commit a dependency lockfile." in result["diagnostics"]
+    assert lock.read_bytes() == b""
+
+
+def test_cli_verify_accepts_nonempty_lockfile_alongside_empty(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "star-runner", "scripts": {"build": "vite build"}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ready');", encoding="utf-8")
+    (tmp_path / "yarn.lock").touch()
+    (tmp_path / "package-lock.json").write_text(
+        json.dumps({"name": "star-runner", "lockfileVersion": 3, "packages": {"": {}}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] is True
+    assert any(item["name"] == "lockfile" and item["ok"] for item in result["checks"])
+    assert not result["diagnostics"]

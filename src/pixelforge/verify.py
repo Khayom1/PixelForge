@@ -104,6 +104,31 @@ def _check_html_entrypoint(index: Path) -> dict[str, Any]:
     )
 
 
+def _check_lockfile(root: Path) -> tuple[dict[str, Any], str | None]:
+    found_empty = False
+    for name in ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"):
+        path = root / name
+        if not path.is_file():
+            continue
+        try:
+            size = path.stat().st_size
+        except FileNotFoundError:
+            # A package manager may replace the lockfile while we check it.
+            continue
+        if size > 0:
+            return _check("lockfile", True, "A non-empty dependency lockfile is present."), None
+        found_empty = True
+    if found_empty:
+        return (
+            _check("lockfile", False, "Dependency lockfiles exist but are empty."),
+            "Regenerate and commit a dependency lockfile.",
+        )
+    return (
+        _check("lockfile", False, "No dependency lockfile found."),
+        "Add and commit a lockfile before reproducible releases.",
+    )
+
+
 def verify_project(root: Path) -> VerificationResult:
     """Inspect project invariants without installing, executing, or mutating anything."""
     root = root.expanduser().resolve()
@@ -183,12 +208,10 @@ def verify_project(root: Path) -> VerificationResult:
     checks.append(_check("entrypoint", entrypoint.is_file(),
                          "src/main.js exists." if entrypoint.is_file() else "src/main.js is missing."))
 
-    lockfiles = [root / name for name in ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock")]
-    has_lockfile = any(path.is_file() for path in lockfiles)
-    checks.append(_check("lockfile", has_lockfile,
-                         "A dependency lockfile is present." if has_lockfile else "No dependency lockfile found."))
-    if not has_lockfile:
-        diagnostics.append("Add and commit a lockfile before reproducible releases.")
+    lockfile_check, lockfile_diagnostic = _check_lockfile(root)
+    checks.append(lockfile_check)
+    if lockfile_diagnostic:
+        diagnostics.append(lockfile_diagnostic)
 
     index = root / "index.html"
     if index.is_file():

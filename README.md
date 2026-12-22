@@ -172,4 +172,4 @@ Run bounded, read-only checks before installing dependencies or starting a dev s
 pixelforge verify --workspace ./star-runner
 ```
 
-Verification checks the manifest shape, build script, entrypoint, Phaser detection, lockfile presence, and HTML module entrypoint. It accepts UTF-8 `package.json` files with or without an initial byte-order mark. It never installs packages, executes project code, or mutates the workspace.
+Verification checks the manifest shape, build script, entrypoint, Phaser detection, lockfile presence, and HTML module entrypoint. It accepts UTF-8 `package.json` files with or without an initial byte-order mark. Missing or zero-byte lockfiles are reported as advisory; verification does not parse lockfile contents. It never installs packages, executes project code, or mutates the workspace.
