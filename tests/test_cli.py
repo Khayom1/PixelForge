@@ -77,6 +77,52 @@ def test_cli_inspect_lists_project_files(
     assert capsys.readouterr().out.strip() == "main.js"
 
 
+def test_cli_inspect_json_lists_relative_paths_only(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "дараҷа 1.js").write_text("unused file contents", encoding="utf-8")
+    (tmp_path / "a.txt").write_text("hello", encoding="utf-8")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "skipped.js").touch()
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path), "--json"]
+    )
+
+    main()
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {"files": ["a.txt", "src/дараҷа 1.js"]}
+    assert captured.err == ""
+
+
+def test_cli_inspect_json_reports_empty_array(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path), "--json"]
+    )
+
+    main()
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {"files": []}
+    assert captured.err == ""
+
+
+def test_cli_inspect_json_keeps_human_listing_limit(tmp_path, monkeypatch, capsys) -> None:
+    for index in range(201):
+        (tmp_path / f"{index:03d}.txt").touch()
+    base_argv = ["pixelforge", "inspect", "--workspace", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", base_argv)
+    main()
+    human_output = capsys.readouterr().out.splitlines()
+
+    monkeypatch.setattr(sys, "argv", [*base_argv, "--json"])
+    main()
+
+    assert len(human_output) == 200
+    assert json.loads(capsys.readouterr().out) == {"files": human_output}
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):

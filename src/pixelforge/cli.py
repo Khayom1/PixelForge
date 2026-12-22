@@ -54,6 +54,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     inspect = sub.add_parser("inspect", help="List files in a game project.")
     inspect.add_argument("--workspace", required=True, help="Path to the game project directory")
+    inspect.add_argument(
+        "--json",
+        action="store_true",
+        help='Output the same bounded project-relative paths as a JSON object with a "files" array.',
+    )
 
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser("verify", help="Run bounded, read-only checks on a game project.")
@@ -96,7 +101,10 @@ def main() -> None:
 
         if args.command == "inspect":
             files = Workspace(args.workspace).list_files()
-            print("\n".join(files) if files else "No project files found.")
+            if args.json:
+                print(json.dumps({"files": files}, indent=2))
+            else:
+                print("\n".join(files) if files else "No project files found.")
             return
 
         settings = Settings.from_env()
