@@ -81,8 +81,14 @@ def verify_project(root: Path) -> VerificationResult:
 
     checks.append(_check("package_name", isinstance(manifest.get("name"), str) and bool(manifest["name"].strip()),
                          "Package name is present." if manifest.get("name") else "Package name is missing."))
-    checks.append(_check("build_script", isinstance(scripts, dict) and isinstance(scripts.get("build"), str),
-                         "Build script is declared." if isinstance(scripts, dict) and scripts.get("build") else "No build script is declared."))
+    build_script = scripts.get("build") if isinstance(scripts, dict) else None
+    has_build_script = isinstance(build_script, str) and bool(build_script.strip())
+    checks.append(_check(
+        "build_script",
+        has_build_script,
+        "Build script is declared." if has_build_script
+        else "Declare a non-empty build script in package.json.",
+    ))
 
     entrypoint = root / "src" / "main.js"
     checks.append(_check("entrypoint", entrypoint.is_file(),

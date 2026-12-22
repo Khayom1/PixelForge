@@ -158,3 +158,39 @@ def test_cli_failed_verification_keeps_json_and_exit_code(
     assert payload["ok"] is False
     assert payload["checks"][0]["name"] == "workspace"
     assert captured.err == ""
+
+
+@pytest.mark.parametrize(
+    ("build", "expected_ok"),
+    [
+        pytest.param("", False, id="empty"),
+        pytest.param(" \t\n", False, id="whitespace"),
+        pytest.param(123, False, id="not-a-string"),
+        pytest.param("  vite build  ", True, id="non-empty"),
+    ],
+)
+def test_cli_verify_requires_nonempty_build_script(
+    tmp_path, monkeypatch, capsys, build, expected_ok
+) -> None:
+    (tmp_path / "package.json").write_text(json.dumps({
+        "name": "demo", "scripts": {"build": build},
+    }), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ok');", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["ok"] is expected_ok
+    build_check = next(check for check in payload["checks"] if check["name"] == "build_script")
+    assert build_check["ok"] is expected_ok
+    if not expected_ok:
+        assert "non-empty build script" in build_check["detail"]
+    assert captured.err == ""
