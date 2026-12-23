@@ -336,6 +336,31 @@ def test_cached_build_timeout_names_the_stage_without_exposing_command(starter, 
     assert run.call_args.kwargs["timeout"] == 120
 
 
+def test_offline_build_cache_accepts_a_quoted_home_relative_path(tmp_path, monkeypatch):
+    home = tmp_path / "fixture home"
+    cache = home / "npm cache"
+    cache.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+    assert smoke["resolve_build_cache"]("~/npm cache") == cache.resolve()
+    assert not list(cache.iterdir())
+
+
+def test_offline_build_cache_reports_unresolvable_home_without_a_traceback(tmp_path):
+    with (
+        patch.object(Path, "expanduser", side_effect=RuntimeError("home does not exist")),
+        pytest.raises(SystemExit) as error,
+    ):
+        smoke["resolve_build_cache"]("~/npm cache")
+
+    assert error.value.code == (
+        "--npm-cache must point to an existing directory; "
+        "omit it to run only the Python checks."
+    )
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize("cache_kind", ["missing", "file"])
 def test_smoke_rejects_invalid_cache_path_without_creating_it(tmp_path, cache_kind, monkeypatch):
     parent = tmp_path / "custom cache folder"

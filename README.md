@@ -207,7 +207,8 @@ JavaScript-disabled fallback content do not count. The module script also needs
 an explicit closing tag.
 The smoke check does not run gameplay or launch a server.
 
-Pass an existing cache directory. Empty values (such as an unset shell variable), missing paths,
+Pass an existing cache directory. Quoted home-relative paths like `--npm-cache "~/.npm"`
+are supported. Empty values (such as an unset shell variable), missing paths,
 and regular files are rejected before npm runs. The optional build also checks that both
 `node` and `npm` are on your PATH before it creates a temporary project. If either is missing,
 install the missing tool or omit the flag to run the Python-only checks.

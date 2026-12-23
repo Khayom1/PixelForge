@@ -88,6 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _display_inspect_path(path: str) -> str:
+    """Keep each text listing row intact, with exact original names available in --json."""
+    return path if path.isprintable() else json.dumps(path)
+
+
 def _project_navigation_hint(output: PurePath) -> str:
     if isinstance(output, PureWindowsPath):
         return "Open a terminal in the project folder shown above, then run:"
@@ -131,7 +136,7 @@ def main() -> None:
             if args.json:
                 print(json.dumps({"files": shown}, indent=2))
             else:
-                print("\n".join(shown) if shown else "No project files found.")
+                print("\n".join(map(_display_inspect_path, shown)) if shown else "No project files found.")
             if len(files) > INSPECT_FILE_LIMIT:
                 print(
                     f"Showing only the first {INSPECT_FILE_LIMIT} project files. "

@@ -346,6 +346,27 @@ try {
   })()`);
   const ground = await until(position, p => p && Math.abs(p.y - 410.5) < 2,
     'Player did not settle at start');
+  // Sample the rendered runway where the player lands, not source color literals.
+  const runway = await evaluate(`(() => {
+    const canvas = document.querySelector('canvas');
+    const context = canvas.getContext('2d');
+    const luminance = (x, y) => {
+      const [red, green, blue] = context.getImageData(x, y, 1, 1).data;
+      const linear = channel => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    };
+    const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const floorY = canvas.height - 48;
+    return [24, 240, 400, 760].map(x => ({
+      sky: contrast(luminance(x, floorY - 1), luminance(x, floorY)),
+      floor: contrast(luminance(x, floorY + 5), luminance(x, floorY + 6))
+    }));
+  })()`);
+  assert(runway.every(edge => edge.sky >= 4.5 && edge.floor >= 3),
+    'The rendered landing edge has low contrast: ' + JSON.stringify(runway));
   await evaluate(`(() => {
     window.__touchWitness = [];
     for (const type of ['touchend', 'touchcancel']) {
@@ -671,6 +692,7 @@ try {
     ' px canvas, touch/keyboard scrolling, and focusable controls.');
   console.log('PASS: 400% text at 320×360 reflows focusable buttons without horizontal scroll.');
   console.log('PASS: forced colors retain a non-color pressed-state cue for movement buttons.');
+  console.log('PASS: the landing edge is recognizable against both sky and ground.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
