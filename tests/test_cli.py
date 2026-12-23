@@ -224,19 +224,35 @@ def test_cli_inspect_json_reports_empty_array(tmp_path, monkeypatch, capsys) -> 
     assert captured.err == ""
 
 
-def test_cli_inspect_json_keeps_human_listing_limit(tmp_path, monkeypatch, capsys) -> None:
-    for index in range(201):
+@pytest.mark.parametrize("visible_count", [200, 201], ids=["exact-limit", "truncated"])
+def test_cli_inspect_reports_when_the_visible_listing_is_truncated(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, visible_count
+) -> None:
+    for index in range(visible_count):
         (tmp_path / f"{index:03d}.txt").touch()
+    ignored = tmp_path / "node_modules"
+    ignored.mkdir()
+    (ignored / "ignored.js").touch()
+    (tmp_path / ".env").touch()
     base_argv = ["pixelforge", "inspect", "--workspace", str(tmp_path)]
     monkeypatch.setattr(sys, "argv", base_argv)
     main()
-    human_output = capsys.readouterr().out.splitlines()
+    human = capsys.readouterr()
 
     monkeypatch.setattr(sys, "argv", [*base_argv, "--json"])
     main()
+    machine = capsys.readouterr()
 
-    assert len(human_output) == 200
-    assert json.loads(capsys.readouterr().out) == {"files": human_output}
+    paths = [f"{index:03d}.txt" for index in range(200)]
+    assert human.out.splitlines() == paths
+    assert json.loads(machine.out) == {"files": paths}
+    assert human.err == machine.err
+    if visible_count == 200:
+        assert human.err == ""
+    else:
+        assert "first 200 project files" in human.err
+        assert "subfolder" in human.err
+        assert len(human.err.splitlines()) == 1
 
 
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
