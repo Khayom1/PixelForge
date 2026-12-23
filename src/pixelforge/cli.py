@@ -11,6 +11,7 @@ from pathlib import Path, PurePath, PureWindowsPath
 from pixelforge import __version__
 from pixelforge.brief import (
     BRIEF_CONTROLS,
+    BRIEF_GENRES,
     BRIEF_KINDS,
     BRIEF_LAYOUTS,
     build_game_brief,
@@ -18,9 +19,15 @@ from pixelforge.brief import (
     read_brief_input,
 )
 from pixelforge.config import Settings, check_model_setup
+from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
-from pixelforge.tools import build_registry, normalize_phaser_title, validate_phaser_directory
+from pixelforge.tools import (
+    build_registry,
+    build_review_registry,
+    normalize_phaser_title,
+    validate_phaser_directory,
+)
 from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace
 
@@ -67,6 +74,10 @@ def build_parser() -> argparse.ArgumentParser:
     ask = sub.add_parser("ask", help="Ask the AI agent to inspect or modify a game project.")
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
+    ask.add_argument(
+        "--read-only", action="store_true",
+        help="Review an existing project with guarded listing/reading only; no project edits or trace",
+    )
 
     brief = sub.add_parser(
         "brief",
@@ -82,6 +93,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
     brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
+    brief.add_argument(
+        "--genre", choices=BRIEF_GENRES,
+        help="Optional genre guidance for the requested mechanics (default: unspecified)",
+    )
     brief.add_argument(
         "--layout", choices=BRIEF_LAYOUTS,
         help="Explicit screen layout; auto requests checks in both orientations (default: unspecified)",
@@ -210,7 +225,7 @@ def main() -> None:
                     prompt = args.prompt
                 draft = build_game_brief(
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
-                    tile_size=args.tile_size,
+                    tile_size=args.tile_size, genre=args.genre,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
@@ -254,7 +269,9 @@ def main() -> None:
             }, indent=2))
             return
 
-        workspace = Workspace(args.workspace)
+        if args.read_only and not args.workspace.strip():
+            raise ValueError("Choose an existing workspace directory for --read-only.")
+        workspace = Workspace(args.workspace, create=not args.read_only)
         settings.validate_for_model_use()
         provider = OpenAICompatibleProvider(
             settings.base_url,
@@ -264,11 +281,14 @@ def main() -> None:
         )
         runtime = AgentRuntime(
             provider,
-            build_registry(workspace),
+            build_review_registry(workspace) if args.read_only else build_registry(workspace),
             max_steps=settings.max_agent_steps,
-            trace_path=workspace.root / ".pixelforge" / "traces.jsonl",
+            trace_path=None if args.read_only else workspace.root / ".pixelforge" / "traces.jsonl",
         )
-        print(runtime.run(args.prompt))
+        if args.read_only:
+            print(runtime.run(args.prompt, system_prompt=REVIEW_SYSTEM_PROMPT))
+        else:
+            print(runtime.run(args.prompt))
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:
         print(f"PixelForge error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

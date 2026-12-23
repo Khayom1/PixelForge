@@ -132,6 +132,30 @@ existing game, confirm the current grid before approving a change and keep
 unrelated sprites unchanged. The brief is only a plan: it creates no art,
 does not rescale the game, and does not verify actual pixels on a phone.
 
+### Add genre-specific checks when the genre is decided
+
+On builds that list `--genre` in `pixelforge brief --help`, choose a genre
+explicitly to add game-specific planning and acceptance guidance. The
+railway idea above is a puzzle, so its approved draft might use:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --genre puzzle --layout portrait --tile-size 16 --format markdown < idea.txt
+```
+
+- `platformer`: consider traversal and landing where relevant. It does not
+  require jumping just because you chose this genre.
+- `top-down`: consider movement axes, boundaries, and interaction feedback
+  for the requested slice.
+- `puzzle`: consider valid actions, state changes, and solve feedback; plan
+  a reset check only if reset is part of the request.
+
+The genre option adds one design decision and one acceptance item to the
+offline draft in JSON and Markdown. It stays separate from the work type,
+controls, layout, and tile size. If the genre is undecided or not listed,
+omit the option: `brief` preserves the text of your idea but does not infer
+the genre or add mechanics for you. Adapt the resulting checklist to the
+rules you actually want and only carry approved decisions into `ask`.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
@@ -209,6 +233,27 @@ Review the findings before asking the agent to implement a fix. This is an
 instruction to the model, not a sandbox-enforced read-only mode. `ask` can
 still record its usual compact trace in `.pixelforge/traces.jsonl`. Neither
 a diagnosis nor a passing static check proves the bug is fixed in play.
+
+### Restrict a review to existing project reads
+
+If your installed `pixelforge ask --help` lists `--read-only`, you can use
+it with an existing workspace for a diagnosis before approving edits:
+
+```sh
+pixelforge ask --read-only --workspace ./seed-catcher --prompt 'Inspect the restart logic and propose a touch-control fix. Keep the art and scoring unchanged.'
+```
+
+In this mode the agent's registered tools only list files and read guarded
+project text. File-writing and project-creation tools are not available;
+the command does not create a workspace or write its usual run trace. It
+returns the plan in the reply. Run the separate `verify` command if you
+need the static project report. A reply is not proof that a suggested fix
+works.
+
+Unlike the offline `brief`, a read-only `ask` still uses your configured
+model. The request and file text read by the agent can be sent to that
+provider. Select a workspace appropriate to share with your model; this
+mode restricts project tools, not what your provider does with the request.
 
 ## Test the route without a model
 
