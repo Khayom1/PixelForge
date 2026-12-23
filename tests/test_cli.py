@@ -784,6 +784,64 @@ def test_cli_verify_checks_plain_local_phaser_module_targets(
 
 
 @pytest.mark.parametrize(
+    ("declared", "invalid", "project_type"),
+    [
+        pytest.param({}, [], "javascript", id="optional"),
+        pytest.param(
+            {"dependencies": {}, "devDependencies": {}}, [], "javascript", id="empty-maps",
+        ),
+        pytest.param(
+            {"dependencies": ["phaser"]}, ["dependencies"], "javascript", id="array",
+        ),
+        pytest.param(
+            {"devDependencies": "phaser"}, ["devDependencies"], "javascript", id="string",
+        ),
+        pytest.param(
+            {"dependencies": None, "devDependencies": 42},
+            ["dependencies", "devDependencies"], "javascript", id="both-invalid",
+        ),
+        pytest.param(
+            {"dependencies": None, "devDependencies": {"phaser": "^3.90.0"}},
+            ["dependencies"], "phaser", id="valid-phaser-does-not-mask-malformed-section",
+        ),
+    ],
+)
+def test_cli_verify_rejects_non_object_dependency_maps(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, declared, invalid, project_type
+) -> None:
+    manifest = {
+        "name": "demo",
+        "scripts": {"build": "vite build"},
+        **declared,
+    }
+    (tmp_path / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("export {};", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        '<script type="module" src="/src/main.js"></script>', encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if invalid:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+    else:
+        main()
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert payload["project_type"] == project_type
+    assert payload["ok"] is (not invalid)
+    if invalid:
+        check = next(check for check in payload["checks"] if check["name"] == "dependency_maps")
+        assert check["ok"] is False
+        assert check["detail"].startswith(", ".join(invalid) + " must be JSON objects")
+    assert json.loads((tmp_path / "package.json").read_text(encoding="utf-8")) == manifest
+
+
+@pytest.mark.parametrize(
     ("fields", "invalid_fields"),
     [
         pytest.param({"dependencies": {"phaser": None}}, ["dependencies"], id="null-runtime"),

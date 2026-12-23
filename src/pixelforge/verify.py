@@ -253,11 +253,22 @@ def verify_project(root: Path) -> VerificationResult:
     if not is_object:
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
+    invalid_dependency_maps = []
     phaser_dependencies = {}
     for field in ("dependencies", "devDependencies"):
-        dependencies = manifest.get(field)
-        if isinstance(dependencies, dict) and "phaser" in dependencies:
+        if field not in manifest:
+            continue
+        dependencies = manifest[field]
+        if not isinstance(dependencies, dict):
+            invalid_dependency_maps.append(field)
+        elif "phaser" in dependencies:
             phaser_dependencies[field] = dependencies["phaser"]
+    if invalid_dependency_maps:
+        fields = ", ".join(invalid_dependency_maps)
+        checks.append(_check(
+            "dependency_maps", False,
+            f"{fields} must be JSON objects mapping package names to version strings.",
+        ))
     is_phaser = bool(phaser_dependencies)
     project_type = "phaser" if is_phaser else "javascript"
     if is_phaser:

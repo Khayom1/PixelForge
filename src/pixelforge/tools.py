@@ -150,7 +150,8 @@ class MainScene extends Phaser.Scene {
     this.physics.add.existing(this.player);
     this.player.body.setCollideWorldBounds(true);
     this.physics.add.collider(this.player, this.platforms);
-    this.star = this.add.circle(width * 0.68, height - 100, 13, 0xffd166);
+    // A five-point silhouette identifies the collectible without relying on color.
+    this.star = this.add.star(width * 0.68, height - 100, 5, 6.5, 13, 0xffd166);
     this.physics.add.existing(this.star, true);
     this.physics.add.overlap(this.player, this.star, () => {
       this.score += 1;

@@ -651,17 +651,23 @@ try {
     const { width, height } = canvas;
     const rgba = canvas.getContext('2d').getImageData(0, 0, width, height).data;
     let x = 0, y = 0, count = 0;
-    // Exclude title and ground. Read only the star's rendered golden pixels.
+    const rowWidths = Array(height).fill(0);
+    // Exclude title and ground. Measure the visible collectible, not game variables.
     for (let py = 65; py < height - 48; py++) {
       for (let px = 0; px < width; px++) {
         const i = (py * width + px) * 4;
         if (rgba[i] === 255 && rgba[i+1] === 209 && rgba[i+2] === 102) {
-          x += px; y += py; count++;
+          x += px; y += py; count++; rowWidths[py]++;
         }
       }
     }
-    return count > 100 ? { x: x/count, y: y/count } : null;
+    if (count <= 100) return null;
+    const top = rowWidths.findIndex(width => width > 0);
+    return { x: x/count, y: y/count, tipRatio: rowWidths[top + 3] / Math.max(...rowWidths) };
   })()`);
+  const firstStar = await until(starPosition, Boolean, 'No rendered star to measure');
+  assert(firstStar.tipRatio < 0.5,
+    'The score collectible has no narrow visual point: ' + JSON.stringify(firstStar));
   // Force the lowest random draw: the former respawn calculation placed
   // the star at y=90, well above the platformer's maximum jump.
   await evaluate('window.__realRandom = Math.random; Math.random = () => 0');
@@ -694,6 +700,7 @@ try {
   console.log('PASS: forced colors retain a non-color pressed-state cue for movement buttons.');
   console.log('PASS: the landing edge is recognizable against both sky and ground.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
+  console.log('PASS: collectible has the pointed silhouette of a star, not a colored disk.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');

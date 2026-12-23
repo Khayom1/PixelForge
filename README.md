@@ -118,6 +118,25 @@ pixelforge verify --workspace ./my-game
 pixelforge ask --workspace ./my-game --prompt "Make the player jump higher"
 ```
 
+### Read a file listing
+
+Use the text listing for a quick look or JSON when a script needs exact names:
+
+```bash
+pixelforge inspect --workspace ./my-game
+pixelforge inspect --workspace ./my-game --json
+```
+
+JSON output is an object with a `files` array of project-relative path strings.
+For example: `{"files": ["index.html", "src/main.js"]}`. The text listing puts
+each path on one line, escaping nonprinting characters when necessary.
+
+Both forms show at most 200 eligible files. If the listing is partial, the
+command still succeeds and writes a warning to stderr, leaving JSON on stdout
+parseable. Inspect a narrower subfolder when you need to see more. Use
+`verify` for project structure checks rather than treating a listing as a
+build or validity check.
+
 ### Read a verification report
 
 Run `pixelforge verify --workspace ./star-runner` before installing dependencies. It prints JSON with an overall `ok` value and individual `checks`, each with a name, result and detail.
