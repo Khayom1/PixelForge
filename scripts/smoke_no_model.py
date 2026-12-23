@@ -271,17 +271,27 @@ def check_built_assets(dist: Path) -> None:
             )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--npm-cache", help="Also build from this populated npm cache")
-    args = parser.parse_args()
+def resolve_build_cache(value: str | None) -> Path | None:
+    if value is None:
+        return None
     # Path("") is ".", but an explicitly empty shell argument is not a cache choice.
-    cache = Path(args.npm_cache).resolve() if args.npm_cache else None
-    if args.npm_cache is not None and (cache is None or not cache.is_dir()):
+    try:
+        cache = Path(value).expanduser().resolve() if value else None
+    except (OSError, RuntimeError):
+        cache = None
+    if cache is None or not cache.is_dir():
         raise SystemExit(
             "--npm-cache must point to an existing directory; "
             "omit it to run only the Python checks."
         )
+    return cache
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--npm-cache", help="Also build from this populated npm cache")
+    args = parser.parse_args()
+    cache = resolve_build_cache(args.npm_cache)
     npm = find_build_npm() if cache is not None else None
     with TemporaryDirectory(prefix="pixelforge-smoke-") as tmp:
         root = Path(tmp).resolve()
