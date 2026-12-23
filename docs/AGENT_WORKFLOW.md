@@ -93,6 +93,29 @@ of a responsive game. Check the chosen orientation, and rotation if in
 scope, in the actual built game and on the target phone before marking those
 acceptance items complete.
 
+### Choose the logical tile grid, not the display resolution
+
+If your installed `brief --help` lists `--tile-size` and you have decided the
+railway puzzle should use 16×16 tiles, combine that decision with the input
+and layout choices above:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --format markdown < idea.txt
+```
+
+`--tile-size` is the side of a **square logical tile**, in whole pixels from
+1 to 256. A 16×16 tile does not mean the phone displays it as exactly 16
+screen pixels, and sprites do not have to use the same dimensions. Both
+Markdown and JSON add a tile-grid design decision and a check that tile
+edges align without gaps at the intended display scale. The viewport check
+from `--layout` remains separate.
+
+If the grid is undecided or the game is not tile-based, omit the option.
+The offline draft does not infer a tile size from the request text. For an
+existing game, confirm the current grid before approving a change and keep
+unrelated sprites unchanged. The brief is only a plan: it creates no art,
+does not rescale the game, and does not verify actual pixels on a phone.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
