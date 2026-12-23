@@ -48,6 +48,18 @@ for a brief or review only, do not modify game code or create files unless they 
   Test the relevant keyboard/touch sequence without duplicating one action or changing unrelated
   controls. Include only checks relevant to the requested change.
 
+## Player feedback and usable controls
+- When changing a game action or UI, specify what a successful action, blocked action, and
+  pending action communicate, where relevant. Explain the recovery action for a blocked input
+  and preserve game state on invalid input unless the rules require otherwise.
+- Do not rely only on color or sound for important feedback; retain a recognizable text, icon,
+  or shape cue. If motion or audio is in scope, keep important information available when effects
+  are reduced. Do not add unrelated overlays, effects, or controls.
+- For menus or buttons in scope, preserve named actions, visible keyboard focus where relevant,
+  and reachable touch controls. Plan a check that players can identify and use the relevant
+  action with their specified inputs. Do not claim screen-reader or device tests were performed
+  without evidence.
+
 ## Pixel-art direction and visual checks
 - When visual work is in scope, preserve the existing tile grid, sprite dimensions, palette,
   outlines, and display aspect unless the user requested a change. Distinguish the logical pixel

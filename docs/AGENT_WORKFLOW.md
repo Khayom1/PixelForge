@@ -56,7 +56,7 @@ pixelforge brief --stdin --kind new-game --controls touch --format markdown < id
 
 The shell supplies the contents of `idea.txt`; PixelForge does not open a
 project or create an output file. Markdown displays the original request as
-literal multi-line text. JSON preserves the exact request string. The draft
+literal multi-line text. JSON preserves the decoded request string. The draft
 does not decide your move limit or translate the supplied labels; review the
 design choices yourself.
 
@@ -67,6 +67,22 @@ files by itself. Use JSON output if your console cannot display the Markdown
 text. Do not put private information in idea files you intend to share or
 later send to a model. This input option is for `brief`, not `ask`; carry only
 the decisions you approve into the next step.
+
+### If your editor saves UTF-8 with a BOM
+
+Some text editors offer “UTF-8 with BOM,” which adds a three-byte encoding
+marker at the start of the file. On builds whose `brief --help` mentions an
+optional BOM, use the same `idea.txt` command above. No conversion is needed:
+`--stdin` removes one leading UTF-8 marker, while preserving the actual text,
+including Tajik letters, spaces, line breaks, and characters inside the text.
+It does not modify your file or send it to a model.
+
+The 65,536-byte limit includes that marker, so a file with one BOM may have
+up to 65,533 bytes of text, including line breaks. This is a byte count, not
+a character count. An empty file or a file with only the marker is not a
+brief. If the command says the input must be UTF-8, save a **copy** of the
+idea in UTF-8 rather than UTF-16 or another encoding and retry the same
+command. Keep your original file.
 
 ### Specify a screen layout when it is decided
 

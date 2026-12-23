@@ -56,11 +56,20 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
             ),
             ("garden cart", "120Hz", "90 pixels/sec"),
         ),
+        (
+            (
+                "A locked tile in my garden puzzle only gives a red flash. Plan a clearer cue "
+                "for players who cannot distinguish red or who play muted. Keep the existing HUD "
+                "and layout; no extra buttons or code edits yet."
+            ),
+            ("locked tile", "red flash", "no extra buttons"),
+        ),
     ],
     ids=[
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
+        "clear-feedback-without-extra-mechanics",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -113,6 +122,15 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "Bug fix: state the observed and expected behavior", "flag the missing step",
         "as a hypothesis until verified", "neighboring normal action",
         "defaults as proposals, not approved requirements",
+    ):
+        assert rule in rules
+    assert "## Player feedback and usable controls" in rules
+    for rule in (
+        "successful action, blocked action", "recovery action for a blocked input",
+        "preserve game state on invalid input", "Do not rely only on color or sound",
+        "or shape cue", "when effects", "Do not add unrelated overlays, effects, or controls",
+        "visible keyboard focus where relevant", "reachable touch controls",
+        "Do not claim screen-reader or device tests were performed",
     ):
         assert rule in rules
     assert "## Game state, timing, and input checks" in rules

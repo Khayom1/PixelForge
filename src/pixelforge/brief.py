@@ -112,6 +112,8 @@ def build_game_brief(
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
+    if "\x00" in prompt:
+        raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
     if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
         raise ValueError("Prompt exceeds the 64 KiB limit.")
     if tile_size is not None and not 1 <= tile_size <= 256:
