@@ -69,7 +69,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
-    verify = sub.add_parser("verify", help="Run bounded, read-only checks on a game project.")
+    verify = sub.add_parser(
+        "verify",
+        help="Run bounded, read-only checks on a game project.",
+        description="Run bounded, read-only project checks. Installed node_modules "
+        "directories do not count toward the project-file limit.",
+    )
     verify.add_argument(
         "--workspace", required=True, type=_explicit_workspace, help="Path to the game project directory"
     )
