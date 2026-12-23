@@ -197,8 +197,9 @@ python scripts/smoke_no_model.py
 ```
 
 The smoke check confirms that the installed `pixelforge` command is registered, then
-generates, inspects, and verifies a fresh Phaser starter. It checks that
-its source stylesheet exists and is non-empty, and confirms that removing its entry
+generates, inspects, and verifies a fresh Phaser starter. It checks that the
+expected verification checks pass individually and that its source stylesheet
+exists and is non-empty. It also confirms that removing its entry
 point fails verification with exit 2. It checks that inspection and verification do not
 change the game or leave new files beside it in the temporary workspace.
 It needs only the installed Python package, not a model, Node.js, or network access. By default it does not build
