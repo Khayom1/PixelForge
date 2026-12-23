@@ -21,7 +21,9 @@ browser sandbox and serves the freshly generated fixture without further edits.
 The test serves the built fixture on an ephemeral loopback port and blocks
 nonlocal page requests. It checks movement and jumping with two independent
 touches, release of just JUMP while RIGHT remains held, direction cancellation
-and normal release, and keyboard movement. It also drags RIGHT onto LEFT with
+and normal release, and keyboard movement. With LEFT and RIGHT held by different
+fingers, the latest touch steers and releasing either preserves the other hold.
+It also drags RIGHT onto LEFT with
 the original touch still down: movement stops without switching direction,
 re-entry does not re-arm it, and release outside clears capture before another
 touch can move LEFT. It uses real Chromium input and measures the rendered

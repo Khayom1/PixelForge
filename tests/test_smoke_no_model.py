@@ -196,7 +196,43 @@ def starter(tmp_path):
     game = tmp_path / "starter"
     game.mkdir()
     (game / "package.json").write_text('{"scripts":{"build":"vite build"}}', encoding="utf-8")
+    (game / "package-lock.json").write_text(
+        '{"lockfileVersion":3,"packages":{"node_modules/phaser":{"version":"3.90.0"},'
+        '"node_modules/vite":{"version":"6.4.6"}}}', encoding="utf-8",
+    )
     return tmp_path, game, tmp_path / "npm-cache"
+
+
+@pytest.mark.parametrize(
+    ("contents", "diagnostic"),
+    [
+        pytest.param(None, "did not write a readable package-lock.json", id="missing"),
+        pytest.param("{", "did not write a readable package-lock.json", id="malformed"),
+        pytest.param('{"packages":{}}', "did not lock Phaser", id="missing-phaser"),
+        pytest.param(
+            '{"packages":{"node_modules/phaser":{"version":"3.90.0"},'
+            '"node_modules/vite":{"version":null}}}',
+            "did not lock Vite",
+            id="missing-vite-version",
+        ),
+    ],
+)
+def test_cached_build_checks_the_lockfile_before_running_vite(starter, contents, diagnostic):
+    root, game, cache = starter
+    lockfile = game / "package-lock.json"
+    if contents is None:
+        lockfile.unlink()
+    else:
+        lockfile.write_text(contents, encoding="utf-8")
+    success = CompletedProcess(["npm", "install"], 0, "", "")
+    with (
+        patch("subprocess.run", side_effect=[success]) as run,
+        pytest.raises(SystemExit, match=diagnostic),
+    ):
+        check_cached_build(root, game, cache, npm="npm")
+
+    run.assert_called_once()
+    assert run.call_args.args[0][-1] == "install"
 
 
 @pytest.mark.parametrize("prefix", ["npm error", "npm ERR!"], ids=["current-npm", "legacy-npm"])

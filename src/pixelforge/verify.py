@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import stat
+from collections.abc import Iterator
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -138,6 +140,17 @@ def _reject_non_json_number(token: str) -> NoReturn:
     raise _NonJsonNumber(token)
 
 
+def _project_files(root: Path) -> Iterator[Path]:
+    """Count project files but do not descend into npm's installed dependencies."""
+    for directory, subdirectories, filenames in os.walk(root, topdown=True, followlinks=False):
+        if "node_modules" in subdirectories:
+            subdirectories.remove("node_modules")
+        for name in filenames:
+            path = Path(directory) / name
+            if path.is_file():
+                yield path
+
+
 def verify_project(root: Path) -> VerificationResult:
     """Inspect project invariants without installing, executing, or mutating anything."""
     root = root.expanduser().resolve()
@@ -150,11 +163,7 @@ def verify_project(root: Path) -> VerificationResult:
             ("Choose an existing project directory.",),
         )
 
-    file_count = 0
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        file_count += 1
+    for file_count, _ in enumerate(_project_files(root), start=1):
         if file_count > MAX_FILE_COUNT:
             return VerificationResult(
                 False, "unknown",

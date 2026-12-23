@@ -1,4 +1,5 @@
 import json
+import os
 import shlex
 import sys
 from pathlib import Path, PureWindowsPath
@@ -338,21 +339,62 @@ def test_cli_verify_accepts_exact_file_limit_and_rejects_one_more(
     }]
 
 
+def test_cli_verify_excludes_installed_dependencies_before_enumerating(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    (tmp_path / "package.json").write_text(
+        '{"name":"small-game","scripts":{"build":"vite build"}}', encoding="utf-8"
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").write_text("export {};", encoding="utf-8")
+    # Some npm layouts also contain a dependency tree in a nested workspace.
+    dependency_dirs = [tmp_path / "node_modules", tmp_path / "other" / "node_modules"]
+    for directory in dependency_dirs:
+        directory.mkdir(parents=True)
+        for index in range(4):
+            (directory / f"dependency-{index}.js").touch()
+
+    scan = os.scandir
+
+    def scandir_without_installed_dependencies(path):
+        if not isinstance(path, int) and Path(path) in dependency_dirs:
+            pytest.fail("Verification entered an installed dependency tree")
+        return scan(path)
+
+    monkeypatch.setattr(os, "scandir", scandir_without_installed_dependencies)
+    monkeypatch.setattr("pixelforge.verify.MAX_FILE_COUNT", 2)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert json.loads(captured.out)["ok"] is True
+
+    # Similar names are not exempt from the project-file limit.
+    ordinary = tmp_path / "node_modules-notes"
+    ordinary.mkdir()
+    (ordinary / "readme.txt").touch()
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+    assert json.loads(capsys.readouterr().out)["checks"][0]["name"] == "file_count"
+
+
 def test_cli_verify_stops_asking_for_entries_once_over_file_limit(
     tmp_path, monkeypatch, capsys
 ) -> None:
     real_file = tmp_path / "countable.txt"
     real_file.touch()
 
-    def entries(root, pattern):
-        assert root == tmp_path and pattern == "*"
-        yield tmp_path  # Do not count a directory as a file.
+    def entries(root):
+        assert root == tmp_path
         for _ in range(4):
             yield real_file
         pytest.fail("Verification kept enumerating after seeing the fourth file")
 
     monkeypatch.setattr("pixelforge.verify.MAX_FILE_COUNT", 3)
-    monkeypatch.setattr(Path, "rglob", entries)
+    monkeypatch.setattr("pixelforge.verify._project_files", entries)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
 
     with pytest.raises(SystemExit) as error:

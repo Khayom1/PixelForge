@@ -128,7 +128,7 @@ Run `pixelforge verify --workspace ./star-runner` before installing dependencies
 | Path does not exist | `2` | `ok: false`; the `workspace` check explains the missing directory. |
 | More than 2,000 files | `2` | `ok: false`; the `file_count` check stops verification before deeper inspection. |
 
-The file count includes files under `node_modules` if already installed, so use a clean project copy if the count gets in the way. A passing report does not run the declared build script or test gameplay; use the build and play steps above for those checks.
+The file count skips directories named `node_modules` so already-installed npm dependencies do not count toward the limit. A passing report does not run the declared build script or test gameplay; use the build and play steps above for those checks.
 
 Verification checks the manifest shape, build script, entrypoint, Phaser detection, lockfile presence, and HTML module entrypoint. It accepts UTF-8 `package.json` files with or without an initial byte-order mark. Bare `NaN`, `Infinity`, and `-Infinity` are rejected as invalid JSON, just as in npm. A missing or zero-byte `src/main.js` fails verification without reading JavaScript. Missing or zero-byte lockfiles are reported as advisory; verification does not parse lockfile contents. It never installs packages, executes project code, or mutates the workspace.
 
@@ -192,7 +192,8 @@ or play the game. If the check says PixelForge is not installed, activate the in
 virtual environment and run `python -m pip install -e .` from the checkout before retrying.
 
 To also check the production build locally, use Node.js/npm and a cache already populated
-with the starter dependencies for this platform (for example, by the quick-start install above):
+with the starter dependencies for this platform (for example, by the quick-start install above).
+The check verifies that npm locks both Phaser and Vite in the disposable starter before building:
 
 ```bash
 python scripts/smoke_no_model.py --npm-cache "$(npm config get cache)"

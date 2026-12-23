@@ -351,7 +351,27 @@ try {
   await touch('touchStart', right);
   await moves(cancelled, 1, 'RIGHT did not work after cancellation');
   await touch('touchEnd');
-  const released = await stopped('Horizontal movement stuck after normal release');
+  let released = await stopped('Horizontal movement stuck after normal release');
+
+  // A second direction finger can take over while the first is still down.
+  // Releasing either finger must preserve the other one's independent hold.
+  const left = point(3, layout.buttons[0]);
+  for (const [first, second, dropFirst] of [[left, right, false], [right, left, true]]) {
+    const firstDirection = first === left ? -1 : 1;
+    await touch('touchStart', first);
+    const beforeSwitch = await moves(released, firstDirection, 'First direction touch did not move');
+    await touch('touchStart', first, second);
+    await moves(beforeSwitch, -firstDirection, 'Newest direction touch did not take over');
+    const [dropped, held] = dropFirst ? [first, second] : [second, first];
+    await touch('touchEnd', dropped);
+    assert.deepEqual((await evaluate('window.__touchWitness')).at(-1),
+      { type: 'touchend', active: [held.id], changed: [dropped.id] },
+      'Chromium did not release just the selected direction touch');
+    await moves(await position(), held === left ? -1 : 1,
+      'Releasing one direction touch cancelled the other held touch');
+    await touch('touchEnd');
+    released = await stopped('Direction movement stuck after both fingers were released');
+  }
 
   const key = (type, key, code, number, autoRepeat = false) => cdp('Input.dispatchKeyEvent',
     { type, key, code, windowsVirtualKeyCode: number, nativeVirtualKeyCode: number, autoRepeat });
@@ -612,6 +632,7 @@ try {
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
+  console.log('PASS: either direction finger can release while the other keeps steering.');
   console.log('PASS: focused direction buttons track Enter and Space independently and clear on blur.');
   console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');
   console.log('PASS: a fresh near-landing tap is buffered once; an earlier tap expires.');
