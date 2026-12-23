@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TypedDict
+from typing import BinaryIO, TypedDict
 
 from pixelforge.runtime import MAX_PROMPT_BYTES
 
@@ -62,6 +62,20 @@ class GameBrief(TypedDict):
     acceptance_checks: list[str]
     defaults: list[str]
     note: str
+
+
+def read_brief_input(stream: BinaryIO) -> str:
+    """Read only a caller-supplied stream, keeping the prompt byte limit before decoding."""
+    try:
+        data = stream.read(MAX_PROMPT_BYTES + 1)
+    except OSError:
+        raise ValueError("Could not read prompt input from stdin.") from None
+    if len(data) > MAX_PROMPT_BYTES:
+        raise ValueError("Prompt input from stdin exceeds the 64 KiB limit.")
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError("Prompt input from stdin must be UTF-8 text.") from None
 
 
 def build_game_brief(

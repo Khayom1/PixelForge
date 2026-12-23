@@ -9,7 +9,13 @@ import sys
 from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
-from pixelforge.brief import BRIEF_CONTROLS, BRIEF_KINDS, build_game_brief, format_brief_markdown
+from pixelforge.brief import (
+    BRIEF_CONTROLS,
+    BRIEF_KINDS,
+    build_game_brief,
+    format_brief_markdown,
+    read_brief_input,
+)
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
@@ -67,7 +73,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="Print an editable brief with design decisions and acceptance checks. "
         "Does not run the agent, read project files, or contact a model.",
     )
-    brief.add_argument("--prompt", required=True, help="Describe the 2D game, feature, or fix")
+    brief_input = brief.add_mutually_exclusive_group(required=True)
+    brief_input.add_argument("--prompt", help="Describe the 2D game, feature, or fix inline")
+    brief_input.add_argument(
+        "--stdin", action="store_true", help="Read piped UTF-8 prompt text (up to 64 KiB)",
+    )
     brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
     brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
     brief.add_argument(
@@ -180,7 +190,15 @@ def main() -> None:
 
         if args.command == "brief":
             try:
-                draft = build_game_brief(args.prompt, kind=args.kind, controls=args.controls)
+                if args.stdin:
+                    if sys.stdin is None or sys.stdin.isatty():
+                        raise ValueError(
+                            "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
+                        )
+                    prompt = read_brief_input(sys.stdin.buffer)
+                else:
+                    prompt = args.prompt
+                draft = build_game_brief(prompt, kind=args.kind, controls=args.controls)
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
                 raise SystemExit(2) from error
