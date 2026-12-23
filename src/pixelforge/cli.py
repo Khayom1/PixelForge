@@ -21,7 +21,7 @@ from pixelforge.brief import (
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
-from pixelforge.runtime import AgentRuntime
+from pixelforge.runtime import AgentRuntime, validate_user_prompt
 from pixelforge.tools import (
     build_registry,
     build_review_registry,
@@ -255,6 +255,10 @@ def main() -> None:
             if not result["ok"]:
                 raise SystemExit(2)
             return
+
+        if args.command == "ask":
+            # Invalid request text must not create directories or initialize a model.
+            validate_user_prompt(args.prompt)
 
         settings = Settings.from_env()
         if args.command == "diagnose":
