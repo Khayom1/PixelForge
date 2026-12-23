@@ -122,6 +122,55 @@ def create_phaser_game(workspace, name, directory):
     assert result.stderr.splitlines() == ["Missing or empty starter stylesheet: src/style.css"]
 
 
+@pytest.mark.parametrize("stage", ["inspect", "verify", "failed verify"])
+def test_python_smoke_detects_unexpected_write_beside_the_starter(clean_python, stage):
+    package = SMOKE.parents[1] / "src" / "pixelforge"
+    install_fixture = '''
+import shutil
+import sys
+import sysconfig
+from pathlib import Path
+
+target = Path(sysconfig.get_path("purelib")) / "pixelforge"
+shutil.copytree(sys.argv[1], target)
+with (target / "cli.py").open("a", encoding="utf-8") as source:
+    source.write(sys.argv[2])
+'''
+    mutation = f'''
+_original_main = main
+
+def main():
+    command = sys.argv[1]
+    if command == "verify" and not (Path.cwd() / "star-runner" / "src/main.js").is_file():
+        command = "failed verify"
+    if command == {stage!r}:
+        (Path.cwd() / "fixture-side-output.txt").write_text("unexpected", encoding="utf-8")
+    return _original_main()
+'''
+    fixture = subprocess.run(
+        [str(clean_python), "-I", "-c", install_fixture, str(package), mutation],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+    assert fixture.returncode == 0, fixture.stderr
+
+    result = subprocess.run(
+        [str(clean_python), str(SMOKE)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not result.stdout
+    assert result.stderr.splitlines() == [
+        f"PixelForge {stage} changed the temporary smoke workspace; expected a read-only command."
+    ]
+
+
 @pytest.mark.parametrize("stage", ["init", "inspect", "verify"])
 def test_python_smoke_timeout_names_stage_without_inline_child_command(tmp_path, stage):
     child_fixture = "fixture-private-child-command"
