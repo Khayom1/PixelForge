@@ -612,6 +612,61 @@ def test_cli_verify_checks_real_html_module_entrypoint(
 
 
 @pytest.mark.parametrize(
+    ("fields", "invalid_fields"),
+    [
+        pytest.param({"dependencies": {"phaser": None}}, ["dependencies"], id="null-runtime"),
+        pytest.param({"devDependencies": {"phaser": 3}}, ["devDependencies"], id="number-dev"),
+        pytest.param({"dependencies": {"phaser": {}}}, ["dependencies"], id="object-runtime"),
+        pytest.param({"devDependencies": {"phaser": []}}, ["devDependencies"], id="array-dev"),
+        pytest.param(
+            {"dependencies": {"phaser": "^3.80.0"}, "devDependencies": {"phaser": False}},
+            ["devDependencies"],
+            id="valid-runtime-does-not-mask-invalid-dev",
+        ),
+        pytest.param(
+            {"dependencies": {"phaser": {}}, "devDependencies": {"phaser": False}},
+            ["dependencies", "devDependencies"],
+            id="both-fields-malformed",
+        ),
+        pytest.param({"dependencies": {"phaser": "^3.80.0"}}, [], id="valid-range"),
+        pytest.param({"devDependencies": {"phaser": "latest"}}, [], id="valid-tag"),
+        pytest.param({"dependencies": {"phaser": ""}}, [], id="npm-accepts-implicit-wildcard"),
+    ],
+)
+def test_cli_verify_requires_string_phaser_dependency_values(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, fields, invalid_fields
+) -> None:
+    manifest = {"name": "demo", "scripts": {"build": "vite build"}, **fields}
+    (tmp_path / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "main.js").write_text("export {};", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        '<script type="module" src="/src/main.js"></script>', encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if invalid_fields:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+    else:
+        main()
+
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert captured.err == ""
+    assert result["project_type"] == "phaser"
+    assert result["ok"] is not bool(invalid_fields)
+    check = next(item for item in result["checks"] if item["name"] == "phaser_dependency")
+    assert check["ok"] is not bool(invalid_fields)
+    if invalid_fields:
+        assert check["detail"] == (
+            f"Phaser dependency values in {', '.join(invalid_fields)} must be strings."
+        )
+
+
+@pytest.mark.parametrize(
     ("dependency_field", "index_kind"),
     [
         pytest.param("dependencies", "missing", id="runtime-dependency-missing"),
