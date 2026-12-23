@@ -122,6 +122,26 @@ def create_phaser_game(workspace, name, directory):
     assert result.stderr.splitlines() == ["Missing or empty starter stylesheet: src/style.css"]
 
 
+@pytest.mark.parametrize("stage", ["init", "inspect", "verify"])
+def test_python_smoke_timeout_names_stage_without_inline_child_command(tmp_path, stage):
+    child_fixture = "fixture-private-child-command"
+    timeout = TimeoutExpired(["python", "-c", child_fixture, stage], 15)
+
+    with (
+        patch("subprocess.run", side_effect=timeout) as process,
+        pytest.raises(SystemExit) as error,
+    ):
+        smoke["run_cli"](tmp_path, stage, "--output", str(tmp_path / child_fixture))
+
+    message = str(error.value.code)
+    assert message.startswith(f"PixelForge {stage} exceeded the 15-second smoke check limit.")
+    assert "Retry" in message and "busy" in message
+    assert child_fixture not in message
+    assert message.splitlines() == [message]
+    process.assert_called_once()
+    assert process.call_args.kwargs["timeout"] == 15
+
+
 @pytest.fixture
 def starter(tmp_path):
     game = tmp_path / "starter"
