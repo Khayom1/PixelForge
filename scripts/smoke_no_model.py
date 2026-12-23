@@ -13,12 +13,17 @@ from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-# Run the console script's entry point in a separate interpreter. Catch accidental
-# network and child-process calls by this Python CLI; this is not a sandbox.
-MISSING_INSTALL_EXIT = 3  # Internal status, translated to a user-facing error below.
+# Run the known console script entry point in a separate interpreter. Catch
+# accidental network and child-process calls; this is not a sandbox.
+MISSING_INSTALL_EXIT = 3
+BROKEN_ENTRY_POINT_EXIT = 4
 CLI_TIMEOUT_SECONDS = 15
-CLI = f"MISSING_INSTALL_EXIT = {MISSING_INSTALL_EXIT}\n" + """
+CLI = (
+    f"MISSING_INSTALL_EXIT = {MISSING_INSTALL_EXIT}\n"
+    f"BROKEN_ENTRY_POINT_EXIT = {BROKEN_ENTRY_POINT_EXIT}\n"
+) + """
 import sys
+from importlib.metadata import PackageNotFoundError, distribution
 
 def offline(event, args):
     if event.startswith("socket.") or event in {
@@ -33,6 +38,16 @@ except ModuleNotFoundError as error:
     if error.name != "pixelforge":
         raise
     raise SystemExit(MISSING_INSTALL_EXIT) from None
+try:
+    entry_points = [
+        entry.value for entry in distribution("pixelforge-ai").entry_points
+        if entry.group == "console_scripts" and entry.name == "pixelforge"
+    ]
+except PackageNotFoundError:
+    entry_points = []
+if entry_points != ["pixelforge.cli:main"]:
+    raise SystemExit(BROKEN_ENTRY_POINT_EXIT)
+# Never load an arbitrary callable from metadata.
 sys.argv[0] = "pixelforge"
 main()
 """
@@ -67,6 +82,12 @@ def run_cli(root: Path, *args: str, expected_exit: int = 0) -> str:
             "PixelForge is not installed for this Python. Activate the intended virtual "
             "environment and run `python -m pip install -e .` from the PixelForge checkout, "
             "then rerun the smoke check."
+        )
+    if result.returncode == BROKEN_ENTRY_POINT_EXIT and not result.stdout and not result.stderr:
+        raise SystemExit(
+            "This Python can import PixelForge, but its installed pixelforge command metadata "
+            "is missing or incorrect. Reinstall it with `python -m pip install -e .` "
+            "from the PixelForge checkout, then rerun the smoke check."
         )
     require(
         result.returncode == expected_exit and not result.stderr,

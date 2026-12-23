@@ -16,6 +16,8 @@ from pixelforge.tools import build_registry, normalize_phaser_title, validate_ph
 from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace
 
+INSPECT_FILE_LIMIT = 200
+
 
 def _explicit_workspace(value: str) -> str:
     if not value:
@@ -58,7 +60,12 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
 
-    inspect = sub.add_parser("inspect", help="List files in an existing game project.")
+    inspect = sub.add_parser(
+        "inspect",
+        help="List files in an existing game project.",
+        description=f"List up to {INSPECT_FILE_LIMIT} project files. "
+        "If more are available, the warning goes to stderr.",
+    )
     inspect.add_argument(
         "--workspace", required=True, type=_explicit_workspace, help="Path to an existing project directory"
     )
@@ -118,11 +125,19 @@ def main() -> None:
             return
 
         if args.command == "inspect":
-            files = Workspace(args.workspace, create=False).list_files()
+            # One lookahead distinguishes an exact-limit project from a partial listing.
+            files = Workspace(args.workspace, create=False).list_files(limit=INSPECT_FILE_LIMIT + 1)
+            shown = files[:INSPECT_FILE_LIMIT]
             if args.json:
-                print(json.dumps({"files": files}, indent=2))
+                print(json.dumps({"files": shown}, indent=2))
             else:
-                print("\n".join(files) if files else "No project files found.")
+                print("\n".join(shown) if shown else "No project files found.")
+            if len(files) > INSPECT_FILE_LIMIT:
+                print(
+                    f"Showing only the first {INSPECT_FILE_LIMIT} project files. "
+                    "Inspect a specific subfolder to see a narrower listing.",
+                    file=sys.stderr,
+                )
             return
 
         settings = Settings.from_env()
