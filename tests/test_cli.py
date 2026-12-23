@@ -442,6 +442,33 @@ def test_cli_brief_rejects_invalid_prompt_without_writes(tmp_path, monkeypatch, 
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("exact_limit", [False, True], ids=["editor-export", "full-byte-limit"])
+def test_cli_brief_stdin_understands_a_utf8_encoding_marker(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, exact_limit
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    prefix = "Саҳна:\r\npixel art\ufeff note".encode()
+    marker = b"\xef\xbb\xbf"
+    raw = marker + prefix
+    if exact_limit:
+        raw = raw.ljust(MAX_PROMPT_BYTES, b"x")
+    expected = raw[len(marker):].decode("utf-8")
+
+    monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(raw), encoding="ascii"))
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--stdin"])
+    main()
+    piped = capsys.readouterr()
+
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--prompt", expected])
+    main()
+    inline = capsys.readouterr()
+
+    assert piped.err == inline.err == ""
+    assert piped.out == inline.out
+    assert json.loads(piped.out)["request"] == expected
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_brief_stdin_preserves_a_multiline_utf8_prompt_at_the_byte_limit(
     tmp_path, monkeypatch, capsys, malformed_provider_settings
 ) -> None:
@@ -475,6 +502,11 @@ def test_cli_brief_stdin_preserves_a_multiline_utf8_prompt_at_the_byte_limit(
     ("data", "error"),
     [
         pytest.param(b"a" * (MAX_PROMPT_BYTES + 1), "64 KiB", id="oversized"),
+        pytest.param(
+            b"\xef\xbb\xbf" + b"a" * (MAX_PROMPT_BYTES - 2),
+            "64 KiB", id="oversized-with-bom",
+        ),
+        pytest.param(b"\xef\xbb\xbf", "cannot be empty", id="encoding-marker-only"),
         pytest.param(b"invalid utf-8: \xff", "UTF-8", id="invalid-encoding"),
         pytest.param(b" \n\t", "cannot be empty", id="blank"),
     ],
