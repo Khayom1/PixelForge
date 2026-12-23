@@ -79,12 +79,20 @@ def validate_phaser_directory(directory: str) -> None:
         raise ValueError("directory must use lowercase letters, numbers, and hyphens.")
 
 
+def normalize_phaser_title(name: str) -> str:
+    """Check the display name without needing a workspace or creating files."""
+    title = name.strip()
+    if not title:
+        raise ValueError("name must be a non-empty string.")
+    if len(title) > 64 or any(ord(char) < 32 for char in title):
+        raise ValueError("name must contain 1 to 64 printable characters.")
+    return title
+
+
 def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[str, Any]:
     validate_phaser_directory(directory)
     slug = directory
-    title = name.strip()
-    if not title or len(title) > 64 or any(ord(char) < 32 for char in title):
-        raise ValueError("name must contain 1 to 64 printable characters.")
+    title = normalize_phaser_title(name)
     safe_title = html.escape(title, quote=True)
     files = {
         "package.json": json.dumps({

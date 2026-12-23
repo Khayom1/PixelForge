@@ -57,6 +57,32 @@ def test_cli_init_validates_basename_before_creating_parents(
     assert not (tmp_path / "new parent").exists()
 
 
+@pytest.mark.parametrize(
+    ("title", "message"),
+    [
+        ("  ", "name must be a non-empty string"),
+        ("a" * 65, "name must contain 1 to 64 printable characters"),
+        ("Star\nRunner", "name must contain 1 to 64 printable characters"),
+    ],
+    ids=["blank", "too-long", "embedded-control"],
+)
+def test_cli_init_rejects_invalid_title_without_creating_parents(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, title, message
+) -> None:
+    parent = tmp_path / "not-created"
+    output = parent / "nested" / "star-runner"
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "init", "--name", title, "--output", str(output)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 1
+    assert captured.out == ""
+    assert message in captured.err
+    assert not parent.exists()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX-specific navigation hint")
 def test_cli_init_quotes_navigation_path(tmp_path, monkeypatch, capsys) -> None:
     output = tmp_path / "Khayom's Games" / "star-runner"
