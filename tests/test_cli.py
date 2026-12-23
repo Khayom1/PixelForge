@@ -9,6 +9,7 @@ import pytest
 
 from pixelforge import __version__
 from pixelforge.cli import _project_navigation_hint, main
+from pixelforge.runtime import MAX_PROMPT_BYTES
 from pixelforge.verify import MAX_FILE_COUNT, MAX_HTML_BYTES
 
 
@@ -439,6 +440,88 @@ def test_cli_brief_rejects_invalid_prompt_without_writes(tmp_path, monkeypatch, 
     assert not captured.out
     assert "Prompt " in captured.err
     assert not list(tmp_path.iterdir())
+
+
+def test_cli_brief_stdin_preserves_a_multiline_utf8_prompt_at_the_byte_limit(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    prefix = "Ором\nScene: collect stars.\r\n".encode()
+    raw = prefix.ljust(MAX_PROMPT_BYTES, b"a")
+
+    class BoundedBytes(BytesIO):
+        def read(self, size=-1):
+            assert size == MAX_PROMPT_BYTES + 1
+            return super().read(size)
+
+    stdin = TextIOWrapper(BoundedBytes(raw), encoding="ascii")
+    monkeypatch.setattr(sys, "stdin", stdin)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--stdin"])
+
+    main()
+    piped = capsys.readouterr()
+
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--prompt", raw.decode("utf-8")])
+    main()
+    inline = capsys.readouterr()
+
+    assert piped.err == inline.err == ""
+    assert piped.out == inline.out
+    assert json.loads(piped.out)["request"] == raw.decode("utf-8")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("data", "error"),
+    [
+        pytest.param(b"a" * (MAX_PROMPT_BYTES + 1), "64 KiB", id="oversized"),
+        pytest.param(b"invalid utf-8: \xff", "UTF-8", id="invalid-encoding"),
+        pytest.param(b" \n\t", "cannot be empty", id="blank"),
+    ],
+)
+def test_cli_brief_stdin_rejects_bad_input_without_a_partial_draft(
+    tmp_path, monkeypatch, capsys, data, error
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(data), encoding="ascii"))
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--stdin"])
+
+    with pytest.raises(SystemExit) as stopped:
+        main()
+
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert error in captured.err
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("flags", "message"),
+    [((), "terminal"), (("--prompt", "Jump"), "not allowed")],
+    ids=["terminal-is-not-read", "mutually-exclusive"],
+)
+def test_cli_brief_does_not_read_terminal_input(
+    monkeypatch, capsys, flags, message
+) -> None:
+    class Terminal:
+        @staticmethod
+        def isatty():
+            return True
+
+        @property
+        def buffer(self):
+            pytest.fail("A terminal or conflicting input must never be read.")
+
+    monkeypatch.setattr(sys, "stdin", Terminal())
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--stdin", *flags])
+    with pytest.raises(SystemExit) as stopped:
+        main()
+
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert message in captured.err
 
 
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:

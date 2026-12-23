@@ -15,6 +15,12 @@ PITCH = (
     "Plan one point per catch, an end after three misses, and a restart that resets "
     "both counters. Do not edit game code."
 )
+BUG_REPORT = (
+    "On the Results screen after three misses, tapping Play again starts another round "
+    "with three misses instead of zero. Inspect the existing restart logic. "
+    "Report the smallest likely fix and how to verify it. Do not edit project files. "
+    "Keep scoring, keyboard controls, and sprites unchanged."
+)
 NOTES = "Prototype constraints: keyboard and touch; a 16×16 tile grid.\n"
 BRIEF = """# Seed Catcher
 
@@ -49,6 +55,36 @@ def tool_result(messages, call):
     return json.loads(result["content"])
 
 
+def run_scripted_ask(monkeypatch, workspace, prompt, max_steps, respond):
+    def no_socket(*_args, **_kwargs):
+        raise AssertionError("The agent fixture must not use the network")
+
+    def scripted_urlopen(request, *, timeout):
+        assert request.full_url == "https://agent-fixture.invalid/v1/chat/completions"
+        assert request.get_method() == "POST" and timeout == 5
+        assert not request.has_header("Authorization")
+        payload = json.loads(request.data)
+        assert payload["model"] == "scripted-pixel-model" and payload["tool_choice"] == "auto"
+        messages = payload["messages"]
+        assert messages[1] == {"role": "user", "content": prompt}
+        reply = respond(payload, messages)
+        return io.BytesIO(json.dumps({"choices": [{"message": reply}]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", scripted_urlopen)
+    monkeypatch.setattr(socket.socket, "connect", no_socket)
+    monkeypatch.setattr(socket.socket, "connect_ex", no_socket)
+    monkeypatch.setattr(socket, "getaddrinfo", no_socket)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://agent-fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "scripted-pixel-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", str(max_steps))
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", [
+        "pixelforge", "ask", "--workspace", str(workspace), "--prompt", prompt,
+    ])
+    main()
+
+
 def test_ask_replays_pixel_art_brief_creation_offline(tmp_path, monkeypatch, capsys):
     workspace = tmp_path / "seed-catcher"
     source = workspace / "src" / "main.js"
@@ -62,22 +98,12 @@ def test_ask_replays_pixel_art_brief_creation_offline(tmp_path, monkeypatch, cap
     readback = tool_message("read-brief", "read_text_file", {"path": brief_path})
     final = f"Wrote {brief_path}. No game code was changed or tested."
 
-    def no_socket(*_args, **_kwargs):
-        raise AssertionError("The agent fixture must not use the network")
-
     calls = []
 
-    def scripted_urlopen(request, *, timeout):
-        assert request.full_url == "https://agent-fixture.invalid/v1/chat/completions"
-        assert request.get_method() == "POST" and timeout == 5
-        assert not request.has_header("Authorization")
-        payload = json.loads(request.data)
-        assert payload["model"] == "scripted-pixel-model" and payload["tool_choice"] == "auto"
+    def respond(payload, messages):
         assert {"read_text_file", "write_text_file"} <= {
             tool["function"]["name"] for tool in payload["tools"]
         }
-        messages = payload["messages"]
-        assert messages[1] == {"role": "user", "content": PITCH}
         step = len(calls) + 1
         calls.append(step)
         if step == 1:
@@ -98,22 +124,9 @@ def test_ask_replays_pixel_art_brief_creation_offline(tmp_path, monkeypatch, cap
             reply = {"content": final}
         else:
             raise AssertionError("Unexpected model call after the scripted brief was complete")
-        return io.BytesIO(json.dumps({"choices": [{"message": reply}]}).encode("utf-8"))
+        return reply
 
-    monkeypatch.setattr(urllib.request, "urlopen", scripted_urlopen)
-    monkeypatch.setattr(socket.socket, "connect", no_socket)
-    monkeypatch.setattr(socket.socket, "connect_ex", no_socket)
-    monkeypatch.setattr(socket, "getaddrinfo", no_socket)
-    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://agent-fixture.invalid/v1")
-    monkeypatch.setenv("PIXELFORGE_MODEL", "scripted-pixel-model")
-    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
-    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "4")
-    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
-    monkeypatch.setattr(sys, "argv", [
-        "pixelforge", "ask", "--workspace", str(workspace), "--prompt", PITCH,
-    ])
-
-    main()
+    run_scripted_ask(monkeypatch, workspace, PITCH, 4, respond)
 
     assert calls == [1, 2, 3, 4]
     output = capsys.readouterr()
@@ -131,3 +144,44 @@ def test_ask_replays_pixel_art_brief_creation_offline(tmp_path, monkeypatch, cap
         ("read_text_file", True), ("write_text_file", True), ("read_text_file", True),
     ]
     assert PITCH not in trace and "Seed Catcher" not in trace
+
+
+def test_ask_replays_diagnosis_of_a_gameplay_bug_without_edits(tmp_path, monkeypatch, capsys):
+    workspace = tmp_path / "seed-catcher"
+    source = workspace / "src" / "main.js"
+    source.parent.mkdir(parents=True)
+    original_source = "let score = 0, misses = 0;\nfunction restartRound() { score = 0; }\n"
+    source.write_text(original_source, encoding="utf-8")
+    inspect = tool_message("read-restart", "read_text_file", {"path": "src/main.js"})
+    final = (
+        "Likely fix: reset misses in restartRound without changing scoring. "
+        "Then test touch restart after three misses and check keyboard restart still works. "
+        "No files were changed and no gameplay test was run."
+    )
+    calls = []
+
+    def respond(_payload, messages):
+        calls.append(len(messages))
+        if len(calls) == 1:
+            return {"tool_calls": [inspect]}
+        assert len(calls) == 2
+        assert tool_result(messages, inspect) == {
+            "ok": True, "result": {"path": "src/main.js", "content": original_source},
+        }
+        return {"content": final}
+
+    run_scripted_ask(monkeypatch, workspace, BUG_REPORT, 2, respond)
+
+    assert calls == [2, 4]
+    captured = capsys.readouterr()
+    assert captured.out.strip() == final and captured.err == ""
+    assert source.read_text(encoding="utf-8") == original_source
+    assert sorted(p.relative_to(workspace).as_posix() for p in workspace.rglob("*") if p.is_file()) == [
+        ".pixelforge/traces.jsonl", "src/main.js",
+    ]
+    trace = (workspace / ".pixelforge" / "traces.jsonl").read_text(encoding="utf-8")
+    events = [json.loads(line) for line in trace.splitlines()]
+    assert [(event["tool"], event["ok"]) for event in events if event["event"] == "tool_result"] == [
+        ("read_text_file", True),
+    ]
+    assert BUG_REPORT not in trace and "restartRound" not in trace

@@ -87,16 +87,44 @@ implementation. Keep the next `ask` focused on the approved slice. A written
 brief is not code, and a successful file write or static project check is not
 a playable build.
 
+## Report a gameplay bug without redesigning the game
+
+Write what you did, where it happened, what you saw, and what should have
+happened instead. Include the affected controls or device when known. Start
+with an offline fix draft on builds that support `brief` and its format option:
+
+```sh
+pixelforge brief --kind fix --controls touch --format markdown --prompt 'On the Results screen after three misses, tapping Play again starts another round with three misses instead of zero. Keep the current scoring, keyboard controls, and sprites.'
+```
+
+Replace the generic checks with this game's specific scenarios: the restart
+should clear the miss counter on touch, and a neighboring action, such as
+scoring a catch or restarting by keyboard, should still work. Do not label a
+suspected cause as confirmed unless you have evidence for it.
+
+If you want the agent to inspect the project first, request a diagnosis before
+approving an edit. For example:
+
+```sh
+pixelforge ask --workspace ./seed-catcher --prompt 'On the Results screen after three misses, tapping Play again starts another round with three misses instead of zero. Inspect the existing restart logic. Report the smallest likely fix and how to verify it. Do not edit project files. Keep scoring, keyboard controls, and sprites unchanged.'
+```
+
+Review the findings before asking the agent to implement a fix. This is an
+instruction to the model, not a sandbox-enforced read-only mode. `ask` can
+still record its usual compact trace in `.pixelforge/traces.jsonl`. Neither
+a diagnosis nor a passing static check proves the bug is fixed in play.
+
 ## Test the route without a model
 
-The development regression below scripts one provider conversation so it can
-test the real CLI, request serialization, workspace tools, and compact trace
-without opening a connection or requiring a key, service, Node.js, or browser:
+The development tests script provider conversations to check the real CLI,
+request serialization, workspace tools, and compact trace without opening a
+connection or requiring a key, service, Node.js, or browser:
 
 ```sh
 python -m pytest tests/test_agent_brief_workflow.py
 ```
 
-It checks that the reviewed pitch in step 3 reaches the provider adapter,
-that the tools read notes and write and read back a brief, and that the source
-is unchanged. It does not test real model answers, compliance, or game quality.
+It checks that the reviewed pitch reaches the provider adapter, that the tools
+read notes and write and read back a brief, and that the source is unchanged.
+A second scripted route reads restart code without editing it. Neither test
+evaluates real model answers, compliance, or game quality.
