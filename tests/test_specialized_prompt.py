@@ -40,8 +40,19 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
             ),
             ("watering flowers", "moves or time", "16×16"),
         ),
+        (
+            (
+                "The 24×24 tiles in my mobile garden game look fuzzy after camera zoom. "
+                "Plan a fix; keep the teal and gold four-color palette, all existing sprites, "
+                "and scoring. Do not download new art or change code yet."
+            ),
+            ("24×24", "teal and gold", "camera zoom"),
+        ),
     ],
-    ids=["multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic"],
+    ids=[
+        "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
+        "preserve-pixel-art-direction",
+    ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
     tmp_path, monkeypatch, capsys, pitch, unchanged
@@ -93,6 +104,14 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "Bug fix: state the observed and expected behavior", "flag the missing step",
         "as a hypothesis until verified", "neighboring normal action",
         "defaults as proposals, not approved requirements",
+    ):
+        assert rule in rules
+    assert "## Pixel-art direction and visual checks" in rules
+    for rule in (
+        "preserve the existing tile grid, sprite dimensions, palette", "logical pixel",
+        "nearest-neighbor filtering", "pixel-aligned positions", "integer scaling where the target viewport permits",
+        "authorized local assets", "Flag unknown permission before use", "do not fetch or copy unapproved",
+        "crisp sprite edges", "readable HUD/controls", "not a claim that",
     ):
         assert rule in rules
     for rule in (
