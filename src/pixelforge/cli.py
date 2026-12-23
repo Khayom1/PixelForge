@@ -106,6 +106,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Square tile side in pixels (1-256; default: unspecified; does not set sprite size)",
     )
     brief.add_argument(
+        "--canvas-size", metavar="WIDTHxHEIGHT",
+        help="Proposed logical resolution (1-4096 pixels per axis; default: unspecified)",
+    )
+    brief.add_argument(
         "--format", choices=["json", "markdown"], default="json",
         help="Output format; Markdown is ready to edit or share (default: json)",
     )
@@ -226,6 +230,7 @@ def main() -> None:
                 draft = build_game_brief(
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
                     tile_size=args.tile_size, genre=args.genre,
+                    canvas_size=args.canvas_size,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)

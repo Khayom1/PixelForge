@@ -82,6 +82,21 @@ def test_review_uses_guarded_read_tools_and_rejects_unavailable_mutations(
             {"role": "system", "content": REVIEW_SYSTEM_PROMPT},
             {"role": "user", "content": PITCH},
         ]
+        rules = payload["messages"][0]["content"]
+        assert "The user selected --read-only" in rules
+        assert "Only list_project_files and read_text_file are available" in rules
+        assert all(name not in rules for name in (
+            "write_text_file", "create_phaser_game", "verify_project",
+            "unless they requested a file", "workspace tools to make a focused change",
+        ))
+        assert "provide proposals in the reply only" in rules
+        assert "not changes or tests to perform" in rules
+        assert all(guidance in rules for guidance in (
+            "Tailor the mechanic checks to the stated genre",
+            "defaults as proposals, not approved requirements",
+            "nearest-neighbor filtering",
+            "Do not rely only on color or sound",
+        ))
         requests.append(payload)
         if len(requests) == 1:
             reply = {"tool_calls": requested_calls}
