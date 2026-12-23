@@ -72,10 +72,16 @@ def required_text(args: dict[str, Any], key: str) -> str:
     return value
 
 
-def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[str, Any]:
+def validate_phaser_directory(directory: str) -> None:
+    """Validate the project basename, which also becomes the package name."""
     slug = re.sub(r"[^a-z0-9-]+", "-", directory.lower()).strip("-")
     if not slug or slug != directory:
         raise ValueError("directory must use lowercase letters, numbers, and hyphens.")
+
+
+def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[str, Any]:
+    validate_phaser_directory(directory)
+    slug = directory
     title = name.strip()
     if not title or len(title) > 64 or any(ord(char) < 32 for char in title):
         raise ValueError("name must contain 1 to 64 printable characters.")
@@ -94,22 +100,36 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
             "<meta charset=\"UTF-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             f"<title>{safe_title}</title>\n</head>\n<body>\n"
-            f"<main id=\"game\" aria-label=\"{safe_title} game\"></main>\n"
+            f'<main id="stage" aria-label="{safe_title} game" aria-describedby="control-help">\n'
+            f'<header><h1 id="game-title">{safe_title}</h1>\n'
+            '<p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
+            'to move; <kbd>Up</kbd> or <kbd>Space</kbd> to jump. '
+            '<strong>Touch:</strong> use the buttons below.</p>\n'
+            '<p id="game-score" role="status" aria-atomic="true">'
+            'Stars: <span id="score-value">0</span></p></header>\n'
+            '<div id="game"></div>\n'
+            '<div id="controls" role="group" aria-label="Game controls">\n'
+            '  <div class="directions">\n'
+            '    <button type="button" id="move-left">Left</button>\n'
+            '    <button type="button" id="move-right">Right</button>\n'
+            '  </div>\n'
+            '  <button type="button" id="jump">Jump</button>\n'
+            '</div>\n</main>\n'
             "<script type=\"module\" src=\"/src/main.js\"></script>\n</body>\n</html>\n"
         ),
         "src/main.js": """import Phaser from 'phaser';
 import './style.css';
 
-const GAME_TITLE = __PIXELFORGE_GAME_TITLE__;
+const JUMP_BUFFER_MS = 110;
 
 class MainScene extends Phaser.Scene {
-  constructor() { super('main'); this.score = 0; this.touchDirection = 0; }
+  constructor() { super('main'); this.score = 0; this.heldDirections = new Map(); }
   create() {
     const { width, height } = this.scale;
     this.physics.world.setBounds(0, 0, width, height);
     this.add.rectangle(width / 2, height / 2, width, height, 0x17243a);
-    this.add.text(20, 18, GAME_TITLE, { fontSize: '22px', color: '#ffffff' });
-    this.scoreText = this.add.text(20, 48, 'Stars: 0', { color: '#b9d7ff' });
+    this.scoreValue = document.getElementById('score-value');
+    this.scoreValue.textContent = String(this.score);
     this.platforms = this.physics.add.staticGroup();
     const ground = this.add.rectangle(width / 2, height - 24, width, 48, 0x456b58);
     this.physics.add.existing(ground, true);
@@ -122,46 +142,137 @@ class MainScene extends Phaser.Scene {
     this.physics.add.existing(this.star, true);
     this.physics.add.overlap(this.player, this.star, () => {
       this.score += 1;
-      this.scoreText.setText('Stars: ' + this.score);
-      this.star.setPosition(Phaser.Math.Between(40, width - 40),
-        Phaser.Math.Between(90, Math.max(100, height - 100)));
+      this.scoreValue.textContent = String(this.score);
+      // Spawn beyond the player's immediate reach, but no higher than a normal jump.
+      const middle = width / 2;
+      const [left, right] = this.player.x < middle ? [middle + 40, width - 40] : [40, middle - 40];
+      this.star.setPosition(Phaser.Math.Between(left, right),
+        Phaser.Math.Between(height - 140, height - 90));
       this.star.body.updateFromGameObject();
     });
-    this.keys = this.input.keyboard.createCursorKeys();
-    this.input.keyboard.on('keydown-SPACE', () => this.jump());
-    this.button(width - 160, 'LEFT', () => { this.touchDirection = -1; }, -1);
-    this.button(width - 95, 'RIGHT', () => { this.touchDirection = 1; }, 1);
-    this.button(width - 35, 'JUMP', () => this.jump());
+    // Only capture keys the game uses; Down must still scroll a short page.
+    this.keys = this.input.keyboard.addKeys({
+      left: 'LEFT', right: 'RIGHT', up: 'UP', space: 'SPACE'
+    });
+    // Phaser Key's down event fires only on a new press, not OS repeats.
+    this.lastKeyboardDirection = 0;
+    this.keys.left.on('down', () => { this.lastKeyboardDirection = -1; });
+    this.keys.right.on('down', () => { this.lastKeyboardDirection = 1; });
+    const jumpOnPress = event => { if (!event.repeat) this.jump(); };
+    this.input.keyboard.on('keydown-UP', jumpOnPress);
+    this.input.keyboard.on('keydown-SPACE', jumpOnPress);
+    this.virtualDirection = 0;
+    this.jumpQueuedUntil = 0;
+    const controls = new AbortController();
+    this.bindControl('move-left', -1, controls.signal);
+    this.bindControl('move-right', 1, controls.signal);
+    this.bindControl('jump', 0, controls.signal);
+    const resetControls = () => {
+      this.heldDirections.clear();
+      this.clearVirtualStep();
+      this.jumpQueuedUntil = 0;
+    };
+    const resetHiddenInput = () => {
+      // A page can become hidden without giving Phaser a blur event.
+      resetControls();
+      this.input.keyboard.resetKeys();
+    };
+    this.game.events.on('blur', resetControls);
+    this.game.events.on('hidden', resetHiddenInput);
+    this.events.once('shutdown', () => {
+      controls.abort();
+      this.game.events.off('blur', resetControls);
+      this.game.events.off('hidden', resetHiddenInput);
+      resetControls();
+    });
   }
-  button(x, label, action, direction = 0) {
-    const item = this.add.text(x, this.scale.height - 18, label, {
-      fontSize: '13px', color: '#fff', backgroundColor: '#314b6b',
-      padding: { x: 10, y: 12 }
-    }).setOrigin(0.5).setInteractive();
-    item.on('pointerdown', action);
-    if (direction) {
-      const release = () => {
-        if (this.touchDirection === direction) this.touchDirection = 0;
-      };
-      item.on('pointerup', release);
-      item.on('pointerout', release);
-    }
+  bindControl(id, direction, signal) {
+    const button = document.getElementById(id);
+    const keyId = 'key:' + id;
+    const press = key => {
+      if (!direction) { this.jump(); return; }
+      // Most recent held direction wins; a jumping finger never changes it.
+      this.heldDirections.delete(key);
+      this.heldDirections.set(key, direction);
+    };
+    const listen = (event, handler) => button.addEventListener(event, handler, { signal });
+    listen('pointerdown', event => {
+      if (event.button !== 0) return;
+      button.setPointerCapture(event.pointerId);
+      press(event.pointerId);
+    });
+    const release = event => this.heldDirections.delete(event.pointerId);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(type, release);
+    listen('pointermove', event => {
+      if (!this.heldDirections.has(event.pointerId)) return;
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right ||
+          event.clientY < top || event.clientY > bottom) release(event);
+    });
+    listen('keydown', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) press(keyId);
+    });
+    listen('keyup', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.heldDirections.delete(keyId);
+    });
+    listen('blur', () => this.heldDirections.delete(keyId));
+    // Assistive activation may be a click with no preceding press or release.
+    // A normal pointer click has a nonzero detail and must not add another step.
+    listen('click', event => {
+      if (event.detail !== 0) return;
+      if (!direction) { this.jump(); return; }
+      this.clearVirtualStep();
+      this.virtualDirection = direction;
+      this.virtualStep = this.time.delayedCall(160, () => {
+        this.virtualDirection = 0;
+        this.virtualStep = null;
+      });
+    });
+  }
+  clearVirtualStep() {
+    this.virtualStep?.remove();
+    this.virtualStep = null;
+    this.virtualDirection = 0;
+  }
+  grounded() {
+    return this.player.body.blocked.down || this.player.body.touching.down;
   }
   jump() {
-    if (this.player.body.blocked.down || this.player.body.touching.down) {
+    if (this.grounded()) {
+      this.jumpQueuedUntil = 0;
       this.player.body.setVelocityY(-420);
+    } else {
+      // Remember a new tap briefly so pressing just before landing still works.
+      this.jumpQueuedUntil = this.time.now + JUMP_BUFFER_MS;
     }
   }
   update() {
-    if (this.keys.left.isDown) this.player.body.setVelocityX(-220);
-    else if (this.keys.right.isDown) this.player.body.setVelocityX(220);
-    else this.player.body.setVelocityX(this.touchDirection * 220);
-    if (this.keys.up.isDown) this.jump();
+    if (this.jumpQueuedUntil) {
+      if (this.time.now > this.jumpQueuedUntil) this.jumpQueuedUntil = 0;
+      else if (this.grounded()) this.jump();
+    }
+    const { left, right } = this.keys;
+    let direction;
+    if (left.isDown && right.isDown) direction = this.lastKeyboardDirection;
+    else if (left.isDown) direction = -1;
+    else if (right.isDown) direction = 1;
+    else {
+      direction = this.virtualDirection;
+      for (const held of this.heldDirections.values()) direction = held;
+    }
+    this.player.body.setVelocityX(direction * 220);
   }
 }
 new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: 800, height: 480,
   backgroundColor: '#17243a',
+  input: { activePointers: 2 },
   physics: { default: 'arcade', arcade: { gravity: { y: 900 }, debug: false } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [MainScene]
@@ -169,20 +280,63 @@ new Phaser.Game({
 """,
         "src/style.css": """* { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; background: #101827; }
-body { min-height: 100dvh; display: grid; place-items: center; overflow: hidden; }
-#game { width: min(100vw, 960px); height: min(100dvh, 576px); }
+body {
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#stage {
+  display: grid; grid-template-rows: auto minmax(96px, 1fr) auto;
+  width: min(100%, 960px); min-height: min-content;
+  /* Let the page scroll rather than squeezing the canvas away at large text sizes. */
+  height: min(calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    704px, calc(60vw + 128px));
+  height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    704px, calc(60vw + 128px));
+}
+#stage > header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title score" "help help";
+  align-items: baseline;
+}
+@media (min-width: 760px) {
+  #stage > header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    grid-template-areas: "title help score";
+  }
+}
+#game-title {
+  grid-area: title; margin: 0; padding: 8px; overflow-wrap: anywhere;
+  color: #fff; font: 700 1.125rem/1.3 system-ui, sans-serif;
+}
+#control-help {
+  grid-area: help; margin: 0; padding: 8px;
+  color: #d8e5f6; font: 0.875rem/1.5 system-ui, sans-serif;
+}
+#control-help kbd { font: inherit; font-weight: 600; }
+#game-score {
+  grid-area: score; margin: 0; padding: 8px;
+  color: #b9d7ff; font: 600 1rem/1.5 system-ui, sans-serif;
+}
+#game { min-width: 0; min-height: 0; }
 canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
+#controls { display: flex; justify-content: space-between; gap: 8px; padding: 8px; }
+.directions { display: flex; gap: 8px; }
+#controls button {
+  min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #6682a7;
+  border-radius: 6px; background: #314b6b; color: #fff; font: inherit;
+  touch-action: none; user-select: none; cursor: pointer;
+}
+#controls button:active { background: #49688e; }
+#controls button:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
 """,
         "README.md": (
             f"# {safe_title}\n\nPhaser 3 starter generated by PixelForge.\n\n"
             "~~~bash\nnpm install\nnpm run dev\n~~~\n\n"
             "Use arrow keys and Space on desktop. Touch controls are available on mobile.\n"
+            "A single assistive activation of Left or Right moves the player one short step.\n"
         ),
     }
-
-    files["src/main.js"] = files["src/main.js"].replace(
-        "__PIXELFORGE_GAME_TITLE__", json.dumps(title, ensure_ascii=True)
-    )
 
     target = workspace.resolve(slug)
     if target.exists():

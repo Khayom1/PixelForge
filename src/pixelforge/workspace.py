@@ -27,9 +27,12 @@ class WorkspaceError(ValueError):
 
 
 class Workspace:
-    def __init__(self, root: str | Path) -> None:
+    def __init__(self, root: str | Path, *, create: bool = True) -> None:
         self.root = Path(root).expanduser().resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
+        if create:
+            self.root.mkdir(parents=True, exist_ok=True)
+        elif not self.root.is_dir():
+            raise WorkspaceError("Choose an existing workspace directory.")
 
     @staticmethod
     def _supports_descriptor_paths() -> bool:

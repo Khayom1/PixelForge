@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import stat
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 MAX_MANIFEST_BYTES = 256_000
+MAX_HTML_BYTES = 1 << 20
 MAX_FILE_COUNT = 2_000
 
 
@@ -29,6 +32,110 @@ class VerificationResult:
 
 def _check(name: str, ok: bool, detail: str) -> dict[str, Any]:
     return {"name": name, "ok": ok, "detail": detail}
+
+
+class _ModuleEntryParser(HTMLParser):
+    """Recognize script declarations without resolving URLs or reading JavaScript."""
+
+    # These elements contain text, not nested script declarations. Older supported
+    # Python versions only include script/style in the parser's raw-text list.
+    CDATA_CONTENT_ELEMENTS = (
+        *HTMLParser.CDATA_CONTENT_ELEMENTS,
+        "textarea", "title", "iframe", "xmp", "noembed", "noframes", "noscript",
+    )
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.has_module = False
+        self._template_depth = 0
+        self._inline_candidate = False
+        self._script_has_source = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "template":
+            self._template_depth += 1
+        if tag != "script" or self._template_depth:
+            return
+        attributes: dict[str, str | None] = {}
+        for name, value in attrs:
+            attributes.setdefault(name, value)
+        if (attributes.get("type") or "").strip().lower() == "module":
+            self._inline_candidate = "src" not in attributes
+            self._script_has_source = bool((attributes.get("src") or "").strip())
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # An XML-style empty script isn't a complete HTML script declaration.
+        if tag not in {"script", "template"}:
+            super().handle_startendtag(tag, attrs)
+
+    def handle_data(self, data: str) -> None:
+        if self._inline_candidate and data.strip():
+            self._script_has_source = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "template" and self._template_depth:
+            self._template_depth -= 1
+        if tag == "script":
+            self.has_module |= self._script_has_source
+            self._script_has_source = self._inline_candidate = False
+
+
+def _check_html_entrypoint(index: Path) -> dict[str, Any]:
+    try:
+        with index.open("rb") as source:
+            data = source.read(MAX_HTML_BYTES + 1)
+        if len(data) > MAX_HTML_BYTES:
+            return _check("html_entry", False, "index.html exceeds the verification size limit.")
+        html = data.decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return _check("html_entry", False, "index.html could not be read as UTF-8.")
+
+    parser = _ModuleEntryParser()
+    try:
+        parser.feed(html)
+        parser.close()
+    except AssertionError:
+        # Older stdlib parsers can raise on malformed markup declarations.
+        return _check("html_entry", False, "index.html could not be parsed.")
+    return _check(
+        "html_entry",
+        parser.has_module,
+        "index.html declares a module script." if parser.has_module
+        else "Declare a module script with a non-empty src or inline body in index.html.",
+    )
+
+
+def _check_lockfile(root: Path) -> tuple[dict[str, Any], str | None]:
+    found_empty = False
+    for name in ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"):
+        path = root / name
+        if not path.is_file():
+            continue
+        try:
+            size = path.stat().st_size
+        except FileNotFoundError:
+            # A package manager may replace the lockfile while we check it.
+            continue
+        if size > 0:
+            return _check("lockfile", True, "A non-empty dependency lockfile is present."), None
+        found_empty = True
+    if found_empty:
+        return (
+            _check("lockfile", False, "Dependency lockfiles exist but are empty."),
+            "Regenerate and commit a dependency lockfile.",
+        )
+    return (
+        _check("lockfile", False, "No dependency lockfile found."),
+        "Add and commit a lockfile before reproducible releases.",
+    )
+
+
+class _NonJsonNumber(ValueError):
+    """Python's JSON decoder otherwise accepts these non-JSON values."""
+
+
+def _reject_non_json_number(token: str) -> NoReturn:
+    raise _NonJsonNumber(token)
 
 
 def verify_project(root: Path) -> VerificationResult:
@@ -61,10 +168,27 @@ def verify_project(root: Path) -> VerificationResult:
         checks.append(_check("package_json_size", False, "package.json exceeds the safety limit."))
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
+    manifest_error = None
     try:
-        manifest = json.loads(package_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        checks.append(_check("package_json", False, "package.json is not valid UTF-8 JSON."))
+        # npm accepts a UTF-8 BOM written by some editors. Ignore only the initial marker.
+        manifest = json.loads(
+            package_path.read_text(encoding="utf-8-sig"),
+            parse_constant=_reject_non_json_number,
+        )
+    except OSError:
+        manifest_error = "Could not read package.json."
+    except UnicodeDecodeError:
+        manifest_error = "package.json is not valid UTF-8."
+    except json.JSONDecodeError as error:
+        manifest_error = f"package.json has invalid JSON at line {error.lineno}, column {error.colno}."
+    except _NonJsonNumber as error:
+        manifest_error = (
+            f"package.json contains {error}, which is not a JSON number. "
+            "Use a finite number or null."
+        )
+
+    if manifest_error is not None:
+        checks.append(_check("package_json", False, manifest_error))
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
     is_object = isinstance(manifest, dict)
@@ -79,30 +203,49 @@ def verify_project(root: Path) -> VerificationResult:
     is_phaser = is_phaser or isinstance(dev_dependencies, dict) and "phaser" in dev_dependencies
     project_type = "phaser" if is_phaser else "javascript"
 
-    checks.append(_check("package_name", isinstance(manifest.get("name"), str) and bool(manifest["name"].strip()),
-                         "Package name is present." if manifest.get("name") else "Package name is missing."))
-    checks.append(_check("build_script", isinstance(scripts, dict) and isinstance(scripts.get("build"), str),
-                         "Build script is declared." if isinstance(scripts, dict) and scripts.get("build") else "No build script is declared."))
+    package_name = manifest.get("name")
+    if "name" not in manifest:
+        checks.append(_check("package_name", False, "Declare a package name in package.json."))
+    elif not isinstance(package_name, str):
+        checks.append(_check("package_name", False, "Package name must be a string."))
+    elif not package_name.strip():
+        checks.append(_check("package_name", False, "Package name must not be blank."))
+    else:
+        checks.append(_check("package_name", True, "Package name is present."))
+    build_script = scripts.get("build") if isinstance(scripts, dict) else None
+    has_build_script = isinstance(build_script, str) and bool(build_script.strip())
+    checks.append(_check(
+        "build_script",
+        has_build_script,
+        "Build script is declared." if has_build_script
+        else "Declare a non-empty build script in package.json.",
+    ))
 
     entrypoint = root / "src" / "main.js"
-    checks.append(_check("entrypoint", entrypoint.is_file(),
-                         "src/main.js exists." if entrypoint.is_file() else "src/main.js is missing."))
+    try:
+        entry_stat = entrypoint.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        entry_stat = None
+    if entry_stat is None or not stat.S_ISREG(entry_stat.st_mode):
+        checks.append(_check("entrypoint", False, "src/main.js is missing."))
+    elif entry_stat.st_size == 0:
+        checks.append(_check("entrypoint", False, "src/main.js is empty. Restore the game entrypoint."))
+    else:
+        checks.append(_check("entrypoint", True, "src/main.js exists."))
 
-    lockfiles = [root / name for name in ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock")]
-    has_lockfile = any(path.is_file() for path in lockfiles)
-    checks.append(_check("lockfile", has_lockfile,
-                         "A dependency lockfile is present." if has_lockfile else "No dependency lockfile found."))
-    if not has_lockfile:
-        diagnostics.append("Add and commit a lockfile before reproducible releases.")
+    lockfile_check, lockfile_diagnostic = _check_lockfile(root)
+    checks.append(lockfile_check)
+    if lockfile_diagnostic:
+        diagnostics.append(lockfile_diagnostic)
 
     index = root / "index.html"
     if index.is_file():
-        try:
-            html = index.read_text(encoding="utf-8")
-            checks.append(_check("html_entry", '<script type="module"' in html,
-                                 "index.html references a module entrypoint." if '<script type="module"' in html else "Module entrypoint reference is missing."))
-        except (OSError, UnicodeDecodeError):
-            checks.append(_check("html_entry", False, "index.html could not be read as UTF-8."))
+        checks.append(_check_html_entrypoint(index))
+    elif is_phaser:
+        checks.append(_check(
+            "html_entry", False,
+            "Restore the index.html file with a module script for the Phaser browser entrypoint.",
+        ))
 
     ok = all(item["ok"] for item in checks if item["name"] not in {"lockfile"})
     return VerificationResult(ok, project_type, tuple(checks), tuple(diagnostics))

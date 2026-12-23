@@ -1,10 +1,19 @@
 import json
+import shlex
 import sys
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
 from pixelforge import __version__
-from pixelforge.cli import main
+from pixelforge.cli import _project_navigation_hint, main
+from pixelforge.verify import MAX_HTML_BYTES
+
+
+@pytest.fixture
+def malformed_provider_settings(monkeypatch) -> None:
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "invalid-number")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "invalid-number")
 
 
 def test_cli_version(monkeypatch, capsys) -> None:
@@ -28,6 +37,48 @@ def test_cli_init_creates_phaser_project(tmp_path, monkeypatch, capsys) -> None:
     assert f"Created Phaser 3 project at {output}" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("basename", ["Invalid Name", "UPPERCASE", "-leading-hyphen"])
+def test_cli_init_validates_basename_before_creating_parents(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, basename
+) -> None:
+    parent = tmp_path / "new parent" / "nested"
+    output = parent / basename
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "init", "--name", "Star Runner", "--output", str(output)]
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 1
+    assert captured.out == ""
+    assert "directory must use lowercase letters, numbers, and hyphens" in captured.err
+    assert not (tmp_path / "new parent").exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX-specific navigation hint")
+def test_cli_init_quotes_navigation_path(tmp_path, monkeypatch, capsys) -> None:
+    output = tmp_path / "Khayom's Games" / "star-runner"
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "init", "--name", "Star Runner", "--output", str(output)]
+    )
+
+    main()
+
+    lines = capsys.readouterr().out.splitlines()
+    cd_line = next(line for line in lines if line.startswith("  cd "))
+    assert shlex.split(cd_line) == ["cd", str(output.resolve())]
+    assert (output / "package.json").is_file()
+
+
+def test_windows_navigation_hint_does_not_assume_a_shell() -> None:
+    output = PureWindowsPath("C:/Users/Khayom's Games/star-runner")
+    assert _project_navigation_hint(output) == (
+        "Open a terminal in the project folder shown above, then run:"
+    )
+
+
 def test_cli_inspect_reports_empty_workspace(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(
         sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path)]
@@ -36,13 +87,129 @@ def test_cli_inspect_reports_empty_workspace(tmp_path, monkeypatch, capsys) -> N
     assert capsys.readouterr().out.strip() == "No project files found."
 
 
-def test_cli_inspect_lists_project_files(tmp_path, monkeypatch, capsys) -> None:
+@pytest.mark.parametrize("json_flag", [[], ["--json"]], ids=["human", "json"])
+@pytest.mark.parametrize("workspace_kind", ["missing", "file"])
+def test_cli_inspect_requires_existing_directory_without_writes(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, json_flag, workspace_kind
+) -> None:
+    if workspace_kind == "file":
+        workspace = tmp_path / "not-a-directory.txt"
+        workspace.write_text("keep intact", encoding="utf-8")
+    else:
+        workspace = tmp_path / "typo" / "game"
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "inspect", "--workspace", str(workspace), *json_flag]
+    )
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 1
+    assert captured.out == ""
+    assert captured.err.strip() == "PixelForge error: Choose an existing workspace directory."
+    if workspace_kind == "file":
+        assert workspace.read_text(encoding="utf-8") == "keep intact"
+    else:
+        assert not workspace.parent.exists()
+
+
+@pytest.mark.parametrize(
+    ("command", "flags"),
+    [
+        pytest.param("inspect", [], id="inspect-text"),
+        pytest.param("inspect", ["--json"], id="inspect-json"),
+        pytest.param("verify", [], id="verify"),
+    ],
+)
+def test_cli_offline_workspace_requires_explicit_current_directory(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, command, flags
+) -> None:
+    (tmp_path / "package.json").write_text(
+        '{"name": "test-game", "scripts": {"build": "vite build"}}',
+        encoding="utf-8",
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").write_text("export {};", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", command, "--workspace", "", *flags])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    rejected = capsys.readouterr()
+    assert error.value.code == 2
+    assert rejected.out == ""
+    assert "argument --workspace: expected a non-empty path" in rejected.err
+
+    monkeypatch.setattr(sys, "argv", ["pixelforge", command, "--workspace", ".", *flags])
+    main()
+
+    accepted = capsys.readouterr()
+    assert accepted.err == ""
+    if command == "verify":
+        assert json.loads(accepted.out)["ok"]
+    elif flags:
+        assert json.loads(accepted.out) == {"files": ["package.json", "src/main.js"]}
+    else:
+        assert accepted.out.splitlines() == ["package.json", "src/main.js"]
+
+
+def test_cli_inspect_lists_project_files(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
     (tmp_path / "main.js").write_text("console.log('ready');", encoding="utf-8")
     monkeypatch.setattr(
         sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path)]
     )
     main()
     assert capsys.readouterr().out.strip() == "main.js"
+
+
+def test_cli_inspect_json_lists_relative_paths_only(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "дараҷа 1.js").write_text("unused file contents", encoding="utf-8")
+    (tmp_path / "a.txt").write_text("hello", encoding="utf-8")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "skipped.js").touch()
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path), "--json"]
+    )
+
+    main()
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {"files": ["a.txt", "src/дараҷа 1.js"]}
+    assert captured.err == ""
+
+
+def test_cli_inspect_json_reports_empty_array(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path), "--json"]
+    )
+
+    main()
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {"files": []}
+    assert captured.err == ""
+
+
+def test_cli_inspect_json_keeps_human_listing_limit(tmp_path, monkeypatch, capsys) -> None:
+    for index in range(201):
+        (tmp_path / f"{index:03d}.txt").touch()
+    base_argv = ["pixelforge", "inspect", "--workspace", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", base_argv)
+    main()
+    human_output = capsys.readouterr().out.splitlines()
+
+    monkeypatch.setattr(sys, "argv", [*base_argv, "--json"])
+    main()
+
+    assert len(human_output) == 200
+    assert json.loads(capsys.readouterr().out) == {"files": human_output}
 
 
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
@@ -96,7 +263,9 @@ def test_cli_ask_reports_missing_model_configuration(tmp_path, monkeypatch, caps
     assert "PIXELFORGE_MODEL" in capsys.readouterr().err
 
 
-def test_cli_verify_emits_json(tmp_path, monkeypatch, capsys) -> None:
+def test_cli_verify_emits_json(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
     (tmp_path / "package.json").write_text(json.dumps({
         "name": "demo", "scripts": {"build": "vite build"},
     }), encoding="utf-8")
@@ -107,3 +276,417 @@ def test_cli_verify_emits_json(tmp_path, monkeypatch, capsys) -> None:
     payload = json.loads(capsys.readouterr().out)
     assert payload["project_type"] == "javascript"
     assert payload["ok"] is True
+
+
+def test_cli_verify_accepts_utf8_bom_in_phaser_manifest(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    manifest = (
+        '\ufeff{"name":"star-runner","description":"Ситора",'
+        '"dependencies":{"phaser":"^3.90.0"},"scripts":{"build":"vite build"}}'
+    ).encode("utf-8")
+    package = tmp_path / "package.json"
+    package.write_bytes(manifest)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.js").write_text("export {};", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        '<script type="module" src="/src/main.js"></script>', encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert (result["ok"], result["project_type"], captured.err) == (True, "phaser", "")
+    assert package.read_bytes() == manifest
+
+
+def test_cli_failed_verification_keeps_json_and_exit_code(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    missing_workspace = tmp_path / "missing"
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "verify", "--workspace", str(missing_workspace)]
+    )
+    with pytest.raises(SystemExit) as error:
+        main()
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert error.value.code == 2
+    assert payload["ok"] is False
+    assert payload["checks"][0]["name"] == "workspace"
+    assert captured.err == ""
+
+
+@pytest.mark.parametrize(
+    ("data", "expected_type", "expected_detail"),
+    [
+        pytest.param(None, "unknown", "package.json is missing.", id="missing"),
+        pytest.param(
+            b'{\r\n  "name": "example",\r\n  not-a-key\r\n}',
+            "javascript",
+            "package.json has invalid JSON at line 3, column 3.",
+            id="json-syntax",
+        ),
+        pytest.param(
+            b'{"name": "\xff"}', "javascript", "package.json is not valid UTF-8.",
+            id="encoding",
+        ),
+        pytest.param(
+            b'\xef\xbb\xbf{\n  invalid\n}', "javascript",
+            "package.json has invalid JSON at line 2, column 3.", id="bom-json-syntax",
+        ),
+        pytest.param(
+            b'\xef\xbb\xbf{"name": "\xff"}', "javascript",
+            "package.json is not valid UTF-8.", id="bom-invalid-encoding",
+        ),
+        pytest.param(
+            b' \xef\xbb\xbf{}', "javascript",
+            "package.json has invalid JSON at line 1, column 2.", id="bom-not-at-start",
+        ),
+        pytest.param(
+            b'[]', "javascript", "Root value must be an object.", id="root-type",
+        ),
+    ],
+)
+def test_cli_verify_distinguishes_manifest_errors(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings,
+    data, expected_type, expected_detail,
+) -> None:
+    if data is not None:
+        (tmp_path / "package.json").write_bytes(data)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert error.value.code == 2
+    assert captured.err == ""
+    assert payload["ok"] is False
+    assert payload["project_type"] == expected_type
+    assert payload["checks"] == [{"name": "package_json", "ok": False, "detail": expected_detail}]
+
+
+def test_cli_verify_reports_unreadable_manifest_without_exception_text(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings,
+) -> None:
+    manifest = tmp_path / "package.json"
+    manifest.write_text("{}", encoding="utf-8")
+    read_text = Path.read_text
+
+    def read_manifest_or_raise(path: Path, *args, **kwargs):
+        if path == manifest.resolve():
+            raise OSError("simulated read failure with an internal file path")
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_manifest_or_raise)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert error.value.code == 2
+    assert captured.err == ""
+    assert payload == {
+        "ok": False,
+        "project_type": "javascript",
+        "checks": [{"name": "package_json", "ok": False, "detail": "Could not read package.json."}],
+        "diagnostics": [],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name_field", "expected_ok", "expected_detail"),
+    [
+        pytest.param({}, False, "Declare a package name in package.json.", id="missing"),
+        pytest.param({"name": None}, False, "Package name must be a string.", id="null"),
+        pytest.param({"name": 123}, False, "Package name must be a string.", id="number"),
+        pytest.param({"name": False}, False, "Package name must be a string.", id="boolean"),
+        pytest.param({"name": {}}, False, "Package name must be a string.", id="object"),
+        pytest.param({"name": ""}, False, "Package name must not be blank.", id="empty"),
+        pytest.param({"name": " \t\n"}, False, "Package name must not be blank.", id="whitespace"),
+        pytest.param({"name": "demo-game"}, True, "Package name is present.", id="valid"),
+    ],
+)
+def test_cli_verify_explains_package_name_check(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, name_field,
+    expected_ok, expected_detail,
+) -> None:
+    manifest = {**name_field, "scripts": {"build": "vite build"}}
+    (tmp_path / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ok');", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert captured.err == ""
+    assert payload["ok"] is expected_ok
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["package_json"]["ok"] is True
+    assert checks["package_name"] == {
+        "name": "package_name", "ok": expected_ok, "detail": expected_detail,
+    }
+
+
+@pytest.mark.parametrize(
+    ("build", "expected_ok"),
+    [
+        pytest.param("", False, id="empty"),
+        pytest.param(" \t\n", False, id="whitespace"),
+        pytest.param(123, False, id="not-a-string"),
+        pytest.param("  vite build  ", True, id="non-empty"),
+    ],
+)
+def test_cli_verify_requires_nonempty_build_script(
+    tmp_path, monkeypatch, capsys, build, expected_ok
+) -> None:
+    (tmp_path / "package.json").write_text(json.dumps({
+        "name": "demo", "scripts": {"build": build},
+    }), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ok');", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["ok"] is expected_ok
+    build_check = next(check for check in payload["checks"] if check["name"] == "build_script")
+    assert build_check["ok"] is expected_ok
+    if not expected_ok:
+        assert "non-empty build script" in build_check["detail"]
+    assert captured.err == ""
+
+
+@pytest.mark.parametrize(
+    ("html", "expected_ok"),
+    [
+        pytest.param('<script type="module" src="/src/main.js"></script>', True, id="starter"),
+        pytest.param(
+            "<SCRIPT src='./src/main.js?v=1' TYPE=module></SCRIPT>",
+            True, id="attribute-order-and-quoting",
+        ),
+        pytest.param(
+            '<script type="module">import "./src/main.js";</script>',
+            True, id="inline",
+        ),
+        pytest.param(
+            '<!-- <script type="module" src="/src/main.js"></script> -->',
+            False, id="comment",
+        ),
+        pytest.param(
+            '<template><script type="module" src="/src/main.js"></script></template>',
+            False, id="template",
+        ),
+        pytest.param(
+            '<textarea><script type="module" src="/src/main.js"></script></textarea>',
+            False, id="text-content",
+        ),
+        pytest.param(
+            '<template><script type="module"></script></template>'
+            '<script type="module" src="./bootstrap.js"></script>',
+            True, id="module-after-template",
+        ),
+        pytest.param('<script type="module">  \n</script>', False, id="empty-inline"),
+        pytest.param(
+            '<script type="module" src=" ">import "./src/main.js";</script>',
+            False, id="empty-src",
+        ),
+        pytest.param('<script src="/src/main.js"></script>', False, id="classic"),
+        pytest.param(
+            '<script type="module" src="/src/main.js"></script>'.ljust(MAX_HTML_BYTES),
+            True, id="exact-size-limit",
+        ),
+        pytest.param(
+            '<script type="module" src="/src/main.js"></script>'.ljust(MAX_HTML_BYTES + 1),
+            False, id="above-size-limit",
+        ),
+    ],
+)
+def test_cli_verify_checks_real_html_module_entrypoint(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, html, expected_ok
+) -> None:
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "demo", "scripts": {"build": "vite build"}}), encoding="utf-8"
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ok');", encoding="utf-8")
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert captured.err == ""
+    assert payload["ok"] is expected_ok
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["entrypoint"]["ok"] is True
+    assert checks["html_entry"]["ok"] is expected_ok
+
+
+@pytest.mark.parametrize(
+    ("dependency_field", "index_kind"),
+    [
+        pytest.param("dependencies", "missing", id="runtime-dependency-missing"),
+        pytest.param("devDependencies", "missing", id="dev-dependency-missing"),
+        pytest.param("dependencies", "directory", id="index-is-directory"),
+    ],
+)
+def test_cli_verify_requires_browser_entry_for_phaser(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, dependency_field, index_kind
+) -> None:
+    (tmp_path / "package.json").write_text(json.dumps({
+        "name": "demo", "scripts": {"build": "vite build"},
+        dependency_field: {"phaser": "3.90.0"},
+    }), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("export {};", encoding="utf-8")
+    if index_kind == "directory":
+        (tmp_path / "index.html").mkdir()
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 2
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert payload["ok"] is False
+    assert payload["project_type"] == "phaser"
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["entrypoint"]["ok"] is True
+    assert checks["html_entry"] == {
+        "name": "html_entry",
+        "ok": False,
+        "detail": "Restore the index.html file with a module script for the Phaser browser entrypoint.",
+    }
+
+
+@pytest.mark.parametrize(
+    "lockfile", ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]
+)
+def test_cli_verify_warns_about_empty_lockfile(tmp_path, monkeypatch, capsys, lockfile) -> None:
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "star-runner", "scripts": {"build": "vite build"}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ready');", encoding="utf-8")
+    lock = tmp_path / lockfile
+    lock.touch()
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] is True
+    check = next(item for item in result["checks"] if item["name"] == "lockfile")
+    assert check == {
+        "name": "lockfile",
+        "ok": False,
+        "detail": "Dependency lockfiles exist but are empty.",
+    }
+    assert "Regenerate and commit a dependency lockfile." in result["diagnostics"]
+    assert lock.read_bytes() == b""
+
+
+def test_cli_verify_accepts_nonempty_lockfile_alongside_empty(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "star-runner", "scripts": {"build": "vite build"}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.js").write_text("console.log('ready');", encoding="utf-8")
+    (tmp_path / "yarn.lock").touch()
+    (tmp_path / "package-lock.json").write_text(
+        json.dumps({"name": "star-runner", "lockfileVersion": 3, "packages": {"": {}}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] is True
+    assert any(item["name"] == "lockfile" and item["ok"] for item in result["checks"])
+    assert not result["diagnostics"]
+
+
+@pytest.mark.parametrize("project_type", ["javascript", "phaser"])
+@pytest.mark.parametrize(
+    ("entry", "expected_detail"),
+    [
+        pytest.param("empty", "src/main.js is empty. Restore the game entrypoint.", id="empty"),
+        pytest.param("missing", "src/main.js is missing.", id="missing"),
+        pytest.param("directory", "src/main.js is missing.", id="directory"),
+        pytest.param("present", "src/main.js exists.", id="present"),
+    ],
+)
+def test_cli_verify_checks_required_game_entry_contents_are_present(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, project_type, entry, expected_detail
+) -> None:
+    manifest = {"name": "demo", "scripts": {"build": "vite build"}}
+    if project_type == "phaser":
+        manifest["dependencies"] = {"phaser": "^3.90.0"}
+        (tmp_path / "index.html").write_text(
+            '<script type="module" src="/src/main.js"></script>', encoding="utf-8"
+        )
+    (tmp_path / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    source = tmp_path / "src/main.js"
+    if entry == "directory":
+        source.mkdir()
+    elif entry == "empty":
+        source.touch()
+    elif entry == "present":
+        source.write_text("export {};", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    expected_ok = entry == "present"
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert captured.err == ""
+    assert result["ok"] is expected_ok
+    assert result["project_type"] == project_type
+    assert next(item for item in result["checks"] if item["name"] == "entrypoint") == {
+        "name": "entrypoint",
+        "ok": expected_ok,
+        "detail": expected_detail,
+    }
+    if entry == "empty":
+        assert source.read_bytes() == b""

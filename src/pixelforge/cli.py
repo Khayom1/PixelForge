@@ -4,16 +4,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
 from pixelforge.config import Settings
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
-from pixelforge.tools import build_registry
+from pixelforge.tools import build_registry, validate_phaser_directory
 from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace
+
+
+def _explicit_workspace(value: str) -> str:
+    if not value:
+        raise argparse.ArgumentTypeError("expected a non-empty path (use . for the current directory)")
+    return value
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,13 +58,28 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
 
-    inspect = sub.add_parser("inspect", help="List files in a game project.")
-    inspect.add_argument("--workspace", required=True, help="Path to the game project directory")
+    inspect = sub.add_parser("inspect", help="List files in an existing game project.")
+    inspect.add_argument(
+        "--workspace", required=True, type=_explicit_workspace, help="Path to an existing project directory"
+    )
+    inspect.add_argument(
+        "--json",
+        action="store_true",
+        help='Output the same bounded project-relative paths as a JSON object with a "files" array.',
+    )
 
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser("verify", help="Run bounded, read-only checks on a game project.")
-    verify.add_argument("--workspace", required=True, help="Path to the game project directory")
+    verify.add_argument(
+        "--workspace", required=True, type=_explicit_workspace, help="Path to the game project directory"
+    )
     return parser
+
+
+def _project_navigation_hint(output: PurePath) -> str:
+    if isinstance(output, PureWindowsPath):
+        return "Open a terminal in the project folder shown above, then run:"
+    return f"cd {shlex.quote(str(output))}"
 
 
 def main() -> None:
@@ -65,6 +87,8 @@ def main() -> None:
     try:
         if args.command == "init":
             output = Path(args.output).expanduser().resolve()
+            # Workspace construction can create parents; reject an invalid basename first.
+            validate_phaser_directory(output.name)
             result = build_registry(Workspace(output.parent)).execute(
                 "create_phaser_game",
                 json.dumps({"name": args.name, "directory": output.name}),
@@ -75,12 +99,11 @@ def main() -> None:
             for item in result["result"]["files"]:
                 print(f"  + {item}")
             print("\nNext steps:")
-            print(f"  cd {output}")
+            print(f"  {_project_navigation_hint(output)}")
             print("  npm install")
             print("  npm run dev")
             return
 
-        settings = Settings.from_env()
         if args.command == "verify":
             result = verify_project(Path(args.workspace)).as_dict()
             print(json.dumps(result, indent=2))
@@ -88,6 +111,15 @@ def main() -> None:
                 raise SystemExit(2)
             return
 
+        if args.command == "inspect":
+            files = Workspace(args.workspace, create=False).list_files()
+            if args.json:
+                print(json.dumps({"files": files}, indent=2))
+            else:
+                print("\n".join(files) if files else "No project files found.")
+            return
+
+        settings = Settings.from_env()
         if args.command == "diagnose":
             provider = OpenAICompatibleProvider(
                 settings.base_url,
@@ -106,11 +138,6 @@ def main() -> None:
             return
 
         workspace = Workspace(args.workspace)
-        if args.command == "inspect":
-            files = workspace.list_files()
-            print("\n".join(files) if files else "No project files found.")
-            return
-
         settings.validate_for_model_use()
         provider = OpenAICompatibleProvider(
             settings.base_url,
