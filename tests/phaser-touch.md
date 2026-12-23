@@ -46,6 +46,8 @@ viewport and simulated 200% root text sizing, the game keeps a visible canvas
 and the page scrolls vertically so the controls can still receive visible focus.
 A real touch swipe that begins on the canvas and an actual ArrowDown press
 both scroll the short page; the dedicated movement and jump buttons still work.
+At 400% root text sizing and 320 × 360, the buttons wrap without horizontal
+scrolling and each can receive focus without being clipped.
 The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random

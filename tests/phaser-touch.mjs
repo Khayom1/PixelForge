@@ -248,6 +248,38 @@ try {
     document.documentElement.style.fontSize = '';
     scrollTo(0, 0);
   })()`);
+  // At high text magnification, control labels need room to stack rather
+  // than making the player scroll horizontally to find Jump.
+  await viewport(320, 360);
+  await evaluate("document.documentElement.style.fontSize = '400%'");
+  const magnified = await until(measure, s => s.height >= 360 &&
+    s.title?.fontSize >= 72 && s.canvas.height >= 95, 'Magnified-text fixture did not apply');
+  assert.equal(magnified.pageWidth, 320, 'Magnified controls make the page scroll sideways');
+  assert(magnified.buttons.every(b => b.left >= 0 && b.right <= 320 &&
+    b.width >= 44 && b.height >= 44 && b.top >= magnified.canvas.bottom - 0.5 &&
+    b.bottom <= magnified.pageHeight), 'A magnified control is clipped or overlies the canvas');
+  for (const [index, a] of magnified.buttons.entries()) {
+    for (const b of magnified.buttons.slice(index + 1)) {
+      assert(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+        'Magnified controls overlap');
+    }
+  }
+  assert(magnified.buttons[2].top > magnified.buttons[0].top,
+    'The Jump button should wrap below the movement buttons in the magnified fixture');
+  for (const id of ['move-left', 'move-right', 'jump']) {
+    assert(await evaluate(`(() => {
+      const button = document.getElementById('${id}');
+      button.focus();
+      const b = button.getBoundingClientRect();
+      return document.activeElement === button && b.top >= -1 && b.bottom <= innerHeight + 1 &&
+        b.left >= -1 && b.right <= innerWidth + 1;
+    })()`), 'Focus cannot bring the magnified control into view: ' + id);
+  }
+  await evaluate(`(() => {
+    document.activeElement.blur();
+    document.documentElement.style.fontSize = '';
+    scrollTo(0, 0);
+  })()`);
   await viewport(390, 844);
   await until(measure, s => s.width === 390 && s.height === 844 && s.canvas.width > 100 &&
     s.canvas.bottom <= s.game.bottom + 0.5, 'The regular viewport did not recover');
@@ -565,6 +597,7 @@ try {
   console.log('PASS: readable game-title heading at all sizes, including a narrow viewport.');
   console.log('PASS: 200% text at 320×300 keeps a ' + shortCanvas.canvas.height.toFixed(1) +
     ' px canvas, touch/keyboard scrolling, and focusable controls.');
+  console.log('PASS: 400% text at 320×360 reflows focusable buttons without horizontal scroll.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));

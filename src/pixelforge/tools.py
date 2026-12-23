@@ -315,10 +315,13 @@ body {
 }
 #game { min-width: 0; min-height: 0; }
 canvas { display: block; max-width: 100%; max-height: 100%; }
-#controls { display: flex; justify-content: space-between; gap: 8px; padding: 8px; }
-.directions { display: flex; gap: 8px; }
+/* Text enlargement can push Jump to another row instead of clipping it. */
+#controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+.directions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+#jump { margin-inline-start: auto; }
 #controls button {
-  min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #6682a7;
+  min-width: 44px; min-height: 44px; max-width: 100%;
+  padding: 0 12px; border: 1px solid #6682a7; overflow-wrap: anywhere;
   border-radius: 6px; background: #314b6b; color: #fff; font: inherit;
   touch-action: none; user-select: none; cursor: pointer;
 }
