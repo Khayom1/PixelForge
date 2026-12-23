@@ -212,6 +212,32 @@ def test_cli_inspect_json_lists_relative_paths_only(
     assert captured.err == ""
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows forbids control characters in filenames")
+def test_cli_inspect_displays_each_file_on_one_line_without_changing_json(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    names = ["notes\nchapter 2.js", "notes\tchapter 3.js", "notes\u2028chapter 4.js", "дарё.js"]
+    for name in names:
+        (tmp_path / name).touch()
+
+    args = ["pixelforge", "inspect", "--workspace", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    human = capsys.readouterr()
+
+    monkeypatch.setattr(sys, "argv", [*args, "--json"])
+    main()
+    machine = capsys.readouterr()
+
+    ordered = sorted(names)
+    assert human.err == machine.err == ""
+    lines = human.out.splitlines()
+    assert len(lines) == len(ordered)
+    assert [line if line == "дарё.js" else json.loads(line) for line in lines] == ordered
+    assert json.loads(machine.out) == {"files": ordered}
+    assert sorted(path.name for path in tmp_path.iterdir()) == ordered
+
+
 def test_cli_inspect_json_reports_empty_array(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(
         sys, "argv", ["pixelforge", "inspect", "--workspace", str(tmp_path), "--json"]
