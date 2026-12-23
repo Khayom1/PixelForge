@@ -12,13 +12,29 @@ On a build that lists `brief` in `pixelforge --help`, start with a one-sentence 
 pixelforge brief --kind new-game --controls both --prompt 'Make a small pixel-art game about catching falling seeds in a basket.'
 ```
 
-`brief` prints JSON to standard output. It keeps your original `request` and
+`brief` prints JSON by default. It keeps your original `request` and
 adds a `kind`, `controls`, `design_steps`, `acceptance_checks`, and `defaults`.
 It is a deterministic checklist, not a generated model answer. It does not
 read a project, create a file, or contact a provider. If you leave out both
 options, it assumes a feature-sized change for keyboard and touch and lists
 those assumptions. Use `--kind fix` for a bug, and `--controls touch` or
 `--controls keyboard` when only one input mode is in scope.
+
+### Keep an editable Markdown checklist
+
+If `pixelforge brief --help` lists `--format`, use Markdown for a brief you want
+to read or edit by hand:
+
+```sh
+pixelforge brief --format markdown --kind new-game --controls both --prompt 'Make a small pixel-art game about catching falling seeds in a basket.'
+```
+
+This is the same draft as the JSON above. It shows the original request as
+literal text, followed by design decisions and unchecked acceptance items.
+If you omit `--kind` or `--controls`, review the **Defaults to review** section
+before treating those choices as requirements. The command prints the draft;
+it does not save a file. Copy the output into a new `.md` file when you want an
+editable copy. Keep the checks open until you have actually tested them.
 
 ## 2. Turn the draft into a decision you can test
 
@@ -33,8 +49,8 @@ Replace the generic suggestions with choices for your game. For Seed Catcher:
   three; restart and check both counters reset; repeat on keyboard and touch.
 
 Carry the decisions you approve into the next `--prompt`. `ask` does not load
-the `brief` JSON automatically. On builds without `brief`, make this checklist
-by hand and use the same review step.
+the `brief` JSON or Markdown automatically. On builds without `brief`, make
+this checklist by hand and use the same review step.
 
 ## 3. Ask for a written brief before implementation
 
