@@ -2,6 +2,7 @@ import json
 import os
 import shlex
 import sys
+from io import BytesIO, TextIOWrapper
 from pathlib import Path, PureWindowsPath
 
 import pytest
@@ -97,6 +98,28 @@ def test_cli_init_quotes_navigation_path(tmp_path, monkeypatch, capsys) -> None:
     cd_line = next(line for line in lines if line.startswith("  cd "))
     assert shlex.split(cd_line) == ["cd", str(output.resolve())]
     assert (output / "package.json").is_file()
+
+
+def test_cli_init_reports_success_with_an_ascii_output_stream(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    output = tmp_path / "Бозиҳо" / "star-runner"
+    raw = BytesIO()
+    stream = TextIOWrapper(raw, encoding="ascii", write_through=True)
+    with monkeypatch.context() as terminal:
+        terminal.setattr(
+            sys, "argv", ["pixelforge", "init", "--name", "Star Runner", "--output", str(output)]
+        )
+        terminal.setattr(sys, "stdout", stream)
+        main()
+
+    lines = raw.getvalue().decode("ascii").splitlines()
+    display_path = str(output).encode("ascii", errors="backslashreplace").decode("ascii")
+    assert f"Created Phaser 3 project at {display_path}" in lines
+    assert "  Open a terminal in the generated project folder, then run:" in lines
+    assert not any(line.lstrip().startswith("cd ") for line in lines)
+    assert (output / "src/main.js").is_file()
+    assert capsys.readouterr().err == ""
 
 
 def test_windows_navigation_hint_does_not_assume_a_shell() -> None:
