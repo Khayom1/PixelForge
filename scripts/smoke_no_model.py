@@ -110,6 +110,26 @@ def find_build_npm() -> str:
     return npm
 
 
+def check_install_lockfile(game: Path) -> None:
+    """Verify that npm recorded both direct starter requirements before building."""
+    try:
+        lock = json.loads((game / "package-lock.json").read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        raise SystemExit("npm install did not write a readable package-lock.json.") from None
+    if not isinstance(lock, dict):
+        raise SystemExit("npm install did not write a valid package-lock.json object.")
+
+    # npm v2/v3 locks expose installed packages by path; v1 locks use names.
+    modern = "packages" in lock
+    entries = lock.get("packages" if modern else "dependencies")
+    for name, label in (("phaser", "Phaser"), ("vite", "Vite")):
+        key = f"node_modules/{name}" if modern else name
+        record = entries.get(key) if isinstance(entries, dict) else None
+        version = record.get("version") if isinstance(record, dict) else None
+        if not isinstance(version, str) or not version.strip():
+            raise SystemExit(f"npm install did not lock {label} in package-lock.json.")
+
+
 def check_cached_build(root: Path, game: Path, cache: Path, *, npm: str | None = None) -> None:
     if npm is None:
         npm = find_build_npm()
@@ -154,6 +174,9 @@ def check_cached_build(root: Path, game: Path, cache: Path, *, npm: str | None =
             result.returncode == 0,
             f"npm {' '.join(args)} failed with the supplied cache:\n{result.stdout}{result.stderr}",
         )
+
+        if args == ["install"]:
+            check_install_lockfile(game)
 
     check_built_assets(game / "dist")
 
@@ -261,7 +284,7 @@ def main() -> None:
 
     print("Passed: no-model init, inspect, verify, and missing-entrypoint check.")
     if cache is not None:
-        print("Passed: cache-only Vite build and local JavaScript/CSS asset checks.")
+        print("Passed: cache-only npm lockfile, Vite build, and local JavaScript/CSS asset checks.")
 
 
 if __name__ == "__main__":

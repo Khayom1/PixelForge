@@ -186,7 +186,8 @@ or play the game. If the check says PixelForge is not installed, activate the in
 virtual environment and run `python -m pip install -e .` from the checkout before retrying.
 
 To also check the production build locally, use Node.js/npm and a cache already populated
-with the starter dependencies for this platform (for example, by the quick-start install above):
+with the starter dependencies for this platform (for example, by the quick-start install above).
+The check verifies that npm locks both Phaser and Vite in the disposable starter before building:
 
 ```bash
 python scripts/smoke_no_model.py --npm-cache "$(npm config get cache)"
