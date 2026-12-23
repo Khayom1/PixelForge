@@ -105,6 +105,8 @@ export PIXELFORGE_MODEL="qwen2.5-coder:14b"
 pixelforge ask --workspace ./star-runner --prompt "Add a restart button that appears when the player falls."
 ```
 
+Want to plan before changing code? See [the pixel-art brief walkthrough](docs/AGENT_WORKFLOW.md).
+
 ---
 
 ## CLI

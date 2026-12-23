@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from dataclasses import dataclass
 from math import isfinite
 from urllib.parse import urlsplit
@@ -27,8 +28,13 @@ class Settings:
         )
 
     def validate_for_model_use(self) -> None:
+        error = next(self._model_setting_errors(), None)
+        if error is not None:
+            raise ValueError(error[1])
+
+    def _model_setting_errors(self) -> Iterator[tuple[str, str]]:
         if not isinstance(self.model, str) or not self.model.strip() or len(self.model) > 200:
-            raise ValueError("PIXELFORGE_MODEL is required and must be at most 200 characters.")
+            yield "PIXELFORGE_MODEL", "PIXELFORGE_MODEL is required and must be at most 200 characters."
         try:
             parsed = urlsplit(self.base_url)
             valid_url = (
@@ -42,10 +48,58 @@ class Settings:
         except ValueError:
             valid_url = False
         if not valid_url:
-            raise ValueError(
-                "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials."
+            yield (
+                "PIXELFORGE_BASE_URL",
+                "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials.",
             )
         if not isfinite(self.timeout_seconds) or not 1 <= self.timeout_seconds <= 600:
-            raise ValueError("PIXELFORGE_TIMEOUT must be between 1 and 600 seconds.")
+            yield "PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
         if not 1 <= self.max_agent_steps <= 32:
-            raise ValueError("PIXELFORGE_MAX_STEPS must be between 1 and 32.")
+            yield "PIXELFORGE_MAX_STEPS", "PIXELFORGE_MAX_STEPS must be between 1 and 32."
+
+
+def check_model_setup() -> dict[str, object]:
+    """Check the environment's model settings without reading a key or contacting a provider."""
+    defaults = Settings()
+    base_url = os.getenv("PIXELFORGE_BASE_URL")
+    model = os.getenv("PIXELFORGE_MODEL", defaults.model)
+    try:
+        timeout = float(os.getenv("PIXELFORGE_TIMEOUT", str(defaults.timeout_seconds)))
+    except ValueError:
+        timeout = float("nan")
+
+    try:
+        configured_steps = int(os.getenv("PIXELFORGE_MAX_STEPS", str(defaults.max_agent_steps)))
+    except ValueError:
+        configured_steps = None
+
+    steps = max(1, min(configured_steps, 32)) if configured_steps is not None else 0
+    settings = Settings(
+        base_url=(defaults.base_url if base_url is None else base_url).rstrip("/"),
+        model=model,
+        timeout_seconds=timeout,
+        max_agent_steps=steps,
+    )
+    errors = dict(settings._model_setting_errors())
+    if configured_steps is None:
+        errors["PIXELFORGE_MAX_STEPS"] = "PIXELFORGE_MAX_STEPS must be an integer."
+
+    valid_messages = {
+        "PIXELFORGE_MODEL": "A model name is configured.",
+        "PIXELFORGE_BASE_URL": (
+            "Using the default hosted endpoint. For a local server, set PIXELFORGE_BASE_URL."
+            if base_url is None else "The configured endpoint has the expected HTTP(S) format."
+        ),
+        "PIXELFORGE_TIMEOUT": "The timeout is between 1 and 600 seconds.",
+        "PIXELFORGE_MAX_STEPS": (
+            f"PixelForge will use {steps} agent steps (the supported range is 1–32)."
+        ),
+    }
+    return {
+        "ok": not errors,
+        "checks": [
+            {"setting": setting, "ok": setting not in errors, "detail": errors.get(setting, detail)}
+            for setting, detail in valid_messages.items()
+        ],
+        "note": "The provider was not contacted; credentials and model availability were not checked.",
+    }

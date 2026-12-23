@@ -9,7 +9,7 @@ import sys
 from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
-from pixelforge.config import Settings
+from pixelforge.config import Settings, check_model_setup
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
 from pixelforge.tools import build_registry, normalize_phaser_title, validate_phaser_directory
@@ -75,6 +75,12 @@ def build_parser() -> argparse.ArgumentParser:
         help='Output the same bounded project-relative paths as a JSON object with a "files" array.',
     )
 
+    sub.add_parser(
+        "check-config",
+        help="Check local model settings without contacting a provider.",
+        description="Check model, endpoint and agent settings offline. Reports JSON and exits "
+        "with code 2 if settings need changes. Does not check credentials or model availability.",
+    )
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser(
         "verify",
@@ -155,6 +161,13 @@ def main() -> None:
                     "Inspect a specific subfolder to see a narrower listing.",
                     file=sys.stderr,
                 )
+            return
+
+        if args.command == "check-config":
+            result = check_model_setup()
+            print(json.dumps(result, indent=2))
+            if not result["ok"]:
+                raise SystemExit(2)
             return
 
         settings = Settings.from_env()

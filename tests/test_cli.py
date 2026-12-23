@@ -304,6 +304,59 @@ def test_cli_inspect_reports_when_the_visible_listing_is_truncated(
         assert len(human.err.splitlines()) == 1
 
 
+@pytest.mark.parametrize("valid", [True, False], ids=["local-ready", "multiple-errors"])
+def test_cli_check_config_reports_setup_without_accessing_a_provider(
+    tmp_path, monkeypatch, capsys, valid
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PIXELFORGE_MODEL", "example-local-model" if valid else "")
+    monkeypatch.setenv(
+        "PIXELFORGE_BASE_URL", "http://127.0.0.1:12345/v1/" if valid else "not-a-url"
+    )
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "2.5" if valid else "not-a-number")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "70" if valid else "not-an-integer")
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("An offline setup check must not construct a provider or read credentials.")
+
+    getenv = os.getenv
+
+    def public_setting_only(key, default=None):
+        if key == "PIXELFORGE_API_KEY":
+            unexpected()
+        return getenv(key, default)
+
+    monkeypatch.setattr("pixelforge.config.os.getenv", public_setting_only)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", unexpected)
+    monkeypatch.setattr("pixelforge.cli.Settings.from_env", unexpected)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "check-config"])
+
+    if valid:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    result = json.loads(captured.out)
+    assert result["ok"] is valid
+    assert "not contacted" in result["note"]
+    checks = {item["setting"]: item for item in result["checks"]}
+    assert checks.keys() == {
+        "PIXELFORGE_MODEL", "PIXELFORGE_BASE_URL", "PIXELFORGE_TIMEOUT",
+        "PIXELFORGE_MAX_STEPS",
+    }
+    assert all(value["ok"] is valid for value in checks.values())
+    if valid:
+        assert "use 32" in checks["PIXELFORGE_MAX_STEPS"]["detail"]
+    assert all(value not in captured.out for value in (
+        "example-local-model", "127.0.0.1", "not-a-url", "not-a-number", "not-an-integer",
+    ))
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):

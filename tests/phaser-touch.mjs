@@ -99,8 +99,8 @@ try {
       exceptions.push(message.params.exceptionDetails.text);
     }
   });
-  async function evaluate(expression) {
-    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true });
+  async function evaluate(expression, awaitPromise = false) {
+    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
     assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
     return result.result.value;
   }
@@ -345,19 +345,21 @@ try {
     'Chromium did not expose a polite score status');
 
   // Read the rendered player, not a test-only export or private Phaser state.
-  const position = () => evaluate(`(() => {
+  const renderedPlayer = function (left = 0, width) {
     const c = document.querySelector('canvas');
     const context = c?.getContext('2d');
     if (!context) return null;
-    const rgba = context.getImageData(0, 0, c.width, c.height).data;
+    width ??= c.width;
+    const rgba = context.getImageData(left, 0, width, c.height).data;
     let x = 0, y = 0, count = 0;
     for (let i = 0; i < rgba.length; i += 4) {
       if (rgba[i] === 105 && rgba[i+1] === 196 && rgba[i+2] === 255) {
-        x += (i/4) % c.width; y += Math.floor((i/4) / c.width); count++;
+        x += left + (i/4) % width; y += Math.floor((i/4) / width); count++;
       }
     }
     return count > 1000 ? {x: x/count, y: y/count} : null;
-  })()`);
+  };
+  const position = () => evaluate(`(${renderedPlayer})()`);
   const ground = await until(position, p => p && Math.abs(p.y - 410.5) < 2,
     'Player did not settle at start');
   // Sample the rendered runway where the player lands, not source color literals.
@@ -541,10 +543,41 @@ try {
     'An early airborne tap should expire rather than automatically jumping');
   await tapJump();
   await until(position, p => p && p.y < ground.y - 65, 'Second jump did not reach its arc');
-  const lateDescent = await until(position, p => p && p.y > ground.y - 28 && p.y < ground.y - 5,
-    'Did not observe the final falling frames before landing');
-  assert(lateDescent.y < ground.y - 5, 'The buffered tap must occur in the air');
+  // Inspect each rendered animation frame in the page, not one full-canvas
+  // read per DevTools round trip. There is no horizontal movement here, so
+  // the stationary player's column suffices. Witness the real keydown too:
+  // a sample inside the window alone cannot rule out a later, grounded press.
+  const sampleJump = `(${renderedPlayer})(${Math.max(0, Math.floor(afterEarlyTap.x) - 26)}, 53)`;
+  const groundY = ground.y;
+  const inLandingWindow = y => y > groundY - 28 && y < groundY - 5;
+  const lateDescent = await evaluate(`new Promise(resolve => {
+    const groundY = ${groundY};
+    let frame, previousY = -Infinity;
+    const timer = setTimeout(() => { cancelAnimationFrame(frame); resolve(null); }, 1800);
+    function sample() {
+      const p = ${sampleJump};
+      if (p && p.y > previousY && (${inLandingWindow})(p.y)) {
+        clearTimeout(timer);
+        window.__bufferedKeydown = null;
+        function witness(event) {
+          if (event.code !== 'ArrowUp' || !event.isTrusted || event.repeat) return;
+          window.removeEventListener('keydown', witness, true);
+          window.__bufferedKeydown = ${sampleJump};
+        }
+        window.addEventListener('keydown', witness, true);
+        resolve(p);
+        return;
+      }
+      if (p) previousY = p.y;
+      frame = requestAnimationFrame(sample);
+    }
+    frame = requestAnimationFrame(sample);
+  })`, true);
+  assert(lateDescent, 'Did not observe the final rendered falling frames before landing');
   await tapJump();
+  const atKeydown = await evaluate('window.__bufferedKeydown');
+  assert(atKeydown && inLandingWindow(atKeydown.y) && atKeydown.y >= lateDescent.y,
+    'The trusted buffered keydown must arrive before touchdown: ' + JSON.stringify(atKeydown));
   await until(position, p => p && p.y < ground.y - 45,
     'A new tap immediately before landing was not carried into the next jump', 1400);
   await until(position, p => p && Math.abs(p.y - ground.y) < 3, 'Buffered jump did not land');

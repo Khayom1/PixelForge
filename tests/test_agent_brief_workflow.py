@@ -1,0 +1,132 @@
+"""Exercise real `ask` orchestration without a model or an HTTP server."""
+
+import io
+import json
+import socket
+import sys
+import urllib.request
+
+from pixelforge.cli import main
+
+PITCH = (
+    "Make a small pixel-art game about catching falling seeds in a basket. "
+    "Read PROJECT_NOTES.md first. Before coding, write a short game brief to "
+    "docs/GAME_BRIEF.md with the core loop, controls, visual limits, and acceptance checks. "
+    "Do not edit game code."
+)
+NOTES = "Prototype constraints: keyboard and touch; a 16×16 tile grid.\n"
+BRIEF = """# Seed Catcher
+
+## Core loop
+Move the basket, catch a seed for one point, and restart after three misses.
+
+## Controls
+Left/Right arrows or two touch buttons; provide a visible restart action.
+
+## Visual limits
+Original pixel art, 16×16 tile grid, and silhouettes that clearly separate the basket and seeds.
+
+## Acceptance checks
+- Catching a seed adds exactly one point and spawns the next seed.
+- The third miss ends the round; restart resets both counters.
+- Left and right work with both keyboard and touch.
+"""
+
+
+def tool_message(call_id, name, arguments):
+    return {"id": call_id, "type": "function", "function": {
+        "name": name, "arguments": json.dumps(arguments),
+    }}
+
+
+def tool_result(messages, call):
+    assert messages[-2]["role"] == "assistant"
+    assert messages[-2]["tool_calls"] == [call]
+    result = messages[-1]
+    assert result["role"] == "tool" and result["tool_call_id"] == call["id"]
+    assert result["name"] == call["function"]["name"]
+    return json.loads(result["content"])
+
+
+def test_ask_replays_pixel_art_brief_creation_offline(tmp_path, monkeypatch, capsys):
+    workspace = tmp_path / "seed-catcher"
+    source = workspace / "src" / "main.js"
+    source.parent.mkdir(parents=True)
+    original_source = "// Existing game code must remain unchanged.\n"
+    source.write_text(original_source, encoding="utf-8")
+    (workspace / "PROJECT_NOTES.md").write_text(NOTES, encoding="utf-8")
+    brief_path = "docs/GAME_BRIEF.md"
+    inspect = tool_message("read-notes", "read_text_file", {"path": "PROJECT_NOTES.md"})
+    write = tool_message("write-brief", "write_text_file", {"path": brief_path, "content": BRIEF})
+    readback = tool_message("read-brief", "read_text_file", {"path": brief_path})
+    final = f"Wrote {brief_path}. No game code was changed or tested."
+
+    def no_socket(*_args, **_kwargs):
+        raise AssertionError("The agent fixture must not use the network")
+
+    calls = []
+
+    def scripted_urlopen(request, *, timeout):
+        assert request.full_url == "https://agent-fixture.invalid/v1/chat/completions"
+        assert request.get_method() == "POST" and timeout == 5
+        assert not request.has_header("Authorization")
+        payload = json.loads(request.data)
+        assert payload["model"] == "scripted-pixel-model" and payload["tool_choice"] == "auto"
+        assert {"read_text_file", "write_text_file"} <= {
+            tool["function"]["name"] for tool in payload["tools"]
+        }
+        messages = payload["messages"]
+        assert messages[1] == {"role": "user", "content": PITCH}
+        step = len(calls) + 1
+        calls.append(step)
+        if step == 1:
+            assert not (workspace / brief_path).exists()
+            reply = {"tool_calls": [inspect]}
+        elif step == 2:
+            assert tool_result(messages, inspect) == {
+                "ok": True, "result": {"path": "PROJECT_NOTES.md", "content": NOTES},
+            }
+            reply = {"tool_calls": [write]}
+        elif step == 3:
+            assert tool_result(messages, write) == {"ok": True, "result": {"written": brief_path}}
+            reply = {"tool_calls": [readback]}
+        elif step == 4:
+            assert tool_result(messages, readback) == {
+                "ok": True, "result": {"path": brief_path, "content": BRIEF},
+            }
+            reply = {"content": final}
+        else:
+            raise AssertionError("Unexpected model call after the scripted brief was complete")
+        return io.BytesIO(json.dumps({"choices": [{"message": reply}]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", scripted_urlopen)
+    monkeypatch.setattr(socket.socket, "connect", no_socket)
+    monkeypatch.setattr(socket.socket, "connect_ex", no_socket)
+    monkeypatch.setattr(socket, "getaddrinfo", no_socket)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://agent-fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "scripted-pixel-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "4")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", [
+        "pixelforge", "ask", "--workspace", str(workspace), "--prompt", PITCH,
+    ])
+
+    main()
+
+    assert calls == [1, 2, 3, 4]
+    output = capsys.readouterr()
+    assert output.out.strip() == final and output.err == ""
+    assert (workspace / brief_path).read_text(encoding="utf-8") == BRIEF
+    assert source.read_text(encoding="utf-8") == original_source
+    assert (workspace / "PROJECT_NOTES.md").read_text(encoding="utf-8") == NOTES
+    assert sorted(p.relative_to(workspace).as_posix() for p in workspace.rglob("*") if p.is_file()) == [
+        ".pixelforge/traces.jsonl", "PROJECT_NOTES.md", brief_path, "src/main.js",
+    ]
+    trace = (workspace / ".pixelforge" / "traces.jsonl").read_text(encoding="utf-8")
+    records = [json.loads(line) for line in trace.splitlines()]
+    assert [(record["tool"], record["ok"]) for record in records
+            if record["event"] == "tool_result"] == [
+        ("read_text_file", True), ("write_text_file", True), ("read_text_file", True),
+    ]
+    assert PITCH not in trace and "Seed Catcher" not in trace
