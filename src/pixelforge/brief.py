@@ -66,6 +66,37 @@ _VIEWPORTS = {
 }
 BRIEF_LAYOUTS = tuple(_VIEWPORTS)
 
+_GENRE_GUIDANCE = {
+    "platformer": (
+        "Platformer",
+        (
+            "Propose traversal and landing rules for the requested slice, if relevant; "
+            "do not add jumping unless it belongs to the request."
+        ),
+        "Check traversal and landing where those mechanics are in scope; preserve unrelated controls.",
+    ),
+    "top-down": (
+        "Top-down",
+        (
+            "Propose movement axes, map boundaries, and interaction feedback for the requested slice, "
+            "if relevant."
+        ),
+        "For movement or interaction in scope, try an allowed route and check the declared boundaries.",
+    ),
+    "puzzle": (
+        "Puzzle",
+        (
+            "Propose valid actions, state changes, and solve feedback for the requested rules, "
+            "if relevant."
+        ),
+        (
+            "If puzzle rules are in scope, try a valid action and check state and feedback; "
+            "test reset only when specified."
+        ),
+    ),
+}
+BRIEF_GENRES = tuple(_GENRE_GUIDANCE)
+
 
 class BriefStep(TypedDict):
     section: str
@@ -79,6 +110,7 @@ class GameBrief(TypedDict):
     controls: str
     layout: NotRequired[str]
     tile_size: NotRequired[int]
+    genre: NotRequired[str]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
     defaults: list[str]
@@ -108,6 +140,7 @@ def build_game_brief(
     controls: str | None = None,
     layout: str | None = None,
     tile_size: int | None = None,
+    genre: str | None = None,
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
@@ -156,6 +189,11 @@ def build_game_brief(
             f"Check affected tile assets against the {grid} px grid: "
             "tile edges align without gaps at the intended display scale."
         )
+    if genre is not None:
+        _, decision, check = _GENRE_GUIDANCE[genre]
+        brief["genre"] = genre
+        brief["design_steps"].append({"section": "genre", "decide": decision})
+        brief["acceptance_checks"].append(check)
     return brief
 
 
@@ -177,6 +215,9 @@ def format_brief_markdown(brief: GameBrief) -> str:
         f"- **Work type:** {title}",
         f"- **Controls:** {brief['controls'].capitalize()}",
     ]
+    if "genre" in brief:
+        label, _, _ = _GENRE_GUIDANCE[brief["genre"]]
+        lines.append(f"- **Genre:** {label}")
     if "layout" in brief:
         label, _, _ = _VIEWPORTS[brief["layout"]]
         lines.append(f"- **Layout:** {label}")

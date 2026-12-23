@@ -11,6 +11,7 @@ from pathlib import Path, PurePath, PureWindowsPath
 from pixelforge import __version__
 from pixelforge.brief import (
     BRIEF_CONTROLS,
+    BRIEF_GENRES,
     BRIEF_KINDS,
     BRIEF_LAYOUTS,
     build_game_brief,
@@ -82,6 +83,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
     brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
+    brief.add_argument(
+        "--genre", choices=BRIEF_GENRES,
+        help="Optional genre guidance for the requested mechanics (default: unspecified)",
+    )
     brief.add_argument(
         "--layout", choices=BRIEF_LAYOUTS,
         help="Explicit screen layout; auto requests checks in both orientations (default: unspecified)",
@@ -210,7 +215,7 @@ def main() -> None:
                     prompt = args.prompt
                 draft = build_game_brief(
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
-                    tile_size=args.tile_size,
+                    tile_size=args.tile_size, genre=args.genre,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)

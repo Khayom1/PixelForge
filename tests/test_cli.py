@@ -696,6 +696,71 @@ def test_cli_brief_rejects_invalid_tile_sizes(tmp_path, monkeypatch, capsys, num
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("genre", "kind", "label", "expected"),
+    [
+        ("platformer", "new-game", "Platformer", "landing"),
+        ("top-down", "feature", "Top-down", "boundaries"),
+        ("puzzle", "fix", "Puzzle", "valid actions"),
+    ],
+)
+def test_cli_brief_adds_genre_guidance_only_when_selected(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, genre, kind, label, expected
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    request = "Keep the requested 2D pixel-art scope. Do not add unrelated controls."
+    args = [
+        "pixelforge", "brief", "--prompt", request, "--kind", kind,
+        "--controls", "touch", "--layout", "portrait", "--tile-size", "16",
+    ]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Genre selection must remain local and must not inspect a game.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    baseline = json.loads(capsys.readouterr().out)
+    assert "genre" not in baseline
+
+    monkeypatch.setattr(sys, "argv", [*args, "--genre", genre])
+    main()
+    captured = capsys.readouterr()
+    draft = json.loads(captured.out)
+    assert captured.err == ""
+    assert draft["genre"] == genre
+    unchanged = ("request", "controls", "layout", "tile_size", "defaults")
+    assert all(draft[key] == baseline[key] for key in unchanged)
+    assert draft["design_steps"][:-1] == baseline["design_steps"]
+    assert draft["acceptance_checks"][:-1] == baseline["acceptance_checks"]
+    genre_step = draft["design_steps"][-1]
+    assert genre_step["section"] == "genre"
+    assert expected in genre_step["decide"].lower()
+    assert "if relevant" in genre_step["decide"]
+    assert "in scope" in draft["acceptance_checks"][-1]
+
+    monkeypatch.setattr(sys, "argv", [*args, "--genre", genre, "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+    assert markdown.err == ""
+    assert f"- **Genre:** {label}" in markdown.out
+    assert f"- [ ] {draft['acceptance_checks'][-1]}" in markdown.out
+    assert not list(tmp_path.iterdir())
+
+
+def test_cli_brief_rejects_an_unknown_genre(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--prompt", "Game", "--genre", "none"])
+    with pytest.raises(SystemExit) as stopped:
+        main()
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "--genre" in captured.err
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):
