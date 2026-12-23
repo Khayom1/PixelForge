@@ -193,6 +193,8 @@ class MainScene extends Phaser.Scene {
     const listen = (event, handler) => button.addEventListener(event, handler, { signal });
     listen('pointerdown', event => {
       if (event.button !== 0) return;
+      // Touch directions must not leave Space bound to movement on hybrid devices.
+      if (direction && event.pointerType === 'touch') event.preventDefault();
       button.setPointerCapture(event.pointerId);
       press(event.pointerId);
     });
@@ -225,9 +227,9 @@ class MainScene extends Phaser.Scene {
       }
     });
     // Assistive activation may be a click with no preceding press or release.
-    // A normal pointer click has a nonzero detail and must not add another step.
+    // A touch click can have zero detail after its compatibility events were cancelled.
     listen('click', event => {
-      if (event.detail !== 0) return;
+      if (event.detail !== 0 || event.pointerType === 'touch') return;
       if (!direction) { this.jump(); return; }
       this.clearVirtualStep();
       this.virtualDirection = direction;

@@ -409,6 +409,14 @@ try {
 
   const key = (type, key, code, number, autoRepeat = false) => cdp('Input.dispatchKeyEvent',
     { type, key, code, windowsVirtualKeyCode: number, nativeVirtualKeyCode: number, autoRepeat });
+  // Tapping a direction on a touch screen should not silently turn Space
+  // into a movement key when the player switches back to a physical keyboard.
+  await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not settle after touch');
+  await key('keyDown', ' ', 'Space', 32);
+  await until(position, p => p && p.y < ground.y - 15,
+    'Space no longer jumps after a touch release on a direction button');
+  await key('keyUp', ' ', 'Space', 32);
+  await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land after hybrid input');
   const arrow = type => key(type, 'ArrowLeft', 'ArrowLeft', 37);
   await arrow('keyDown');
   await moves(released, -1, 'Keyboard LEFT did not move the player');
@@ -668,6 +676,7 @@ try {
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
   console.log('PASS: either direction finger can release while the other keeps steering.');
+  console.log('PASS: Space still jumps when switching from touch directions back to the keyboard.');
   console.log('PASS: focused direction buttons track Enter and Space independently and clear on blur.');
   console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');
   console.log('PASS: a fresh near-landing tap is buffered once; an earlier tap expires.');
