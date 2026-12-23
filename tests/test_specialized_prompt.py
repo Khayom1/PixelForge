@@ -6,21 +6,40 @@ import socket
 import sys
 import urllib.request
 
+import pytest
+
 from pixelforge.cli import main
 from pixelforge.prompts import SYSTEM_PROMPT
 from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
 
 
+@pytest.mark.parametrize(
+    ("pitch", "unchanged"),
+    [
+        (
+            (
+                "  Барои бозии парвариши гулҳо нақшаро ба тоҷикӣ навис. "
+                "Дар худи бозӣ тугмаҳо «Начать» ва «Заново» ба русӣ бошанд. "
+                "Ба src/game.js тағйир надеҳ.\n"
+            ),
+            ("Начать", "Заново", "src/game.js"),
+        ),
+        (
+            (
+                "On the Results screen, tapping 'Play again' after the third miss keeps "
+                "the miss counter at three. The new round should start at zero. "
+                "Fix touch only; leave scoring and the basket sprites unchanged."
+            ),
+            ("Results screen", "Play again", "Fix touch only"),
+        ),
+    ],
+    ids=["multilingual-new-game-brief", "bounded-game-bug-fix"],
+)
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
-    tmp_path, monkeypatch, capsys
+    tmp_path, monkeypatch, capsys, pitch, unchanged
 ):
     workspace = tmp_path / "pitch-fixture"
     workspace.mkdir()
-    pitch = (
-        "  Барои бозии парвариши гулҳо нақшаро ба тоҷикӣ навис. "
-        "Дар худи бозӣ тугмаҳо «Начать» ва «Заново» ба русӣ бошанд. "
-        "Ба src/game.js тағйир надеҳ.\n"
-    )
     requests = []
 
     def never_network(*_args, **_kwargs):
@@ -61,6 +80,13 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
     ):
         assert concept in SYSTEM_PROMPT.lower()
     rules = messages[0]["content"]
+    for rule in (
+        "New game: define the genre", "Feature: name the existing scene and behavior to preserve",
+        "Bug fix: state the observed and expected behavior", "flag the missing step",
+        "as a hypothesis until verified", "neighboring normal action",
+        "defaults as proposals, not approved requirements",
+    ):
+        assert rule in rules
     assert "## Brief language and in-game text" in rules
     for rule in (
         "player-facing text is a separate choice", "preserve existing locales",
@@ -68,9 +94,7 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "font glyphs", "reading direction", "wrapping at the smallest target viewport",
     ):
         assert rule in rules
-    assert all(value in messages[1]["content"] and value not in rules for value in (
-        "Начать", "Заново", "src/game.js",
-    ))
+    assert all(value in messages[1]["content"] and value not in rules for value in unchanged)
     assert "get_project_summary" not in SYSTEM_PROMPT
     assert "read_project_notes" not in SYSTEM_PROMPT
     available = {tool["function"]["name"] for tool in requests[0]["tools"]}
