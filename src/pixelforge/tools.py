@@ -95,7 +95,7 @@ def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             f"<title>{safe_title}</title>\n</head>\n<body>\n"
             f'<main id="stage" aria-label="{safe_title} game" aria-describedby="control-help">\n'
-            f'<header><h1 id="game-title">{safe_title}</h1>\n'
+            f'<header><h1 id="game-title" dir="auto">{safe_title}</h1>\n'
             '<p id="control-help"><strong>Keyboard:</strong> <kbd>Left</kbd> / <kbd>Right</kbd> '
             'to move; <kbd>Up</kbd> or <kbd>Space</kbd> to jump. '
             '<strong>Touch:</strong> use the buttons below.</p>\n'
