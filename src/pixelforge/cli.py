@@ -9,7 +9,7 @@ import sys
 from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
-from pixelforge.brief import BRIEF_CONTROLS, BRIEF_KINDS, build_game_brief
+from pixelforge.brief import BRIEF_CONTROLS, BRIEF_KINDS, build_game_brief, format_brief_markdown
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
@@ -64,12 +64,16 @@ def build_parser() -> argparse.ArgumentParser:
     brief = sub.add_parser(
         "brief",
         help="Draft a 2D pixel-art game brief without a model.",
-        description="Print an editable JSON draft with design decisions and acceptance checks. "
+        description="Print an editable brief with design decisions and acceptance checks. "
         "Does not run the agent, read project files, or contact a model.",
     )
     brief.add_argument("--prompt", required=True, help="Describe the 2D game, feature, or fix")
     brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
     brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
+    brief.add_argument(
+        "--format", choices=["json", "markdown"], default="json",
+        help="Output format; Markdown is ready to edit or share (default: json)",
+    )
 
     inspect = sub.add_parser(
         "inspect",
@@ -180,7 +184,18 @@ def main() -> None:
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
                 raise SystemExit(2) from error
-            print(json.dumps(draft, indent=2))
+            if args.format == "markdown":
+                try:
+                    print(format_brief_markdown(draft))
+                except UnicodeEncodeError:
+                    print(
+                        "PixelForge brief: use UTF-8 output or --format json to preserve "
+                        "non-ASCII text.",
+                        file=sys.stderr,
+                    )
+                    raise SystemExit(2) from None
+            else:
+                print(json.dumps(draft, indent=2))
             return
 
         if args.command == "check-config":

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import TypedDict
+
 from pixelforge.runtime import MAX_PROMPT_BYTES
 
 _KIND_STEPS = {
@@ -45,9 +48,25 @@ BRIEF_KINDS = tuple(_KIND_STEPS)
 BRIEF_CONTROLS = tuple(_CONTROL_CHECKS)
 
 
+class BriefStep(TypedDict):
+    section: str
+    decide: str
+
+
+class GameBrief(TypedDict):
+    draft: bool
+    request: str
+    kind: str
+    controls: str
+    design_steps: list[BriefStep]
+    acceptance_checks: list[str]
+    defaults: list[str]
+    note: str
+
+
 def build_game_brief(
     prompt: str, *, kind: str | None = None, controls: str | None = None
-) -> dict[str, object]:
+) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
@@ -72,3 +91,39 @@ def build_game_brief(
         "defaults": defaults,
         "note": "Offline draft to edit before asking the agent. No model or project files were used.",
     }
+
+
+
+def format_brief_markdown(brief: GameBrief) -> str:
+    """Render the draft; fence the prompt as literal text instead of interpreting markup."""
+    request = brief["request"]
+    longest_run = max((len(run) for run in re.findall(r"`+", request)), default=0)
+    fence = "`" * max(3, longest_run + 1)
+    if not request.endswith("\n"):
+        request += "\n"
+
+    title = brief["kind"].replace("-", " ").capitalize()
+    lines = [
+        "# PixelForge game-development brief",
+        "",
+        brief["note"],
+        "",
+        f"- **Work type:** {title}",
+        f"- **Controls:** {brief['controls'].capitalize()}",
+        "",
+        "## Request",
+        "",
+        f"{fence}text\n{request}{fence}",
+        "",
+        "## Design decisions",
+        "",
+    ]
+    for item in brief["design_steps"]:
+        label = item["section"].replace("-", " ").capitalize()
+        lines.append(f"- **{label}:** {item['decide']}")
+    lines.extend(["", "## Acceptance checklist", ""])
+    lines.extend(f"- [ ] {check}" for check in brief["acceptance_checks"])
+    if brief["defaults"]:
+        lines.extend(["", "## Defaults to review", ""])
+        lines.extend(f"- {description}" for description in brief["defaults"])
+    return "\n".join(lines)

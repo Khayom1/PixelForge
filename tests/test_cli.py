@@ -392,6 +392,41 @@ def test_cli_brief_drafts_a_read_only_pixel_art_plan(
     assert not list(tmp_path.iterdir())
 
 
+def test_cli_brief_can_export_an_editable_markdown_checklist(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    request = "# Бозии ситораҳо\n````draft\n[design note](https://example.invalid/game)\n````"
+    args = ["pixelforge", "brief", "--prompt", request, "--kind", "new-game", "--controls", "touch"]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Brief export must not construct a workspace or a provider.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    default = capsys.readouterr()
+    draft = json.loads(default.out)
+
+    monkeypatch.setattr(sys, "argv", [*args, "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+
+    assert default.err == markdown.err == ""
+    assert markdown.out.startswith("# PixelForge game-development brief")
+    assert f"`````text\n{request}\n`````\n" in markdown.out
+    assert "- **Work type:** New game" in markdown.out and "- **Controls:** Touch" in markdown.out
+    assert all(item["decide"] in markdown.out for item in draft["design_steps"])
+    assert all(f"- [ ] {check}" in markdown.out for check in draft["acceptance_checks"])
+    assert "## Defaults to review" not in markdown.out
+    assert not list(tmp_path.iterdir())
+
+    monkeypatch.setattr(sys, "argv", [*args, "--format", "json"])
+    main()
+    assert capsys.readouterr().out == default.out
+
+
 @pytest.mark.parametrize("prompt", [" \t", "a" * (64 * 1024 + 1)], ids=["blank", "oversized"])
 def test_cli_brief_rejects_invalid_prompt_without_writes(tmp_path, monkeypatch, capsys, prompt):
     monkeypatch.chdir(tmp_path)
