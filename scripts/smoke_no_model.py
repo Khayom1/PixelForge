@@ -18,6 +18,9 @@ from tempfile import TemporaryDirectory
 MISSING_INSTALL_EXIT = 3
 BROKEN_ENTRY_POINT_EXIT = 4
 CLI_TIMEOUT_SECONDS = 15
+REQUIRED_STARTER_CHECKS = (
+    "package_json", "package_name", "build_script", "entrypoint", "html_entry",
+)
 CLI = (
     f"MISSING_INSTALL_EXIT = {MISSING_INSTALL_EXIT}\n"
     f"BROKEN_ENTRY_POINT_EXIT = {BROKEN_ENTRY_POINT_EXIT}\n"
@@ -308,6 +311,11 @@ def main() -> None:
         result = json.loads(run_cli(root, "verify", "--workspace", str(game)))
         checks = {item["name"]: item["ok"] for item in result["checks"]}
         require(result["ok"] is True and result["project_type"] == "phaser", "Invalid starter")
+        for name in REQUIRED_STARTER_CHECKS:
+            if checks.get(name) is not True:
+                raise SystemExit(
+                    f"PixelForge verify did not report a passing {name} check for the generated starter."
+                )
         require(checks.get("lockfile") is False, "Expected a pre-install lockfile warning")
         check_read_only(game, before, "verify")
 

@@ -194,6 +194,48 @@ def main():
     ]
 
 
+@pytest.mark.parametrize(
+    ("name", "status"),
+    [("package_json", None), ("build_script", False), ("entrypoint", "true")],
+    ids=["omitted-check", "failed-check", "non-boolean-status"],
+)
+def test_python_smoke_rejects_a_summary_that_disagrees_with_required_checks(
+    clean_python, name, status
+):
+    mutation = f'''
+from dataclasses import replace
+
+_original_verify_project = verify_project
+
+def verify_project(root):
+    report = _original_verify_project(root)
+    if not report.ok:
+        return report
+    checks = []
+    simulated_status = {status!r}
+    for check in report.checks:
+        if check["name"] != {name!r}:
+            checks.append(check)
+        elif simulated_status is not None:
+            checks.append(dict(check, ok=simulated_status))
+    return replace(report, checks=tuple(checks))
+'''
+    install_cli_fixture(clean_python, module="cli.py", change=mutation)
+    result = subprocess.run(
+        [str(clean_python), str(SMOKE)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not result.stdout
+    assert result.stderr.splitlines() == [
+        f"PixelForge verify did not report a passing {name} check for the generated starter."
+    ]
+
+
 @pytest.mark.parametrize("stage", ["init", "inspect", "verify"])
 def test_python_smoke_timeout_names_stage_without_inline_child_command(tmp_path, stage):
     child_fixture = "fixture-private-child-command"

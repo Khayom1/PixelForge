@@ -113,11 +113,23 @@ def main() -> None:
             )
             if not result["ok"]:
                 raise RuntimeError(result["error"])
-            print(f"Created Phaser 3 project at {output}")
+            # A project may already have been created when a legacy console cannot
+            # encode its path. Report success without printing an unusable cd command.
+            location = str(output)
+            encoding = getattr(sys.stdout, "encoding", None)
+            display_location = (
+                location.encode(encoding, errors="backslashreplace").decode(encoding)
+                if encoding else location
+            )
+            print(f"Created Phaser 3 project at {display_location}")
             for item in result["result"]["files"]:
                 print(f"  + {item}")
             print("\nNext steps:")
-            print(f"  {_project_navigation_hint(output)}")
+            hint = (
+                _project_navigation_hint(output) if display_location == location
+                else "Open a terminal in the generated project folder, then run:"
+            )
+            print(f"  {hint}")
             print("  npm install")
             print("  npm run dev")
             return

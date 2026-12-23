@@ -326,6 +326,20 @@ try {
     'Chromium did not expose the game title as a heading');
   assert.equal(heading?.properties?.find(prop => prop.name === 'level')?.value?.value, 1,
     'The game title is not a top-level heading');
+  const directions = await evaluate(`(() => {
+    const title = document.getElementById('game-title');
+    const original = title.textContent;
+    title.textContent = '۲۰۲۶: بازی ستاره!';
+    const rtlTitle = getComputedStyle(title).direction;
+    const help = getComputedStyle(document.getElementById('control-help')).direction;
+    const controls = getComputedStyle(document.getElementById('controls')).direction;
+    title.textContent = '2026: Star Runner!';
+    const ltrTitle = getComputedStyle(title).direction;
+    title.textContent = original;
+    return { rtlTitle, ltrTitle, help, controls };
+  })()`);
+  assert.deepEqual(directions, { rtlTitle: 'rtl', ltrTitle: 'ltr', help: 'ltr', controls: 'ltr' },
+    'The title must follow its own script direction without reversing the English controls');
   const scoreRegion = ax.nodes.find(n => n.role?.value === 'status' && !n.ignored);
   assert.equal(scoreRegion?.properties?.find(prop => prop.name === 'live')?.value?.value, 'polite',
     'Chromium did not expose a polite score status');
@@ -694,6 +708,7 @@ try {
   assert.deepEqual(exceptions, [], 'Chromium reported a page exception');
   console.log('PASS: visible control help at all sizes and named game landmark description.');
   console.log('PASS: readable game-title heading at all sizes, including a narrow viewport.');
+  console.log('PASS: the game title follows its own script direction without reversing controls.');
   console.log('PASS: 200% text at 320×300 keeps a ' + shortCanvas.canvas.height.toFixed(1) +
     ' px canvas, touch/keyboard scrolling, and focusable controls.');
   console.log('PASS: 400% text at 320×360 reflows focusable buttons without horizontal scroll.');
