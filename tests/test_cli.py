@@ -761,6 +761,76 @@ def test_cli_brief_rejects_an_unknown_genre(tmp_path, monkeypatch, capsys) -> No
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("canvas", "width", "height", "layout", "review"),
+    [
+        ("320x180", 320, 180, "portrait", True),
+        ("320X180", 320, 180, "landscape", False),
+        ("160 × 256", 160, 256, "auto", False),
+    ],
+)
+def test_cli_brief_records_logical_canvas_size_without_replacing_layout(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings,
+    canvas, width, height, layout, review,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    request = "Sketch a pixel-art cave; device resolution will be decided later."
+    args = [
+        "pixelforge", "brief", "--prompt", request, "--kind", "new-game",
+        "--controls", "touch", "--tile-size", "16", "--layout", layout,
+    ]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Drawing a brief must not inspect a game or run a model.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    baseline = json.loads(capsys.readouterr().out)
+    assert "canvas_size" not in baseline
+
+    monkeypatch.setattr(sys, "argv", [*args, "--canvas-size", canvas])
+    main()
+    captured = capsys.readouterr()
+    draft = json.loads(captured.out)
+    assert captured.err == ""
+    assert draft["canvas_size"] == {"width": width, "height": height}
+    unchanged = ("request", "layout", "tile_size", "controls", "defaults")
+    assert all(draft[key] == baseline[key] for key in unchanged)
+    assert draft["design_steps"][:-1] == baseline["design_steps"]
+    assert draft["acceptance_checks"][:-1] == baseline["acceptance_checks"]
+    step = draft["design_steps"][-1]
+    assert step["section"] == "logical-canvas"
+    assert f"{width} x {height}" in step["decide"]
+    assert ("Review the aspect" in step["decide"]) is review
+    assert "device" in step["decide"]
+    assert "pixel" in draft["acceptance_checks"][-1]
+
+    monkeypatch.setattr(sys, "argv", [*args, "--canvas-size", canvas, "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+    assert markdown.err == ""
+    assert f"- **Logical canvas:** {width} x {height} px" in markdown.out
+    assert f"- [ ] {draft['acceptance_checks'][-1]}" in markdown.out
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("canvas", ["0x180", "320x0", "4097x180", "320x", "-1x200", "12.5x18"])
+def test_cli_brief_rejects_invalid_canvas_dimensions(tmp_path, monkeypatch, capsys, canvas) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "brief", "--prompt", "Cave", "--canvas-size", canvas],
+    )
+    with pytest.raises(SystemExit) as stopped:
+        main()
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "canvas" in captured.err.lower()
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):

@@ -103,6 +103,11 @@ class BriefStep(TypedDict):
     decide: str
 
 
+class CanvasSize(TypedDict):
+    width: int
+    height: int
+
+
 class GameBrief(TypedDict):
     draft: bool
     request: str
@@ -111,6 +116,7 @@ class GameBrief(TypedDict):
     layout: NotRequired[str]
     tile_size: NotRequired[int]
     genre: NotRequired[str]
+    canvas_size: NotRequired[CanvasSize]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
     defaults: list[str]
@@ -133,6 +139,15 @@ def read_brief_input(stream: BinaryIO) -> str:
         raise ValueError("Prompt input from stdin must be UTF-8 text.") from None
 
 
+def _parse_canvas_size(value: str) -> CanvasSize:
+    match = re.fullmatch(r"\s*([0-9]{1,4})\s*[xX×]\s*([0-9]{1,4})\s*", value)
+    if match is not None:
+        width, height = int(match[1]), int(match[2])
+        if 1 <= width <= 4096 and 1 <= height <= 4096:
+            return {"width": width, "height": height}
+    raise ValueError("Canvas size must be WIDTHxHEIGHT, with 1-4096 logical pixels per axis.")
+
+
 def build_game_brief(
     prompt: str,
     *,
@@ -141,6 +156,7 @@ def build_game_brief(
     layout: str | None = None,
     tile_size: int | None = None,
     genre: str | None = None,
+    canvas_size: str | None = None,
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
@@ -194,6 +210,26 @@ def build_game_brief(
         brief["genre"] = genre
         brief["design_steps"].append({"section": "genre", "decide": decision})
         brief["acceptance_checks"].append(check)
+    if canvas_size is not None:
+        dimensions = _parse_canvas_size(canvas_size)
+        width, height = dimensions["width"], dimensions["height"]
+        brief["canvas_size"] = dimensions
+        decision = (
+            f"Propose a {width} x {height} logical-pixel canvas, not a device resolution. "
+            "Plan crisp pixel-art scaling with nearest-neighbor sampling where appropriate."
+        )
+        if kind != "new-game":
+            decision += " Confirm the existing canvas before changing it."
+        if (layout == "portrait" and width > height) or (layout == "landscape" and height > width):
+            decision += (
+                f" Review the aspect mismatch with the selected {layout} layout; decide how to fit "
+                "it before implementation rather than silently changing either preference."
+            )
+        brief["design_steps"].append({"section": "logical-canvas", "decide": decision})
+        brief["acceptance_checks"].append(
+            f"At the proposed {width} x {height} logical pixels, check readable HUD and crisp, "
+            "aligned pixel-art scaling while preserving the intended aspect ratio."
+        )
     return brief
 
 
@@ -224,6 +260,9 @@ def format_brief_markdown(brief: GameBrief) -> str:
     if "tile_size" in brief:
         size = brief["tile_size"]
         lines.append(f"- **Tile size:** {size} x {size} px")
+    if "canvas_size" in brief:
+        dimensions = brief["canvas_size"]
+        lines.append(f"- **Logical canvas:** {dimensions['width']} x {dimensions['height']} px")
     lines.extend([
         "",
         "## Request",
