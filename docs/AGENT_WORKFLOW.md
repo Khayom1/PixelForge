@@ -187,6 +187,35 @@ changing it. The command does not resize a project, generate art, or prove
 that the game scales crisply. Leave the acceptance checks open until you
 verify the actual build at its intended display sizes.
 
+### Review partial tiles before choosing a canvas size
+
+A logical canvas does not have to be an exact multiple of the tile size.
+For example, try a shorter canvas for the same portrait railway puzzle:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --genre puzzle --layout portrait --tile-size 16 --canvas-size 192x300 --format markdown < idea.txt
+```
+
+On builds with tile-grid framing review, the logical-canvas decision now
+notes **0 px horizontal and 12 px vertical remainder**. The width fits
+twelve whole tiles; the height fits eighteen whole tiles with twelve
+logical pixels left over. The remainder is not an error or a prescription
+to change either dimension.
+
+Choose deliberately: for example, allow partially visible tiles when the
+camera scrolls, reserve space for non-tile UI, or use a different logical
+canvas if the design requires full-tile framing. A height of 304 would
+fit nineteen whole 16-pixel tiles. Change the argument yourself only if
+that choice fits your game. If the chosen canvas is smaller than one tile
+on either axis, the review calls that out as well.
+
+This review appears in both output formats when both dimensions and tile
+size are explicitly supplied and at least one axis has a remainder. It
+does not change the tile size, canvas, or layout, or add a second canvas
+check. The aspect-mismatch review may appear alongside it. Verify actual
+edge framing, UI space, and scaling when the game is built; the offline
+draft has not inspected or changed any assets.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
