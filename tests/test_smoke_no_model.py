@@ -510,6 +510,40 @@ def test_built_asset_check_ignores_references_in_inert_text(starter, wrapper, mi
         smoke["check_built_assets"](game / "dist")
 
 
+@pytest.mark.parametrize(
+    ("terminator", "executes"),
+    [(">", False), (" />", False), ("></script>", True), (" /></script>", True)],
+    ids=["unclosed", "slash-unclosed", "closed", "slash-with-close"],
+)
+def test_built_asset_check_requires_a_complete_module_script(starter, terminator, executes):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<link rel="stylesheet" href="/assets/index-Hw9.css">'
+        '<script type="module" src="/assets/index-mQ0.js"' + terminator,
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    if executes:
+        smoke["check_built_assets"](game / "dist")
+    else:
+        with pytest.raises(RuntimeError, match="Built index has no local JavaScript module"):
+            smoke["check_built_assets"](game / "dist")
+
+
+def test_built_asset_check_does_not_count_stylesheet_inside_slash_opened_script(starter):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<script type="module" src="/assets/index-mQ0.js" />'
+        '<link rel="stylesheet" href="/assets/index-Hw9.css"></script>',
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="Built index has no local stylesheet"):
+        smoke["check_built_assets"](game / "dist")
+
+
 def test_built_asset_check_resumes_after_noscript_fallback(starter):
     _, game, _ = starter
     assets = write_production_fixture(

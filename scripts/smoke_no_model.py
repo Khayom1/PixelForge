@@ -196,6 +196,7 @@ class BuiltAssets(HTMLParser):
         self.modules: list[str] = []
         self.stylesheets: list[str] = []
         self._template_depth = 0
+        self._module_source: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "template":
@@ -204,14 +205,27 @@ class BuiltAssets(HTMLParser):
             return
 
         values = dict(attrs)
-        if tag == "script" and (values.get("type") or "").lower() == "module":
-            if "src" in values:
-                self.modules.append(values["src"] or "")
+        if tag == "script":
+            if (values.get("type") or "").lower() == "module" and "src" in values:
+                self._module_source = values["src"] or ""
         elif tag == "link" and "stylesheet" in (values.get("rel") or "").lower().split():
             self.stylesheets.append(values.get("href") or "")
 
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "script":
+            # A slash does not close HTML script elements. Treat what follows as
+            # script text until the browser would encounter a real closing tag.
+            self.handle_starttag(tag, attrs)
+            self.set_cdata_mode(tag)
+        else:
+            super().handle_startendtag(tag, attrs)
+
     def handle_endtag(self, tag: str) -> None:
-        if tag == "template" and self._template_depth:
+        if tag == "script":
+            if self._module_source is not None:
+                self.modules.append(self._module_source)
+            self._module_source = None
+        elif tag == "template" and self._template_depth:
             self._template_depth -= 1
 
 

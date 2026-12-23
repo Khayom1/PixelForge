@@ -202,7 +202,8 @@ python scripts/smoke_no_model.py --npm-cache "$(npm config get cache)"
 This optional check creates a separate temporary starter, installs only from the supplied cache
 with package lifecycle scripts disabled, and checks that the generated HTML references non-empty
 local JavaScript and CSS build assets. Inactive references in HTML templates or
-JavaScript-disabled fallback content do not count.
+JavaScript-disabled fallback content do not count. The module script also needs
+an explicit closing tag.
 The smoke check does not run gameplay or launch a server.
 
 Pass an existing cache directory. Empty values (such as an unset shell variable), missing paths,

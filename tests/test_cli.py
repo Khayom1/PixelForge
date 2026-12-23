@@ -680,6 +680,68 @@ def test_cli_verify_checks_real_html_module_entrypoint(
 
 
 @pytest.mark.parametrize(
+    ("html", "expected_ok"),
+    [
+        pytest.param('<script type="module" src="/src/typo.js"></script>', False, id="typo"),
+        pytest.param('<script type="module" src="src/chapter.js"></script>', False, id="directory"),
+        pytest.param(
+            '<script type="module" src="./src/level.js?v=1#boot"></script>',
+            True, id="alternate-module",
+        ),
+        pytest.param(
+            '<script type="module" src="/src/main.js"></script>'
+            '<script type="module" src="src/typo.js"></script>',
+            False, id="existing-entry-does-not-mask-typo",
+        ),
+        pytest.param(
+            '<template><script type="module" src="/src/typo.js"></script></template>'
+            '<script type="module" src="/src/level.js"></script>',
+            True, id="inert-entry",
+        ),
+        pytest.param(
+            '<base href="/game/"><script type="module" src="src/typo.js"></script>',
+            True, id="custom-base-unchecked",
+        ),
+        pytest.param(
+            '<script type="module" src="https://example.invalid/src/typo.js"></script>',
+            True, id="external-unchecked",
+        ),
+    ],
+)
+def test_cli_verify_checks_plain_local_phaser_module_targets(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, html, expected_ok
+) -> None:
+    (tmp_path / "package.json").write_text(
+        '{"name":"demo","scripts":{"build":"vite build"},"dependencies":{"phaser":"^3.90.0"}}',
+        encoding="utf-8",
+    )
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "main.js").write_text("export {};", encoding="utf-8")
+    (src / "level.js").write_text("export {};", encoding="utf-8")
+    (src / "chapter.js").mkdir()
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    if expected_ok:
+        main()
+    else:
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == 2
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    payload = json.loads(captured.out)
+    assert payload["ok"] is expected_ok
+    checks = {check["name"]: check for check in payload["checks"]}
+    assert checks["entrypoint"]["ok"] is True
+    assert checks["html_entry"]["ok"] is expected_ok
+    if not expected_ok:
+        assert "does not refer to a local file" in checks["html_entry"]["detail"]
+
+
+@pytest.mark.parametrize(
     ("fields", "invalid_fields"),
     [
         pytest.param({"dependencies": {"phaser": None}}, ["dependencies"], id="null-runtime"),
