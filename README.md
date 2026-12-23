@@ -213,6 +213,9 @@ have one, omit `--npm-cache` to run the Python-only checks, or run the quick-sta
 separately when network access is available.
 
 
+Each Python CLI step has a 15-second limit. The smoke check names the step if it
+times out; retry when the machine is less busy.
+
 The optional check allows up to 120 seconds each for npm install and build. A timeout names
 the stage and exits with code 1; retry when the machine is less busy, or omit `--npm-cache`
 for the Python-only checks.

@@ -150,13 +150,17 @@ def verify_project(root: Path) -> VerificationResult:
             ("Choose an existing project directory.",),
         )
 
-    files = [path for path in root.rglob("*") if path.is_file()]
-    if len(files) > MAX_FILE_COUNT:
-        return VerificationResult(
-            False, "unknown",
-            (_check("file_count", False, f"Project exceeds {MAX_FILE_COUNT} files."),),
-            ("Verification stopped before deeper inspection.",),
-        )
+    file_count = 0
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        file_count += 1
+        if file_count > MAX_FILE_COUNT:
+            return VerificationResult(
+                False, "unknown",
+                (_check("file_count", False, f"Project exceeds {MAX_FILE_COUNT} files."),),
+                ("Verification stopped before deeper inspection.",),
+            )
 
     package_path = root / "package.json"
     if not package_path.is_file():

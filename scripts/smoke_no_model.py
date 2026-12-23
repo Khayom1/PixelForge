@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 # Run the console script's entry point in a separate interpreter. Catch accidental
 # network and child-process calls by this Python CLI; this is not a sandbox.
 MISSING_INSTALL_EXIT = 3  # Internal status, translated to a user-facing error below.
+CLI_TIMEOUT_SECONDS = 15
 CLI = f"MISSING_INSTALL_EXIT = {MISSING_INSTALL_EXIT}\n" + """
 import sys
 
@@ -46,15 +47,21 @@ def run_cli(root: Path, *args: str, expected_exit: int = 0) -> str:
     # Keep basic platform settings without inheriting model config or credentials.
     keep = {"SYSTEMROOT", "WINDIR", "LANG", "LC_ALL", "TMP", "TEMP", "TMPDIR"}
     env = {key: value for key, value in os.environ.items() if key.upper() in keep}
-    result = subprocess.run(
-        [sys.executable, "-I", "-X", "utf8", "-c", CLI, *args],
-        cwd=root,
-        env=env,
-        capture_output=True,
-        encoding="utf-8",
-        timeout=15,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            [sys.executable, "-I", "-X", "utf8", "-c", CLI, *args],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=CLI_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            f"PixelForge {args[0]} exceeded the {CLI_TIMEOUT_SECONDS}-second smoke check limit. "
+            "Retry on a less busy machine."
+        ) from None
     if result.returncode == MISSING_INSTALL_EXIT and not result.stdout and not result.stderr:
         raise SystemExit(
             "PixelForge is not installed for this Python. Activate the intended virtual "

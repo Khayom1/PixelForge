@@ -7,7 +7,7 @@ import pytest
 
 from pixelforge import __version__
 from pixelforge.cli import _project_navigation_hint, main
-from pixelforge.verify import MAX_HTML_BYTES
+from pixelforge.verify import MAX_FILE_COUNT, MAX_HTML_BYTES
 
 
 @pytest.fixture
@@ -276,6 +276,68 @@ def test_cli_verify_emits_json(
     payload = json.loads(capsys.readouterr().out)
     assert payload["project_type"] == "javascript"
     assert payload["ok"] is True
+
+
+def test_cli_verify_accepts_exact_file_limit_and_rejects_one_more(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    manifest = tmp_path / "package.json"
+    manifest.write_text('{"name":"small-game","scripts":{"build":"vite build"}}', encoding="utf-8")
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "main.js").write_text("export {};", encoding="utf-8")
+    data = tmp_path / "data"
+    data.mkdir()
+    for i in range(MAX_FILE_COUNT - 2):
+        (data / f"{i}.txt").touch()
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    main()
+    accepted = capsys.readouterr()
+    assert accepted.err == ""
+    assert json.loads(accepted.out)["ok"] is True
+
+    (data / "one-more.txt").touch()
+    with pytest.raises(SystemExit) as error:
+        main()
+    rejected = capsys.readouterr()
+    result = json.loads(rejected.out)
+    assert not rejected.err
+    assert error.value.code == 2
+    assert result["ok"] is False
+    assert result["checks"] == [{
+        "name": "file_count",
+        "ok": False,
+        "detail": f"Project exceeds {MAX_FILE_COUNT} files.",
+    }]
+
+
+def test_cli_verify_stops_asking_for_entries_once_over_file_limit(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    real_file = tmp_path / "countable.txt"
+    real_file.touch()
+
+    def entries(root, pattern):
+        assert root == tmp_path and pattern == "*"
+        yield tmp_path  # Do not count a directory as a file.
+        for _ in range(4):
+            yield real_file
+        pytest.fail("Verification kept enumerating after seeing the fourth file")
+
+    monkeypatch.setattr("pixelforge.verify.MAX_FILE_COUNT", 3)
+    monkeypatch.setattr(Path, "rglob", entries)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+
+    assert error.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert json.loads(captured.out)["checks"] == [{
+        "name": "file_count", "ok": False, "detail": "Project exceeds 3 files."
+    }]
 
 
 def test_cli_verify_accepts_utf8_bom_in_phaser_manifest(
