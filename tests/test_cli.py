@@ -357,6 +357,55 @@ def test_cli_check_config_reports_setup_without_accessing_a_provider(
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("flags", "kind", "controls", "section"),
+    [
+        ([], "feature", "both", "compatibility"),
+        (["--kind", "new-game", "--controls", "touch"], "new-game", "touch", "core-loop"),
+        (["--kind", "fix", "--controls", "keyboard"], "fix", "keyboard", "player-observation"),
+    ],
+)
+def test_cli_brief_drafts_a_read_only_pixel_art_plan(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, flags, kind, controls, section
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    request = "Бозии ҷаҳиш соз: collect stars on one screen."
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("The offline brief must not use model settings, a workspace or a provider.")
+
+    monkeypatch.setattr("pixelforge.cli.Settings.from_env", forbidden)
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--prompt", request, *flags])
+
+    main()
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    output = json.loads(captured.out)
+    assert output["draft"] is True
+    assert (output["request"], output["kind"], output["controls"]) == (request, kind, controls)
+    assert section in {item["section"] for item in output["design_steps"]}
+    assert len(output["acceptance_checks"]) >= 3
+    assert bool(output["defaults"]) is (not flags)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("prompt", [" \t", "a" * (64 * 1024 + 1)], ids=["blank", "oversized"])
+def test_cli_brief_rejects_invalid_prompt_without_writes(tmp_path, monkeypatch, capsys, prompt):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--prompt", prompt])
+
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "Prompt " in captured.err
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):

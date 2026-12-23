@@ -9,6 +9,7 @@ import sys
 from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
+from pixelforge.brief import BRIEF_CONTROLS, BRIEF_KINDS, build_game_brief
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.runtime import AgentRuntime
@@ -59,6 +60,16 @@ def build_parser() -> argparse.ArgumentParser:
     ask = sub.add_parser("ask", help="Ask the AI agent to inspect or modify a game project.")
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
     ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
+
+    brief = sub.add_parser(
+        "brief",
+        help="Draft a 2D pixel-art game brief without a model.",
+        description="Print an editable JSON draft with design decisions and acceptance checks. "
+        "Does not run the agent, read project files, or contact a model.",
+    )
+    brief.add_argument("--prompt", required=True, help="Describe the 2D game, feature, or fix")
+    brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
+    brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
 
     inspect = sub.add_parser(
         "inspect",
@@ -161,6 +172,15 @@ def main() -> None:
                     "Inspect a specific subfolder to see a narrower listing.",
                     file=sys.stderr,
                 )
+            return
+
+        if args.command == "brief":
+            try:
+                draft = build_game_brief(args.prompt, kind=args.kind, controls=args.controls)
+            except ValueError as error:
+                print(f"PixelForge brief: {error}", file=sys.stderr)
+                raise SystemExit(2) from error
+            print(json.dumps(draft, indent=2))
             return
 
         if args.command == "check-config":
