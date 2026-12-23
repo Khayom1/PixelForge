@@ -442,6 +442,37 @@ def test_cli_brief_rejects_invalid_prompt_without_writes(tmp_path, monkeypatch, 
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("format", ["json", "markdown"])
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param("Build a pixel art maze.".encode("utf-16-le"), id="utf16-without-signature"),
+        pytest.param(b"Level 1\x00\nCollect stars.", id="nul-character"),
+    ],
+)
+def test_cli_brief_rejects_non_text_nulls_in_both_formats(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, data, format
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("A rejected brief must not inspect a workspace or instantiate a model.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(data), encoding="ascii"))
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--stdin", "--format", format])
+
+    with pytest.raises(SystemExit) as stopped:
+        main()
+
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "NUL" in captured.err and "UTF-8" in captured.err
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize("exact_limit", [False, True], ids=["editor-export", "full-byte-limit"])
 def test_cli_brief_stdin_understands_a_utf8_encoding_marker(
     tmp_path, monkeypatch, capsys, malformed_provider_settings, exact_limit
