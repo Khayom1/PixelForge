@@ -48,10 +48,19 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
             ),
             ("24×24", "teal and gold", "camera zoom"),
         ),
+        (
+            (
+                "My 2D garden cart moves farther in one second on a 120Hz display than at 60Hz. "
+                "Plan a fix that keeps 90 pixels/sec and the existing pause behavior. "
+                "Do not add a save system or edit code yet."
+            ),
+            ("garden cart", "120Hz", "90 pixels/sec"),
+        ),
     ],
     ids=[
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
+        "consistent-timed-game-mechanics",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -104,6 +113,16 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "Bug fix: state the observed and expected behavior", "flag the missing step",
         "as a hypothesis until verified", "neighboring normal action",
         "defaults as proposals, not approved requirements",
+    ):
+        assert rule in rules
+    assert "## Game state, timing, and input checks" in rules
+    for rule in (
+        "elapsed game time or the engine's simulation step", "rather than counting rendered frames",
+        "same play duration gives the intended result at different frame rates",
+        "does not establish device performance or FPS", "which round state resets",
+        "which session state persists", "check its intended time policy", "held input does not become stuck",
+        "Do not add saves or background", "one-shot presses from held actions",
+        "Include only checks relevant to the requested change",
     ):
         assert rule in rules
     assert "## Pixel-art direction and visual checks" in rules
