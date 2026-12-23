@@ -126,6 +126,10 @@ class MainScene extends Phaser.Scene {
     this.scoreValue.textContent = String(this.score);
     this.platforms = this.physics.add.staticGroup();
     const ground = this.add.rectangle(width / 2, height - 24, width, 48, 0x456b58);
+    // Mark the landing surface without changing its collision boundary.
+    const edgeHeight = 6;
+    this.add.rectangle(ground.x, ground.y - ground.height / 2 + edgeHeight / 2,
+      ground.width, edgeHeight, 0xa6cdb1);
     this.physics.add.existing(ground, true);
     this.platforms.add(ground);
     this.player = this.add.rectangle(90, height - 90, 32, 42, 0x69c4ff);

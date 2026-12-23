@@ -56,6 +56,8 @@ At 400% root text sizing and 320 × 360, the buttons wrap without horizontal
 scrolling and each can receive focus without being clipped.
 With forced colors enabled, a native mouse press changes the button border
 pattern as a cue even when the browser uses the same pressed and resting fill.
+The browser also samples four points along the actual canvas landing surface to
+verify that its edge contrasts with both the sky and the ground under it.
 The score keeps its CSS text size
 at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random
