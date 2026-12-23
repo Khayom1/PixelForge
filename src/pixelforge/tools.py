@@ -266,7 +266,8 @@ class MainScene extends Phaser.Scene {
 new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: 800, height: 480,
   backgroundColor: '#17243a',
-  input: { activePointers: 2 },
+  // Touch controls are DOM buttons; swiping on the canvas can scroll the page.
+  input: { activePointers: 2, touch: { capture: false } },
   physics: { default: 'arcade', arcade: { gravity: { y: 900 }, debug: false } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [MainScene]
@@ -313,7 +314,7 @@ body {
   color: #b9d7ff; font: 600 1rem/1.5 system-ui, sans-serif;
 }
 #game { min-width: 0; min-height: 0; }
-canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
+canvas { display: block; max-width: 100%; max-height: 100%; }
 #controls { display: flex; justify-content: space-between; gap: 8px; padding: 8px; }
 .directions { display: flex; gap: 8px; }
 #controls button {

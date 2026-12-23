@@ -205,6 +205,29 @@ try {
   assert(shortCanvas.buttons.every(b => b.left >= 0 && b.right <= 320 &&
     b.width >= 44 && b.height >= 44 && b.top >= shortCanvas.canvas.bottom - 0.5 &&
     b.bottom <= shortCanvas.pageHeight), 'Enlarged controls are clipped or cover the canvas');
+  // The canvas does not accept gameplay input. On a short page a swipe that
+  // starts on the canvas itself must still reach the buttons below it.
+  const scrollStart = await evaluate(`(() => {
+    const canvas = document.querySelector('canvas');
+    scrollTo(0, scrollY + canvas.getBoundingClientRect().top - 180);
+    return scrollY;
+  })()`);
+  const swipe = (await measure()).canvas;
+  const x = Math.round((swipe.left + swipe.right) / 2);
+  const y = Math.round(Math.min(swipe.bottom - 5, shortCanvas.height - 5));
+  assert(y - swipe.top >= 60, 'Not enough visible canvas to start the gesture');
+  assert(await evaluate(`document.elementFromPoint(${x}, ${y})?.tagName === 'CANVAS'`),
+    'The scroll gesture would not begin on the game canvas');
+  await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let delta = 15; delta <= 60; delta += 15) {
+    await cdp('Input.dispatchTouchEvent',
+      { type: 'touchMove', touchPoints: [{ x, y: y - delta }] });
+    await sleep(25);
+  }
+  await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await until(() => evaluate('scrollY'), scroll => scroll >= scrollStart + 8,
+    'Swiping on the game canvas was blocked instead of scrolling the short page', 1200);
+  await evaluate('scrollTo(0, 0)');
   // The starter has no Down action. A real ArrowDown press should retain
   // Chromium's usual scrolling behavior when the layout needs more height.
   await cdp('Input.dispatchKeyEvent',
@@ -541,7 +564,7 @@ try {
   console.log('PASS: visible control help at all sizes and named game landmark description.');
   console.log('PASS: readable game-title heading at all sizes, including a narrow viewport.');
   console.log('PASS: 200% text at 320×300 keeps a ' + shortCanvas.canvas.height.toFixed(1) +
-    ' px canvas and scrollable, focusable controls.');
+    ' px canvas, touch/keyboard scrolling, and focusable controls.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
