@@ -459,6 +459,35 @@ def test_cached_build_ignores_assets_in_nested_templates(starter, active, expect
         check_cached_build(*starter)
 
 
+@pytest.mark.parametrize("wrapper", ["noscript", "textarea", "title", "iframe"])
+@pytest.mark.parametrize("missing", ["JavaScript module", "stylesheet"])
+def test_built_asset_check_ignores_references_in_inert_text(starter, wrapper, missing):
+    _, game, _ = starter
+    script = '<script type="module" src="/assets/index-mQ0.js"></script>'
+    stylesheet = '<link rel="stylesheet" href="/assets/index-Hw9.css">'
+    hidden = script if missing == "JavaScript module" else stylesheet
+    active = stylesheet if missing == "JavaScript module" else script
+    assets = write_production_fixture(game, f"<{wrapper}>{hidden}</{wrapper}>" + active)
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match=f"Built index has no local {missing}"):
+        smoke["check_built_assets"](game / "dist")
+
+
+def test_built_asset_check_resumes_after_noscript_fallback(starter):
+    _, game, _ = starter
+    assets = write_production_fixture(
+        game,
+        '<noscript><script type="module" src="/assets/not-built.js"></script>'
+        '<link rel="stylesheet" href="/assets/not-built.css"></noscript>'
+        '<script type="module" src="/assets/index-mQ0.js"></script>'
+        '<link rel="stylesheet" href="/assets/index-Hw9.css">',
+    )
+    (assets / "index-Hw9.css").write_text("body { margin: 0; }", encoding="utf-8")
+
+    smoke["check_built_assets"](game / "dist")
+
+
 def test_cached_build_checks_active_assets_after_templates(starter):
     _, game, _ = starter
     assets = write_production_fixture(

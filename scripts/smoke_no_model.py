@@ -161,6 +161,13 @@ def check_cached_build(root: Path, game: Path, cache: Path, *, npm: str | None =
 class BuiltAssets(HTMLParser):
     """Collect the generated entry module and stylesheet without executing them."""
 
+    # The built game runs with scripting enabled; tags in noscript fallback
+    # text or other raw-text containers are therefore not active references.
+    CDATA_CONTENT_ELEMENTS = (
+        *HTMLParser.CDATA_CONTENT_ELEMENTS,
+        "noscript", "textarea", "title", "iframe", "xmp", "noembed", "noframes",
+    )
+
     def __init__(self) -> None:
         super().__init__()
         self.modules: list[str] = []
