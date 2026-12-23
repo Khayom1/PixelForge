@@ -79,12 +79,20 @@ def validate_phaser_directory(directory: str) -> None:
         raise ValueError("directory must use lowercase letters, numbers, and hyphens.")
 
 
+def normalize_phaser_title(name: str) -> str:
+    """Check the display name without needing a workspace or creating files."""
+    title = name.strip()
+    if not title:
+        raise ValueError("name must be a non-empty string.")
+    if len(title) > 64 or any(ord(char) < 32 for char in title):
+        raise ValueError("name must contain 1 to 64 printable characters.")
+    return title
+
+
 def create_phaser_game(workspace: Workspace, name: str, directory: str) -> dict[str, Any]:
     validate_phaser_directory(directory)
     slug = directory
-    title = name.strip()
-    if not title or len(title) > 64 or any(ord(char) < 32 for char in title):
-        raise ValueError("name must contain 1 to 64 printable characters.")
+    title = normalize_phaser_title(name)
     safe_title = html.escape(title, quote=True)
     files = {
         "package.json": json.dumps({
@@ -188,7 +196,8 @@ class MainScene extends Phaser.Scene {
   }
   bindControl(id, direction, signal) {
     const button = document.getElementById(id);
-    const keyId = 'key:' + id;
+    const keyboardPrefix = 'key:' + id + ':';
+    const keyId = event => keyboardPrefix + (event.code || event.key);
     const press = key => {
       if (!direction) { this.jump(); return; }
       // Most recent held direction wins; a jumping finger never changes it.
@@ -213,15 +222,22 @@ class MainScene extends Phaser.Scene {
       if (event.key !== ' ' && event.key !== 'Enter') return;
       event.preventDefault();
       event.stopPropagation();
-      if (!event.repeat) press(keyId);
+      if (!event.repeat) press(keyId(event));
     });
     listen('keyup', event => {
       if (event.key !== ' ' && event.key !== 'Enter') return;
       event.preventDefault();
       event.stopPropagation();
-      this.heldDirections.delete(keyId);
+      this.heldDirections.delete(keyId(event));
     });
-    listen('blur', () => this.heldDirections.delete(keyId));
+    listen('blur', () => {
+      // Drop every keyboard press for this button without cancelling its pointers.
+      for (const key of this.heldDirections.keys()) {
+        if (typeof key === 'string' && key.startsWith(keyboardPrefix)) {
+          this.heldDirections.delete(key);
+        }
+      }
+    });
     // Assistive activation may be a click with no preceding press or release.
     // A normal pointer click has a nonzero detail and must not add another step.
     listen('click', event => {

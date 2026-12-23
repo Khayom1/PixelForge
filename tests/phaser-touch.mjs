@@ -384,9 +384,19 @@ try {
   await evaluate("document.getElementById('move-right').focus()");
   await key('keyDown', 'Enter', 'Enter', 13);
   await moves(directionStart, 1, 'Focused RIGHT did not respond to Enter');
-  await evaluate("document.getElementById('jump').focus()");
+  await key('keyDown', ' ', 'Space', 32);
   await key('keyUp', 'Enter', 'Enter', 13);
-  await stopped('Horizontal movement stuck after button lost focus');
+  await sleep(80); // Ignore any final motion already queued before keyup.
+  await moves(await position(), 1, 'Releasing Enter stopped movement while Space stayed held');
+  await key('keyUp', ' ', 'Space', 32);
+  const settledAfterKeys = await stopped('Movement stuck after releasing both activation keys');
+  await key('keyDown', ' ', 'Space', 32);
+  await key('keyDown', 'Enter', 'Enter', 13);
+  await moves(settledAfterKeys, 1, 'Fresh activation after both key releases did not move RIGHT');
+  await evaluate("document.getElementById('jump').focus()");
+  await stopped('Horizontal movement stuck after button lost focus with both keys held');
+  await key('keyUp', 'Enter', 'Enter', 13);
+  await key('keyUp', ' ', 'Space', 32);
   await until(position, p => p && Math.abs(p.y - ground.y) < 2, 'Player did not land');
   await key('keyDown', ' ', 'Space', 32);
   await until(position, p => p && p.y < ground.y - 15, 'Focused JUMP did not respond to Space');
@@ -602,6 +612,7 @@ try {
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
   console.log('PASS: 390px Chromium touch: run + jump, partial release, cancel, full release; keyboard and focused buttons intact.');
+  console.log('PASS: focused direction buttons track Enter and Space independently and clear on blur.');
   console.log('PASS: Up and Space each jump once per press, including key-repeat and fresh-press checks.');
   console.log('PASS: a fresh near-landing tap is buffered once; an earlier tap expires.');
   console.log('PASS: newest held arrow wins in either direction; repeats and releases keep steering predictable.');

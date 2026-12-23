@@ -37,6 +37,8 @@ tap much earlier in the air expires and does not restart the jump.
 With both horizontal arrows held, the newest press wins; an OS repeat from
 the older key does not steal movement, and releasing the newer arrow resumes
 the older key until it is released.
+A focused direction button keeps moving if Enter is released while Space is
+still held. Moving focus away clears both activation keys for that button.
 The test also activates Left and Right in the browser without a pointer or
 key press. Each activation moves the player one short step and then stops.
 This is a virtual-click regression, not a test of a physical screen reader.
