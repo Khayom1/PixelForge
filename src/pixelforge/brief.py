@@ -78,6 +78,7 @@ class GameBrief(TypedDict):
     kind: str
     controls: str
     layout: NotRequired[str]
+    tile_size: NotRequired[int]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
     defaults: list[str]
@@ -104,12 +105,15 @@ def build_game_brief(
     kind: str | None = None,
     controls: str | None = None,
     layout: str | None = None,
+    tile_size: int | None = None,
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
     if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
         raise ValueError("Prompt exceeds the 64 KiB limit.")
+    if tile_size is not None and not 1 <= tile_size <= 256:
+        raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
     defaults = []
     if kind is None:
         kind = "feature"
@@ -134,6 +138,20 @@ def build_game_brief(
         brief["layout"] = layout
         brief["design_steps"].append({"section": "viewport", "decide": decision})
         brief["acceptance_checks"].append(check)
+    if tile_size is not None:
+        grid = f"{tile_size} x {tile_size}"
+        brief["tile_size"] = tile_size
+        decision = (
+            f"Use a {grid} px tile grid; choose sprite sizes independently."
+            if kind == "new-game"
+            else f"Use a {grid} px grid for affected tile assets; confirm the existing grid "
+            "before changing it, and preserve unrelated sprite dimensions."
+        )
+        brief["design_steps"].append({"section": "tile-grid", "decide": decision})
+        brief["acceptance_checks"].append(
+            f"Check affected tile assets against the {grid} px grid: "
+            "tile edges align without gaps at the intended display scale."
+        )
     return brief
 
 
@@ -158,6 +176,9 @@ def format_brief_markdown(brief: GameBrief) -> str:
     if "layout" in brief:
         label, _, _ = _VIEWPORTS[brief["layout"]]
         lines.append(f"- **Layout:** {label}")
+    if "tile_size" in brief:
+        size = brief["tile_size"]
+        lines.append(f"- **Tile size:** {size} x {size} px")
     lines.extend([
         "",
         "## Request",

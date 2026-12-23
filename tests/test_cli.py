@@ -573,6 +573,66 @@ def test_cli_brief_adds_an_explicit_layout_to_both_formats(
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(("kind", "size"), [("new-game", 16), ("feature", 24)])
+def test_cli_brief_can_declare_a_tile_grid_without_fixing_sprite_dimensions(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, kind, size
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    prompt = "Build a pixel-art cave. Think about 32px tiles."
+    args = [
+        "pixelforge", "brief", "--prompt", prompt, "--kind", kind,
+        "--controls", "touch", "--layout", "portrait",
+    ]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Tile-size planning must not inspect a project or run a model.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    baseline = json.loads(capsys.readouterr().out)
+    assert "tile_size" not in baseline
+
+    monkeypatch.setattr(sys, "argv", [*args, "--tile-size", str(size)])
+    main()
+    draft = json.loads(capsys.readouterr().out)
+    assert draft["request"] == prompt
+    assert draft["tile_size"] == size
+    assert draft["layout"] == "portrait"
+    assert draft["acceptance_checks"][:-1] == baseline["acceptance_checks"]
+    decision = next(item["decide"] for item in draft["design_steps"] if item["section"] == "tile-grid")
+    assert f"{size} x {size}" in decision and "sprite" in decision.lower()
+    assert f"{size} x {size}" in draft["acceptance_checks"][-1]
+    if kind == "feature":
+        assert "existing" in decision.lower()
+
+    monkeypatch.setattr(sys, "argv", [*args, "--tile-size", str(size), "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+    assert markdown.err == ""
+    assert f"- **Tile size:** {size} x {size} px" in markdown.out
+    assert f"- [ ] {draft['acceptance_checks'][-1]}" in markdown.out
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("number", ["0", "-1", "257", "16.5"])
+def test_cli_brief_rejects_invalid_tile_sizes(tmp_path, monkeypatch, capsys, number) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "brief", "--prompt", "Maze", "--tile-size", number],
+    )
+
+    with pytest.raises(SystemExit) as stopped:
+        main()
+
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "tile size" in captured.err.lower() or "--tile-size" in captured.err
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):
