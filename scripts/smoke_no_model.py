@@ -75,11 +75,26 @@ def run_cli(root: Path, *args: str, expected_exit: int = 0) -> str:
     return result.stdout
 
 
-def snapshot(root: Path) -> dict[str, bytes | None]:
-    return {
-        path.relative_to(root).as_posix(): path.read_bytes() if path.is_file() else None
-        for path in root.rglob("*")
-    }
+WorkspaceSnapshot = tuple[set[str], dict[str, bytes | None]]
+
+
+def snapshot(game: Path) -> WorkspaceSnapshot:
+    # Track sibling names without reading any new files outside the generated game.
+    return (
+        {path.name for path in game.parent.iterdir()},
+        {
+            path.relative_to(game).as_posix(): path.read_bytes() if path.is_file() else None
+            for path in game.rglob("*")
+        },
+    )
+
+
+def check_read_only(game: Path, before: WorkspaceSnapshot, stage: str) -> None:
+    if snapshot(game) != before:
+        raise SystemExit(
+            f"PixelForge {stage} changed the temporary smoke workspace; "
+            "expected a read-only command."
+        )
 
 
 def find_build_npm() -> str:
@@ -209,6 +224,7 @@ def main() -> None:
         run_cli(root, "init", "--engine", "phaser", "--name", "Star Runner", "--output", str(game))
         before = snapshot(game)
         listed = set(run_cli(root, "inspect", "--workspace", str(game)).splitlines())
+        check_read_only(game, before, "inspect")
         require({"package.json", "index.html", "src/main.js"} <= listed, "Starter files missing")
         stylesheet = game / "src" / "style.css"
         if "src/style.css" not in listed or not stylesheet.is_file() or stylesheet.stat().st_size == 0:
@@ -218,7 +234,7 @@ def main() -> None:
         checks = {item["name"]: item["ok"] for item in result["checks"]}
         require(result["ok"] is True and result["project_type"] == "phaser", "Invalid starter")
         require(checks.get("lockfile") is False, "Expected a pre-install lockfile warning")
-        require(snapshot(game) == before, "Inspect or verify modified the starter")
+        check_read_only(game, before, "verify")
 
         # Deliberately break only the disposable starter. Verify must fail read-only.
         (game / "src" / "main.js").unlink()
@@ -226,7 +242,7 @@ def main() -> None:
         result = json.loads(run_cli(root, "verify", "--workspace", str(game), expected_exit=2))
         checks = {item["name"]: item["ok"] for item in result["checks"]}
         require(result["ok"] is False and checks.get("entrypoint") is False, "Missing entry accepted")
-        require(snapshot(game) == before, "Failed verification modified the starter")
+        check_read_only(game, before, "failed verify")
 
         if cache is not None:
             build_game = root / "build-smoke"

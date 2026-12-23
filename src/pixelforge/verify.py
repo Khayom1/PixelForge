@@ -200,12 +200,26 @@ def verify_project(root: Path) -> VerificationResult:
     if not is_object:
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
-    dependencies = manifest.get("dependencies", {})
-    dev_dependencies = manifest.get("devDependencies", {})
-    scripts = manifest.get("scripts", {})
-    is_phaser = isinstance(dependencies, dict) and "phaser" in dependencies
-    is_phaser = is_phaser or isinstance(dev_dependencies, dict) and "phaser" in dev_dependencies
+    phaser_dependencies = {}
+    for field in ("dependencies", "devDependencies"):
+        dependencies = manifest.get(field)
+        if isinstance(dependencies, dict) and "phaser" in dependencies:
+            phaser_dependencies[field] = dependencies["phaser"]
+    is_phaser = bool(phaser_dependencies)
     project_type = "phaser" if is_phaser else "javascript"
+    if is_phaser:
+        invalid_fields = [
+            field for field, value in phaser_dependencies.items() if not isinstance(value, str)
+        ]
+        # npm accepts tags, ranges and even an implicit wildcard (an empty string).
+        # Only check the declared value type here, not package availability.
+        checks.append(_check(
+            "phaser_dependency",
+            not invalid_fields,
+            f"Phaser dependency values in {', '.join(invalid_fields)} must be strings."
+            if invalid_fields else "Phaser dependencies are declared as strings.",
+        ))
+    scripts = manifest.get("scripts", {})
 
     package_name = manifest.get("name")
     if "name" not in manifest:
