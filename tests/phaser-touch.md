@@ -63,6 +63,8 @@ at all tested widths, is exposed as a polite status, and updates when a real
 keyboard-controlled player collects a star. It forces the two extreme random
 draws to check that a replacement star remains within the jumping lane,
 can be collected with a real jump, and respawns on the opposite side.
+A pixel-level silhouette check verifies that the collectible has a recognizable
+pointed star shape rather than depending only on its color.
 The test uses Chromium's page
 lifecycle controls to verify trusted hide/show events without blur: held touch
 and keyboard movement stop on resume, and a new press still moves the player.
