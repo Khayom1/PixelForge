@@ -68,6 +68,31 @@ text. Do not put private information in idea files you intend to share or
 later send to a model. This input option is for `brief`, not `ask`; carry only
 the decisions you approve into the next step.
 
+### Specify a screen layout when it is decided
+
+On builds that list `--layout` in `pixelforge brief --help`, add an explicit
+layout choice to the draft. For example, if you decide the railway puzzle
+above should be played vertically:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --layout portrait --format markdown < idea.txt
+```
+
+- `portrait`: plan a narrow play area with readable controls and HUD.
+- `landscape`: plan a wide but short play area without clipping the HUD or controls.
+- `auto`: plan both orientations, including a check that state and usable
+  controls persist when the screen rotates during play.
+
+Each explicit choice adds a viewport design decision and an acceptance item
+in both Markdown and JSON. If the layout is undecided, leave the option out:
+the offline draft does not infer it from words such as “portrait” in your
+request. The input target (`--controls`) remains a separate choice.
+
+These are design and test requirements, not generated layout code or proof
+of a responsive game. Check the chosen orientation, and rotation if in
+scope, in the actual built game and on the target phone before marking those
+acceptance items complete.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
