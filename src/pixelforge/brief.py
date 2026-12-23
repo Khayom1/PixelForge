@@ -225,6 +225,16 @@ def build_game_brief(
                 f" Review the aspect mismatch with the selected {layout} layout; decide how to fit "
                 "it before implementation rather than silently changing either preference."
             )
+        if tile_size is not None:
+            horizontal, vertical = width % tile_size, height % tile_size
+            if horizontal or vertical:
+                decision += (
+                    f" Review tile-grid framing: {horizontal} px horizontal and "
+                    f"{vertical} px vertical remainder on the chosen {tile_size} px grid."
+                )
+                if width < tile_size or height < tile_size:
+                    decision += " The canvas is smaller than one tile on at least one axis."
+                decision += " Are partial edge tiles intentional, or is full-tile framing required?"
         brief["design_steps"].append({"section": "logical-canvas", "decide": decision})
         brief["acceptance_checks"].append(
             f"At the proposed {width} x {height} logical pixels, check readable HUD and crisp, "

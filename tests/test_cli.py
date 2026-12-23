@@ -831,6 +831,58 @@ def test_cli_brief_rejects_invalid_canvas_dimensions(tmp_path, monkeypatch, caps
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(
+    ("canvas", "tile", "remainders", "smaller"),
+    [
+        ("320x192", 16, None, False),
+        ("320x180", 16, (0, 4), False),
+        ("317x181", 16, (13, 5), False),
+        ("16x32", 32, (16, 0), True),
+    ],
+)
+def test_cli_brief_reviews_partial_grid_framing_without_overriding_dimensions(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, canvas, tile, remainders, smaller
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    req = "Sketch a scrolling pixel-art cave; partial tiles may be intended."
+    args = [
+        "pixelforge", "brief", "--prompt", req, "--kind", "new-game", "--layout", "portrait",
+        "--tile-size", str(tile), "--canvas-size", canvas,
+    ]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Checking brief dimensions must not inspect a project or run a model.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    draft = json.loads(captured.out)
+    width, height = map(int, canvas.split("x"))
+    assert draft["request"] == req
+    assert draft["tile_size"] == tile
+    assert draft["canvas_size"] == {"width": width, "height": height}
+    assert draft["layout"] == "portrait"
+    decision = draft["design_steps"][-1]["decide"]
+    assert ("Review the aspect" in decision) is (width > height)
+    assert ("Review tile-grid framing" in decision) is (remainders is not None)
+    if remainders is not None:
+        horizontal, vertical = remainders
+        assert f"{horizontal} px horizontal" in decision
+        assert f"{vertical} px vertical" in decision
+        assert "Are partial edge tiles intentional" in decision
+    assert ("smaller than one tile" in decision) is smaller
+
+    monkeypatch.setattr(sys, "argv", [*args, "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+    assert markdown.err == ""
+    assert decision in markdown.out
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):
