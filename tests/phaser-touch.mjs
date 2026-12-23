@@ -280,6 +280,40 @@ try {
     document.documentElement.style.fontSize = '';
     scrollTo(0, 0);
   })()`);
+  // In forced colors, the normal active background is mapped to ButtonFace.
+  // A mouse press must still have a visible, non-color-only cue.
+  await cdp('Emulation.setDeviceMetricsOverride',
+    { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+  const forced = await until(measure, s => s.width === 800 && s.height === 600 &&
+    s.buttons[0].bottom <= s.height, 'The forced-colors viewport did not settle');
+  assert(await evaluate("matchMedia('(forced-colors: active)').matches"));
+  const forcedButton = forced.buttons[0];
+  const mouse = {
+    x: Math.round((forcedButton.left + forcedButton.right) / 2),
+    y: Math.round((forcedButton.top + forcedButton.bottom) / 2)
+  };
+  const buttonAppearance = () => evaluate(`(() => {
+    const button = document.getElementById('move-left');
+    const style = getComputedStyle(button);
+    return { active: button.matches(':active'), borderStyle: style.borderTopStyle,
+      borderColor: style.borderTopColor, background: style.backgroundColor };
+  })()`);
+  const resting = await buttonAppearance();
+  await cdp('Input.dispatchMouseEvent',
+    { type: 'mousePressed', ...mouse, button: 'left', buttons: 1, clickCount: 1 });
+  const pressed = await until(buttonAppearance, style => style.active,
+    'Native pointer press did not activate the forced-color button');
+  assert.notEqual(pressed.borderStyle, resting.borderStyle,
+    'Forced colors have no non-color pressed-state cue: ' + JSON.stringify({ resting, pressed }));
+  await cdp('Input.dispatchMouseEvent',
+    { type: 'mouseReleased', ...mouse, button: 'left', buttons: 0, clickCount: 1 });
+  await until(buttonAppearance, s => !s.active && s.borderStyle === resting.borderStyle,
+    'Forced-color button did not return to its resting style');
+  await evaluate('document.activeElement.blur()');
+  await cdp('Emulation.setEmulatedMedia', { features: [] });
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   await viewport(390, 844);
   await until(measure, s => s.width === 390 && s.height === 844 && s.canvas.width > 100 &&
     s.canvas.bottom <= s.game.bottom + 0.5, 'The regular viewport did not recover');
@@ -628,6 +662,7 @@ try {
   console.log('PASS: 200% text at 320×300 keeps a ' + shortCanvas.canvas.height.toFixed(1) +
     ' px canvas, touch/keyboard scrolling, and focusable controls.');
   console.log('PASS: 400% text at 320×360 reflows focusable buttons without horizontal scroll.');
+  console.log('PASS: forced colors retain a non-color pressed-state cue for movement buttons.');
   console.log('PASS: readable score at all sizes, polite status, real pickups, and reachable star respawns.');
   console.log('PASS: assistive button activation takes a bounded step in either direction.');
   console.log('PASS: button sizes (CSS px): ' + sizes.join('; '));
