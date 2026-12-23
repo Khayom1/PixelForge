@@ -156,6 +156,37 @@ omit the option: `brief` preserves the text of your idea but does not infer
 the genre or add mechanics for you. Adapt the resulting checklist to the
 rules you actually want and only carry approved decisions into `ask`.
 
+### Choose a logical canvas without changing phone resolution
+
+On builds that list `--canvas-size` in `pixelforge brief --help`, you can
+record a target logical playfield size separately from its screen layout
+and tile grid. For the portrait railway puzzle, if you want a 192×320-pixel
+canvas with 16×16 tiles:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --genre puzzle --layout portrait --tile-size 16 --canvas-size 192x320 --format markdown < idea.txt
+```
+
+The Markdown draft shows **Logical canvas: 192 x 320 px** and a scaling
+check; the default JSON output records
+`"canvas_size": {"width": 192, "height": 320}`. The tile-grid and viewport
+checks remain separate. The canvas fits twelve by twenty 16-pixel tiles
+before reserving any space for HUD or controls. That calculation does not
+require the entire screen to be filled with tiles.
+
+Supply width first, then height, with whole pixels from 1 to 4096 per axis.
+The logical canvas is not the physical phone resolution, texture resolution,
+or a promise of a particular frame rate. Omit the option if undecided;
+the draft will not infer dimensions from your prompt.
+
+For example, pairing `--layout portrait --canvas-size 320x192` leaves both
+choices in the draft and flags their aspect mismatch for review. Decide
+how the playfield should fit the screen before approving a change.
+For a feature or fix in an existing game, confirm the current canvas before
+changing it. The command does not resize a project, generate art, or prove
+that the game scales crisply. Leave the acceptance checks open until you
+verify the actual build at its intended display sizes.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
