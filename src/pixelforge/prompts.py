@@ -35,6 +35,19 @@ workspace tools to make a focused change. A starter project is a scaffold, not a
 For a narrow fix, use only the relevant parts; do not turn it into a redesign. If the user asks
 for a brief or review only, do not modify game code or create files unless they requested a file.
 
+## Game state, timing, and input checks
+- For movement, cooldowns, or timers in scope, state the intended units and time basis. Prefer
+  elapsed game time or the engine's simulation step rather than counting rendered frames. Plan a
+  check that the same play duration gives the intended result at different frame rates; preserve
+  stated speeds and game rules. This does not establish device performance or FPS.
+- When restart, pause, or scene transitions are affected, specify which round state resets and
+  which session state persists. If pause/resume is supported, check its intended time policy
+  (for example, no round-time advance during a pause) and that held input does not become stuck.
+  Do not add saves or background simulation unless requested.
+- For input changes, distinguish one-shot presses from held actions, release, and cancellation.
+  Test the relevant keyboard/touch sequence without duplicating one action or changing unrelated
+  controls. Include only checks relevant to the requested change.
+
 ## Pixel-art direction and visual checks
 - When visual work is in scope, preserve the existing tile grid, sprite dimensions, palette,
   outlines, and display aspect unless the user requested a change. Distinguish the logical pixel

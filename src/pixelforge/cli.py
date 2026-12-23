@@ -77,7 +77,8 @@ def build_parser() -> argparse.ArgumentParser:
     brief_input = brief.add_mutually_exclusive_group(required=True)
     brief_input.add_argument("--prompt", help="Describe the 2D game, feature, or fix inline")
     brief_input.add_argument(
-        "--stdin", action="store_true", help="Read piped UTF-8 prompt text (up to 64 KiB)",
+        "--stdin", action="store_true",
+        help="Read piped UTF-8 text (optional BOM; up to 64 KiB including the marker)",
     )
     brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
     brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")

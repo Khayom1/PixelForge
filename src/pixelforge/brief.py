@@ -94,7 +94,9 @@ def read_brief_input(stream: BinaryIO) -> str:
     if len(data) > MAX_PROMPT_BYTES:
         raise ValueError("Prompt input from stdin exceeds the 64 KiB limit.")
     try:
-        return data.decode("utf-8")
+        # Editors can write a UTF-8 byte order mark. It is a stream encoding
+        # marker, not part of the request. Do not strip markers within the text.
+        return data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError("Prompt input from stdin must be UTF-8 text.") from None
 
