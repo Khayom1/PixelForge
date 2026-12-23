@@ -12,6 +12,7 @@ from pixelforge import __version__
 from pixelforge.brief import (
     BRIEF_CONTROLS,
     BRIEF_KINDS,
+    BRIEF_LAYOUTS,
     build_game_brief,
     format_brief_markdown,
     read_brief_input,
@@ -80,6 +81,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
     brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
+    brief.add_argument(
+        "--layout", choices=BRIEF_LAYOUTS,
+        help="Explicit screen layout; auto requests checks in both orientations (default: unspecified)",
+    )
     brief.add_argument(
         "--format", choices=["json", "markdown"], default="json",
         help="Output format; Markdown is ready to edit or share (default: json)",
@@ -198,7 +203,9 @@ def main() -> None:
                     prompt = read_brief_input(sys.stdin.buffer)
                 else:
                     prompt = args.prompt
-                draft = build_game_brief(prompt, kind=args.kind, controls=args.controls)
+                draft = build_game_brief(
+                    prompt, kind=args.kind, controls=args.controls, layout=args.layout,
+                )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
                 raise SystemExit(2) from error

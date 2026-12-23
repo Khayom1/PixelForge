@@ -36,6 +36,38 @@ before treating those choices as requirements. The command prints the draft;
 it does not save a file. Copy the output into a new `.md` file when you want an
 editable copy. Keep the checks open until you have actually tested them.
 
+### Draft from a saved, multi-line idea
+
+If `pixelforge brief --help` lists `--stdin`, you do not have to place a long
+or multi-line idea inside shell quotes. Save this example in a new UTF-8
+plain-text file called `idea.txt`:
+
+```text
+A tiny portrait pixel-art railway puzzle.
+Tap tiles to complete a route for the train.
+Keep labels «Оғоз» and «Бозӣ аз нав». Leave the move limit undecided.
+```
+
+From the directory containing that file, run this in a POSIX shell:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --format markdown < idea.txt
+```
+
+The shell supplies the contents of `idea.txt`; PixelForge does not open a
+project or create an output file. Markdown displays the original request as
+literal multi-line text. JSON preserves the exact request string. The draft
+does not decide your move limit or translate the supplied labels; review the
+design choices yourself.
+
+Use either `--stdin` with piped or redirected text or `--prompt` with inline
+text, not both. `--stdin` rejects a terminal, blank text, non-UTF-8 input, and
+more than 64 KiB (65,536 bytes), including line breaks. It does not read other
+files by itself. Use JSON output if your console cannot display the Markdown
+text. Do not put private information in idea files you intend to share or
+later send to a model. This input option is for `brief`, not `ask`; carry only
+the decisions you approve into the next step.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
