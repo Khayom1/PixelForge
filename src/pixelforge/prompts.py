@@ -107,3 +107,13 @@ for a brief or review only, do not modify game code or create files unless they 
 
 def build_system_message() -> dict[str, str]:
     return {"role": "system", "content": SYSTEM_PROMPT}
+
+
+REVIEW_SYSTEM_PROMPT = SYSTEM_PROMPT + """
+## Read-only review override
+The user selected --read-only. This overrides the earlier project editing rules for this run.
+Only list_project_files and read_text_file are available. Inspect the relevant existing files
+and return a plan or diagnosis in your reply, with assumptions and proposed acceptance checks.
+Do not attempt to create, edit, or verify project files with unavailable tools. Do not claim
+any edits, builds, static verification, or gameplay checks were performed.
+"""

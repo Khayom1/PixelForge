@@ -384,7 +384,8 @@ canvas { display: block; max-width: 100%; max-height: 100%; }
     return {"project": slug, "files": written, "engine": "Phaser 3"}
 
 
-def build_registry(workspace: Workspace) -> ToolRegistry:
+def build_review_registry(workspace: Workspace) -> ToolRegistry:
+    """Allow only the existing guarded listing and text-reading operations."""
     registry = ToolRegistry()
     registry.register(Tool(
         "list_project_files", "List relative file paths in the current project.",
@@ -398,6 +399,11 @@ def build_registry(workspace: Workspace) -> ToolRegistry:
         lambda args: {"path": required_string(args, "path"),
                       "content": workspace.read_text(required_string(args, "path"))},
     ))
+    return registry
+
+
+def build_registry(workspace: Workspace) -> ToolRegistry:
+    registry = build_review_registry(workspace)
     registry.register(Tool(
         "write_text_file", "Write a UTF-8 text file in the current project.",
         {"type": "object", "properties": {"path": {"type": "string"},

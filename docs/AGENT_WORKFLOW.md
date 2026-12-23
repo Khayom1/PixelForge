@@ -210,6 +210,27 @@ instruction to the model, not a sandbox-enforced read-only mode. `ask` can
 still record its usual compact trace in `.pixelforge/traces.jsonl`. Neither
 a diagnosis nor a passing static check proves the bug is fixed in play.
 
+### Restrict a review to existing project reads
+
+If your installed `pixelforge ask --help` lists `--read-only`, you can use
+it with an existing workspace for a diagnosis before approving edits:
+
+```sh
+pixelforge ask --read-only --workspace ./seed-catcher --prompt 'Inspect the restart logic and propose a touch-control fix. Keep the art and scoring unchanged.'
+```
+
+In this mode the agent's registered tools only list files and read guarded
+project text. File-writing and project-creation tools are not available;
+the command does not create a workspace or write its usual run trace. It
+returns the plan in the reply. Run the separate `verify` command if you
+need the static project report. A reply is not proof that a suggested fix
+works.
+
+Unlike the offline `brief`, a read-only `ask` still uses your configured
+model. The request and file text read by the agent can be sent to that
+provider. Select a workspace appropriate to share with your model; this
+mode restricts project tools, not what your provider does with the request.
+
 ## Test the route without a model
 
 The development tests script provider conversations to check the real CLI,
