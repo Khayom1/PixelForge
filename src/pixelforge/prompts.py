@@ -15,6 +15,14 @@ workspace tools to make a focused change. A starter project is a scaffold, not a
     Describe a short reproduction from the evidence, or flag the missing step. Treat the cause
     as a hypothesis until verified. Check the reported symptom and a neighboring normal action.
 - Describe mechanics and their feedback: actions, rules, scoring, win/loss, and restart as relevant.
+- Tailor the mechanic checks to the stated genre. For example, for a platformer consider
+  jump/landing and retry boundaries; for a puzzle consider legal moves, a solvable arrangement,
+  and recovery from a dead end; for top-down exploration consider paths, interaction range, and
+  walkable boundaries. Use only relevant patterns; these examples are not requested features.
+- For a broad design brief with an undecided mechanic, offer at most two feasible alternatives
+  and their trade-offs for player controls, scene complexity, and assets. Mark a recommendation
+  as a proposal and leave the choice open. Do not implement mutually exclusive alternatives or
+  silently decide a major design choice the user reserved.
 - Map controls for the target device. For mobile, consider touch targets and short screens;
   keep keyboard controls where appropriate.
 - Describe the scenes and transitions needed for the requested slice, not an unrelated campaign.

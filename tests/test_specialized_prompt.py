@@ -32,8 +32,16 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
             ),
             ("Results screen", "Play again", "Fix touch only"),
         ),
+        (
+            (
+                "Plan a tiny tile puzzle about watering flowers on one portrait screen. "
+                "I haven't decided between moves or time as a limit; suggest options. "
+                "Keep the 16×16 sprites and do not write code yet."
+            ),
+            ("watering flowers", "moves or time", "16×16"),
+        ),
     ],
-    ids=["multilingual-new-game-brief", "bounded-game-bug-fix"],
+    ids=["multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic"],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
     tmp_path, monkeypatch, capsys, pitch, unchanged
@@ -85,6 +93,13 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "Bug fix: state the observed and expected behavior", "flag the missing step",
         "as a hypothesis until verified", "neighboring normal action",
         "defaults as proposals, not approved requirements",
+    ):
+        assert rule in rules
+    for rule in (
+        "for a platformer consider", "for a puzzle consider legal moves, a solvable arrangement",
+        "top-down exploration consider paths", "examples are not requested features",
+        "at most two feasible alternatives", "trade-offs for player controls, scene complexity, and assets",
+        "as a proposal and leave the choice open", "major design choice the user reserved",
     ):
         assert rule in rules
     assert "## Brief language and in-game text" in rules
