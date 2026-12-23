@@ -1,8 +1,42 @@
 # From an idea to a pixel-art game brief
 
 PixelForge is the development agent; the Phaser starter is a project scaffold,
-not PixelForge itself. Use the agent with a local compatible model or your own
-configured provider. `init` does not need a model. `ask` does.
+not PixelForge itself. Draft and review an idea offline first. Use `ask` when
+you're ready to send that idea to your own local model or configured provider.
+
+## 1. Draft without a project or model
+
+On a build that lists `brief` in `pixelforge --help`, start with a one-sentence idea:
+
+```sh
+pixelforge brief --kind new-game --controls both --prompt 'Make a small pixel-art game about catching falling seeds in a basket.'
+```
+
+`brief` prints JSON to standard output. It keeps your original `request` and
+adds a `kind`, `controls`, `design_steps`, `acceptance_checks`, and `defaults`.
+It is a deterministic checklist, not a generated model answer. It does not
+read a project, create a file, or contact a provider. If you leave out both
+options, it assumes a feature-sized change for keyboard and touch and lists
+those assumptions. Use `--kind fix` for a bug, and `--controls touch` or
+`--controls keyboard` when only one input mode is in scope.
+
+## 2. Turn the draft into a decision you can test
+
+Replace the generic suggestions with choices for your game. For Seed Catcher:
+
+- **Core loop:** each catch adds one point; the third missed seed ends the round.
+- **Controls:** Left and Right keys and two touch buttons move the basket. A
+  visible restart action resets score and misses.
+- **Pixel art:** keep original sprites, a 16×16 tile grid, and silhouettes that
+  distinguish the basket from falling seeds.
+- **Acceptance checks:** catch one seed and see the score increase once; miss
+  three; restart and check both counters reset; repeat on keyboard and touch.
+
+Carry the decisions you approve into the next `--prompt`. `ask` does not load
+the `brief` JSON automatically. On builds without `brief`, make this checklist
+by hand and use the same review step.
+
+## 3. Ask for a written brief before implementation
 
 Create a clean project or use a copy of an existing one. For example:
 
@@ -12,28 +46,30 @@ pixelforge init --engine phaser --name "Seed Catcher" --output ./seed-catcher
 
 If the project has constraints, put them in `PROJECT_NOTES.md` inside that
 project. For this example you could write: “Keyboard and touch; a 16×16 tile
-grid.” Point the agent at that context and ask for a specific deliverable:
+grid.” After configuring a compatible model, you can use `check-config` on
+builds that list it in `pixelforge --help`:
 
 ```sh
-pixelforge ask --workspace ./seed-catcher --prompt 'Make a small pixel-art game about catching falling seeds in a basket. Read PROJECT_NOTES.md first. Before coding, write a short game brief to docs/GAME_BRIEF.md with the core loop, controls, visual limits, and acceptance checks. Do not edit game code.'
+pixelforge check-config
+```
+
+Exit `0` means the settings passed local checks; exit `2` means the JSON report
+lists fields that need attention. The check does not read your key, contact the
+provider, or prove that a model is available. Unlike `brief` and `check-config`,
+`ask` does contact your selected model. Do not put credentials in the prompt.
+
+Point the agent at the project context and ask for a specific deliverable:
+
+```sh
+pixelforge ask --workspace ./seed-catcher --prompt 'Make a small pixel-art game about catching falling seeds in a basket. Read PROJECT_NOTES.md first. Before coding, write a short game brief to docs/GAME_BRIEF.md with the core loop, controls, visual limits, and acceptance checks. Plan one point per catch, an end after three misses, and a restart that resets both counters. Do not edit game code.'
 ```
 
 If you don't have project notes, omit the sentence asking to read them.
-This is an ordinary `ask` instruction, not a separate plan mode or a guarantee
-that the model will comply. Review the brief and any workspace changes before
-asking for implementation. A useful brief could specify:
-
-- **Core loop:** catch a seed for one point; three missed seeds end the round.
-- **Controls:** the Left and Right keys and two touch buttons move the basket;
-  a visible restart action resets score and misses.
-- **Pixel art:** use original sprites on a 16×16 grid; keep basket and seeds
-  recognizable by shape.
-- **Acceptance checks:** a catch adds exactly one point; the third miss ends
-  the round; restart resets both counters; test movement with keys and touch.
-
-Keep the next `ask` focused on the approved slice and inspect the actual project
-diff. A written brief is not code, and a successful file write or static project
-check is not a playable build.
+“Do not edit game code” is an instruction to the model, not a read-only mode.
+Review the brief and inspect the actual project diff before asking for
+implementation. Keep the next `ask` focused on the approved slice. A written
+brief is not code, and a successful file write or static project check is not
+a playable build.
 
 ## Test the route without a model
 
@@ -45,6 +81,6 @@ without opening a connection or requiring a key, service, Node.js, or browser:
 python -m pytest tests/test_agent_brief_workflow.py
 ```
 
-It checks that the example pitch reaches the provider adapter, that the tools
-read notes and write and read back a brief, and that the source is unchanged.
-It does not test any real model's answers, compliance, or game quality.
+It checks that the reviewed pitch in step 3 reaches the provider adapter,
+that the tools read notes and write and read back a brief, and that the source
+is unchanged. It does not test real model answers, compliance, or game quality.

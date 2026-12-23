@@ -1,0 +1,74 @@
+"""Deterministic, offline planning drafts for 2D pixel-art game projects."""
+
+from __future__ import annotations
+
+from pixelforge.runtime import MAX_PROMPT_BYTES
+
+_KIND_STEPS = {
+    "new-game": {
+        "core-loop": "Pick one repeated player action, its goal, and immediate feedback.",
+        "scene-flow": "Define how the player starts, wins or loses, and restarts the playable slice.",
+        "pixel-art": "Propose a sprite or tile scale, a small palette, and original or local assets.",
+    },
+    "feature": {
+        "mechanic": "Define the input, game-state change, player feedback, and edge cases.",
+        "compatibility": "Name the existing scene, core loop, and controls the feature must preserve.",
+        "pixel-art": "Keep the existing sprite scale and palette. List any new local assets needed.",
+    },
+    "fix": {
+        "player-observation": "State what the player does, what happens, and what should happen.",
+        "smallest-change": "Identify the single in-game rule, scene or feedback channel to correct.",
+        "pixel-art": "Preserve existing assets and visual scale unless the reported defect needs a fix.",
+    },
+}
+_KIND_CHECKS = {
+    "new-game": (
+        "Complete one start-to-outcome loop and see the intended score or game feedback.",
+        "Restart from the outcome and verify that the new run starts with its initial state.",
+    ),
+    "feature": (
+        "Trigger the feature and observe its planned state change and feedback.",
+        "Repeat the relevant existing play sequence and verify that it still works.",
+    ),
+    "fix": (
+        "Repeat the original in-game scenario and observe the expected game state.",
+        "Check a neighboring normal action to confirm that its behavior still works.",
+    ),
+}
+_CONTROL_CHECKS = {
+    "keyboard": "Play the relevant sequence using the keyboard and check that input releases cleanly.",
+    "touch": "Play the relevant sequence on a short touch viewport; controls must remain reachable.",
+    "both": "Play the same sequence with keyboard and touch; each control mode must reach the outcome.",
+}
+
+BRIEF_KINDS = tuple(_KIND_STEPS)
+BRIEF_CONTROLS = tuple(_CONTROL_CHECKS)
+
+
+def build_game_brief(
+    prompt: str, *, kind: str | None = None, controls: str | None = None
+) -> dict[str, object]:
+    """Make an editable draft; the request is text, not code or inferred requirements."""
+    if not prompt.strip():
+        raise ValueError("Prompt cannot be empty.")
+    if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+        raise ValueError("Prompt exceeds the 64 KiB limit.")
+    defaults = []
+    if kind is None:
+        kind = "feature"
+        defaults.append("Feature-sized change; choose new-game for a full starter or fix for a bug.")
+    if controls is None:
+        controls = "both"
+        defaults.append("Keyboard and touch; set --controls if only one input mode is in scope.")
+    return {
+        "draft": True,
+        "request": prompt,
+        "kind": kind,
+        "controls": controls,
+        "design_steps": [
+            {"section": label, "decide": detail} for label, detail in _KIND_STEPS[kind].items()
+        ],
+        "acceptance_checks": [*_KIND_CHECKS[kind], _CONTROL_CHECKS[controls]],
+        "defaults": defaults,
+        "note": "Offline draft to edit before asking the agent. No model or project files were used.",
+    }

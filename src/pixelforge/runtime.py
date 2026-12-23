@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Protocol
 
+from pixelforge.prompts import build_system_message
 from pixelforge.provider import ModelReply
 from pixelforge.tools import ToolRegistry
 
@@ -164,15 +165,7 @@ class AgentRuntime:
 
         run_id = uuid.uuid4().hex
         messages = [
-            {
-                "role": "system",
-                "content": system_prompt
-                or (
-                    "You are PixelForge, an expert 2D game development agent. Use project tools "
-                    "to inspect and modify files. Be honest about what you have tested. Never claim "
-                    "a build or runtime test passed unless a verification tool actually ran it."
-                ),
-            },
+            {"role": "system", "content": system_prompt} if system_prompt else build_system_message(),
             {"role": "user", "content": prompt},
         ]
         total_tool_calls = 0
