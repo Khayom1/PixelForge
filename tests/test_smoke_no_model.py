@@ -72,22 +72,71 @@ def test_smoke_does_not_hide_a_broken_install(clean_python):
     assert "PixelForge is not installed" not in result.stderr
 
 
-@pytest.mark.parametrize("stylesheet", ["missing", "empty"])
-def test_python_only_smoke_rejects_broken_starter_stylesheet(clean_python, stylesheet):
-    # Exercise the documented command against a disposable installed package
-    # that returns an otherwise valid starter with missing or empty imported CSS.
+def install_cli_fixture(python, *, entry_points="pixelforge = pixelforge.cli:main", module="", change=""):
     package = SMOKE.parents[1] / "src" / "pixelforge"
-    install_fixture = """
+    setup = r'''
 import shutil
 import sys
 import sysconfig
 from pathlib import Path
 
-target = Path(sysconfig.get_path("purelib")) / "pixelforge"
+site = Path(sysconfig.get_path("purelib"))
+target = site / "pixelforge"
 shutil.copytree(sys.argv[1], target)
-with (target / "tools.py").open("a", encoding="utf-8") as source:
-    source.write(sys.argv[2])
-"""
+entry_points, module, change = sys.argv[2:]
+if entry_points != "absent":
+    metadata = site / "pixelforge_ai-0.0.0.dist-info"
+    metadata.mkdir()
+    (metadata / "METADATA").write_text("Name: pixelforge-ai\nVersion: 0.0.0\n", encoding="utf-8")
+    (metadata / "entry_points.txt").write_text(
+        "[console_scripts]\n" + entry_points + "\n", encoding="utf-8"
+    )
+if module:
+    with (target / module).open("a", encoding="utf-8") as source:
+        source.write(change)
+'''
+    installed = subprocess.run(
+        [
+            str(python), "-I", "-c", setup, str(package),
+            entry_points if entry_points is not None else "absent", module, change,
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+    assert installed.returncode == 0, installed.stderr
+
+
+@pytest.mark.parametrize(
+    "entry_points",
+    [None, "other = pixelforge.cli:main", "pixelforge = pixelforge.cli:not_main"],
+    ids=["missing-distribution", "missing-command", "wrong-command-target"],
+)
+def test_python_smoke_requires_the_expected_installed_console_entry(clean_python, entry_points):
+    install_cli_fixture(clean_python, entry_points=entry_points)
+    result = subprocess.run(
+        [str(clean_python), str(SMOKE)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not result.stdout
+    expected = (
+        "This Python can import PixelForge, but its installed pixelforge command metadata "
+        "is missing or incorrect. Reinstall it with `python -m pip install -e .` "
+        "from the PixelForge checkout, then rerun the smoke check."
+    )
+    assert result.stderr.splitlines() == [expected]
+
+
+@pytest.mark.parametrize("stylesheet", ["missing", "empty"])
+def test_python_only_smoke_rejects_broken_starter_stylesheet(clean_python, stylesheet):
+    # Exercise the documented command against a disposable installed package
+    # that returns an otherwise valid starter with missing or empty imported CSS.
     mutation = """
 _original_create_phaser_game = create_phaser_game
 
@@ -100,14 +149,7 @@ def create_phaser_game(workspace, name, directory):
     else:
         mutation += '    stylesheet.write_bytes(b"")\n'
     mutation += "    return result\n"
-    fixture = subprocess.run(
-        [str(clean_python), "-I", "-c", install_fixture, str(package), mutation],
-        capture_output=True,
-        encoding="utf-8",
-        timeout=15,
-        check=False,
-    )
-    assert fixture.returncode == 0, fixture.stderr
+    install_cli_fixture(clean_python, module="tools.py", change=mutation)
 
     result = subprocess.run(
         [str(clean_python), str(SMOKE)],
@@ -124,18 +166,6 @@ def create_phaser_game(workspace, name, directory):
 
 @pytest.mark.parametrize("stage", ["inspect", "verify", "failed verify"])
 def test_python_smoke_detects_unexpected_write_beside_the_starter(clean_python, stage):
-    package = SMOKE.parents[1] / "src" / "pixelforge"
-    install_fixture = '''
-import shutil
-import sys
-import sysconfig
-from pathlib import Path
-
-target = Path(sysconfig.get_path("purelib")) / "pixelforge"
-shutil.copytree(sys.argv[1], target)
-with (target / "cli.py").open("a", encoding="utf-8") as source:
-    source.write(sys.argv[2])
-'''
     mutation = f'''
 _original_main = main
 
@@ -147,14 +177,7 @@ def main():
         (Path.cwd() / "fixture-side-output.txt").write_text("unexpected", encoding="utf-8")
     return _original_main()
 '''
-    fixture = subprocess.run(
-        [str(clean_python), "-I", "-c", install_fixture, str(package), mutation],
-        capture_output=True,
-        encoding="utf-8",
-        timeout=15,
-        check=False,
-    )
-    assert fixture.returncode == 0, fixture.stderr
+    install_cli_fixture(clean_python, module="cli.py", change=mutation)
 
     result = subprocess.run(
         [str(clean_python), str(SMOKE)],
