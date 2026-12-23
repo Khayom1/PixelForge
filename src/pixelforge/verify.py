@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -49,21 +50,29 @@ class _ModuleEntryParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.has_module = False
+        self.has_base_href = False
+        self.module_sources: list[str] = []
         self._template_depth = 0
         self._inline_candidate = False
         self._script_has_source = False
+        self._source = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "template":
             self._template_depth += 1
-        if tag != "script" or self._template_depth:
+        if self._template_depth:
+            return
+        if tag == "base":
+            self.has_base_href |= any(name == "href" for name, _ in attrs)
+        if tag != "script":
             return
         attributes: dict[str, str | None] = {}
         for name, value in attrs:
             attributes.setdefault(name, value)
         if (attributes.get("type") or "").strip().lower() == "module":
             self._inline_candidate = "src" not in attributes
-            self._script_has_source = bool((attributes.get("src") or "").strip())
+            self._source = (attributes.get("src") or "").strip()
+            self._script_has_source = bool(self._source)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         # An XML-style empty script isn't a complete HTML script declaration.
@@ -79,10 +88,38 @@ class _ModuleEntryParser(HTMLParser):
             self._template_depth -= 1
         if tag == "script":
             self.has_module |= self._script_has_source
+            if self._source:
+                self.module_sources.append(self._source)
+            self._source = ""
             self._script_has_source = self._inline_candidate = False
 
 
-def _check_html_entrypoint(index: Path) -> dict[str, Any]:
+_SIMPLE_SRC_MODULE = re.compile(r"(?:/|\./)?(src/[A-Za-z0-9_-][A-Za-z0-9_.-]*)")
+
+
+def _missing_local_module(root: Path, sources: list[str]) -> str | None:
+    """Check normal starter-style references without resolving URLs or following symlinks."""
+    if (root / "src").is_symlink():
+        return None
+    for source in dict.fromkeys(sources):
+        path = re.split(r"[?#]", source, maxsplit=1)[0]
+        match = _SIMPLE_SRC_MODULE.fullmatch(path)
+        if not match:
+            continue
+        local = match[1]
+        try:
+            mode = (root / local).lstat().st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            return local
+        except OSError:
+            # Permissions or platform-specific path handling can make this inconclusive.
+            continue
+        if not (stat.S_ISREG(mode) or stat.S_ISLNK(mode)):
+            return local
+    return None
+
+
+def _check_html_entrypoint(index: Path, *, is_phaser: bool) -> dict[str, Any]:
     try:
         with index.open("rb") as source:
             data = source.read(MAX_HTML_BYTES + 1)
@@ -99,6 +136,13 @@ def _check_html_entrypoint(index: Path) -> dict[str, Any]:
     except AssertionError:
         # Older stdlib parsers can raise on malformed markup declarations.
         return _check("html_entry", False, "index.html could not be parsed.")
+    if is_phaser and not parser.has_base_href:
+        missing = _missing_local_module(index.parent, parser.module_sources)
+        if missing is not None:
+            return _check(
+                "html_entry", False,
+                f"Module source {missing} in index.html does not refer to a local file.",
+            )
     return _check(
         "html_entry",
         parser.has_module,
@@ -267,7 +311,7 @@ def verify_project(root: Path) -> VerificationResult:
 
     index = root / "index.html"
     if index.is_file():
-        checks.append(_check_html_entrypoint(index))
+        checks.append(_check_html_entrypoint(index, is_phaser=is_phaser))
     elif is_phaser:
         checks.append(_check(
             "html_entry", False,
