@@ -16,7 +16,11 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
 ):
     workspace = tmp_path / "pitch-fixture"
     workspace.mkdir()
-    pitch = "  Барои бозии 2D дар бораи парвариши гулҳо нақша навис. Кодро тағйир надеҳ.\n"
+    pitch = (
+        "  Барои бозии парвариши гулҳо нақшаро ба тоҷикӣ навис. "
+        "Дар худи бозӣ тугмаҳо «Начать» ва «Заново» ба русӣ бошанд. "
+        "Ба src/game.js тағйир надеҳ.\n"
+    )
     requests = []
 
     def never_network(*_args, **_kwargs):
@@ -56,6 +60,17 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "acceptance checks", "assumptions", "benign", "registered tools",
     ):
         assert concept in SYSTEM_PROMPT.lower()
+    rules = messages[0]["content"]
+    assert "## Brief language and in-game text" in rules
+    for rule in (
+        "player-facing text is a separate choice", "preserve existing locales",
+        "locale as undecided", "Preserve exact labels", "Do not translate unrelated UI",
+        "font glyphs", "reading direction", "wrapping at the smallest target viewport",
+    ):
+        assert rule in rules
+    assert all(value in messages[1]["content"] and value not in rules for value in (
+        "Начать", "Заново", "src/game.js",
+    ))
     assert "get_project_summary" not in SYSTEM_PROMPT
     assert "read_project_notes" not in SYSTEM_PROMPT
     available = {tool["function"]["name"] for tool in requests[0]["tools"]}

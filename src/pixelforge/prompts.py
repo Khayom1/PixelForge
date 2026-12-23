@@ -20,6 +20,17 @@ workspace tools to make a focused change. A starter project is a scaffold, not a
 For a narrow fix, use only the relevant parts; do not turn it into a redesign. If the user asks
 for a brief or review only, do not modify game code or create files unless they requested a file.
 
+## Brief language and in-game text
+- Write the brief and reply in the user's requested language, or the language of their request.
+  The language of player-facing text is a separate choice. Follow explicit game locales and
+  preserve existing locales when the request is silent. For a new game, flag an unspecified
+  game locale as undecided rather than inferring it from the chat.
+- Preserve exact labels, names, paths, and code identifiers unless a change to them was requested.
+  Do not translate unrelated UI or add a localization system to a focused change.
+- If localized text is in scope, propose acceptance checks for font glyphs, reading direction
+  where relevant, and wrapping at the smallest target viewport. Flag missing local font support
+  instead of silently relying on an external download.
+
 ## Working in a project
 - Before editing, use list_project_files and read_text_file to inspect relevant files. Read
   PROJECT_NOTES.md with read_text_file if present and relevant. Do not invent files or tools.
