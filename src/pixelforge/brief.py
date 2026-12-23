@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import BinaryIO, TypedDict
+from typing import BinaryIO, NotRequired, TypedDict
 
 from pixelforge.runtime import MAX_PROMPT_BYTES
 
@@ -47,6 +47,25 @@ _CONTROL_CHECKS = {
 BRIEF_KINDS = tuple(_KIND_STEPS)
 BRIEF_CONTROLS = tuple(_CONTROL_CHECKS)
 
+_VIEWPORTS = {
+    "portrait": (
+        "Portrait",
+        "Keep the play area, HUD, and primary controls visible in a narrow portrait viewport.",
+        "Complete the relevant play sequence in portrait without clipped game or control elements.",
+    ),
+    "landscape": (
+        "Landscape",
+        "Fit the play area and HUD into a short landscape viewport, leaving room for controls.",
+        "Complete the relevant play sequence in landscape without clipped game or control elements.",
+    ),
+    "auto": (
+        "Auto (portrait and landscape)",
+        "Plan both orientations and keep the current game state if the viewport rotates.",
+        "Switch between portrait and landscape mid-play; game state and usable controls must persist.",
+    ),
+}
+BRIEF_LAYOUTS = tuple(_VIEWPORTS)
+
 
 class BriefStep(TypedDict):
     section: str
@@ -58,6 +77,7 @@ class GameBrief(TypedDict):
     request: str
     kind: str
     controls: str
+    layout: NotRequired[str]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
     defaults: list[str]
@@ -79,7 +99,11 @@ def read_brief_input(stream: BinaryIO) -> str:
 
 
 def build_game_brief(
-    prompt: str, *, kind: str | None = None, controls: str | None = None
+    prompt: str,
+    *,
+    kind: str | None = None,
+    controls: str | None = None,
+    layout: str | None = None,
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
@@ -93,7 +117,7 @@ def build_game_brief(
     if controls is None:
         controls = "both"
         defaults.append("Keyboard and touch; set --controls if only one input mode is in scope.")
-    return {
+    brief: GameBrief = {
         "draft": True,
         "request": prompt,
         "kind": kind,
@@ -105,6 +129,12 @@ def build_game_brief(
         "defaults": defaults,
         "note": "Offline draft to edit before asking the agent. No model or project files were used.",
     }
+    if layout is not None:
+        _, decision, check = _VIEWPORTS[layout]
+        brief["layout"] = layout
+        brief["design_steps"].append({"section": "viewport", "decide": decision})
+        brief["acceptance_checks"].append(check)
+    return brief
 
 
 
@@ -124,6 +154,11 @@ def format_brief_markdown(brief: GameBrief) -> str:
         "",
         f"- **Work type:** {title}",
         f"- **Controls:** {brief['controls'].capitalize()}",
+    ]
+    if "layout" in brief:
+        label, _, _ = _VIEWPORTS[brief["layout"]]
+        lines.append(f"- **Layout:** {label}")
+    lines.extend([
         "",
         "## Request",
         "",
@@ -131,7 +166,7 @@ def format_brief_markdown(brief: GameBrief) -> str:
         "",
         "## Design decisions",
         "",
-    ]
+    ])
     for item in brief["design_steps"]:
         label = item["section"].replace("-", " ").capitalize()
         lines.append(f"- **{label}:** {item['decide']}")

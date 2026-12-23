@@ -524,6 +524,55 @@ def test_cli_brief_does_not_read_terminal_input(
     assert message in captured.err
 
 
+@pytest.mark.parametrize(
+    ("layout", "label", "check_text"),
+    [
+        ("portrait", "Portrait", "portrait"),
+        ("landscape", "Landscape", "landscape"),
+        ("auto", "Auto (portrait and landscape)", "switch between portrait and landscape"),
+    ],
+)
+def test_cli_brief_adds_an_explicit_layout_to_both_formats(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, layout, label, check_text
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    request = "Make one pixel-art room where the player navigates to an exit."
+    args = ["pixelforge", "brief", "--prompt", request, "--controls", "keyboard"]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Layout selection must not inspect the game or call a model.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    baseline = json.loads(capsys.readouterr().out)
+    assert "layout" not in baseline
+
+    monkeypatch.setattr(sys, "argv", [*args, "--layout", layout])
+    main()
+    actual = capsys.readouterr()
+    draft = json.loads(actual.out)
+    assert actual.err == ""
+    assert draft["layout"] == layout
+    assert draft["request"] == baseline["request"] == request
+    assert draft["controls"] == baseline["controls"] == "keyboard"
+    assert draft["defaults"] == baseline["defaults"]
+    assert draft["design_steps"][:-1] == baseline["design_steps"]
+    assert draft["design_steps"][-1]["section"] == "viewport"
+    assert draft["acceptance_checks"][:-1] == baseline["acceptance_checks"]
+    check = draft["acceptance_checks"][-1]
+    assert check_text in check.lower()
+
+    monkeypatch.setattr(sys, "argv", [*args, "--layout", layout, "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+    assert markdown.err == ""
+    assert f"- **Layout:** {label}" in markdown.out
+    assert f"- [ ] {check}" in markdown.out
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):
