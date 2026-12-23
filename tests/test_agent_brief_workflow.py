@@ -12,7 +12,8 @@ PITCH = (
     "Make a small pixel-art game about catching falling seeds in a basket. "
     "Read PROJECT_NOTES.md first. Before coding, write a short game brief to "
     "docs/GAME_BRIEF.md with the core loop, controls, visual limits, and acceptance checks. "
-    "Do not edit game code."
+    "Plan one point per catch, an end after three misses, and a restart that resets "
+    "both counters. Do not edit game code."
 )
 NOTES = "Prototype constraints: keyboard and touch; a 16×16 tile grid.\n"
 BRIEF = """# Seed Catcher
