@@ -507,14 +507,14 @@ def main() -> None:
             binary_stdout = None
             if args.utf8:
                 if args.language is None:
-                    print("PixelForge check-config: --utf8 requires --lang.", file=sys.stderr)
+                    _fixed_output_diagnostic("PixelForge check-config: --utf8 requires --lang.")
                     raise SystemExit(2)
-                binary_stdout = getattr(sys.stdout, "buffer", None)
-                if (binary_stdout is None or getattr(binary_stdout, "closed", False)
-                        or not callable(getattr(binary_stdout, "write", None))
-                        or not callable(getattr(binary_stdout, "flush", None))):
-                    print("PixelForge check-config: --utf8 requires an open binary stdout stream; "
-                          "omit --utf8 to use the existing text stream.", file=sys.stderr)
+                binary_stdout = _open_binary_output(sys.stdout)
+                if binary_stdout is None:
+                    _fixed_output_diagnostic(
+                        "PixelForge check-config: --utf8 requires an open binary stdout stream; "
+                        "omit --utf8 to use the existing text stream."
+                    )
                     raise SystemExit(2)
             result = check_model_setup()
             if args.language is None:
@@ -522,10 +522,9 @@ def main() -> None:
             elif binary_stdout is not None:
                 # Explicitly select UTF-8 for the existing stdout stream, not
                 # a new file and not a global terminal/stream reconfiguration.
-                payload = (render_config_text(result, args.language) + "\n").encode("utf-8")
-                if binary_stdout.write(payload) != len(payload):
-                    raise OSError("Could not write the complete UTF-8 setup report.")
-                binary_stdout.flush()
+                if not _write_utf8_output(binary_stdout, render_config_text(result, args.language)):
+                    _fixed_output_diagnostic("PixelForge error: Could not write the complete UTF-8 setup report.")
+                    raise SystemExit(1)
             else:
                 try:
                     _print_lossless_human_output(render_config_text(result, args.language))
