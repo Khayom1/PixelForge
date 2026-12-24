@@ -51,6 +51,16 @@ use an AI model or contact a provider.
 
 ### 0. Draft a plan offline
 
+Prefer instructions in your own language? Print the static command guide:
+
+```bash
+pixelforge guide --lang tg
+```
+
+The guide lists example commands and distinguishes offline steps from
+model-assisted steps. It does not run the examples, inspect a project or
+read model settings. Use any of the nine languages listed below.
+
 Start with an editable, deterministic brief, not a model answer:
 
 ```bash
@@ -69,7 +79,7 @@ Use `--lang` (or `--language`) to choose human-facing brief messages:
 pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
 ```
 
-Supported brief languages: English (`en`, default), Tajik (`tg`), Russian
+Supported guide and brief languages: English (`en`, default), Tajik (`tg`), Russian
 (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`),
 German (`de`), and Portuguese (`pt`). The original request is preserved, as
 are canonical machine-readable JSON fields. CLI help, flags and errors stay
@@ -86,6 +96,17 @@ This adds one localized sprite-animation design section and two unchecked
 acceptance items (frame alignment/order and playback timing/transitions). It
 asks for decisions, not completed animation assets or gameplay. See
 [planning sprite animations](docs/AGENT_WORKFLOW.md#plan-a-sprite-animation).
+
+For an existing tilemap problem, choose the tilemap profile explicitly:
+
+```bash
+pixelforge brief --lang tg --kind fix --controls both --profile tilemap --format markdown --prompt "Дар харитаи боғ канори тайлҳоро рост ва бархӯрдҳоро дуруст кун."
+```
+
+It adds decisions for logical grid, tileset IDs, layer order and collision
+rules, plus two unchecked grid/import-alignment and collision/boundary
+checks. No map is generated or imported. See
+[planning tilemaps](docs/AGENT_WORKFLOW.md#plan-a-tilemap).
 
 ### 1. Generate, check, and play a game
 
@@ -148,6 +169,21 @@ or local run trace.
 pixelforge ask --read-only --workspace ./star-runner --prompt "Inspect the restart flow and propose a fix. Preserve controls and scoring."
 ```
 
+If you need a compact record of what the read-only agent actually did,
+check that `pixelforge ask --help` offers `--review-evidence`:
+
+```bash
+pixelforge ask --read-only --review-evidence --workspace ./star-runner --prompt "Inspect the restart flow and propose a fix. Preserve controls and scoring."
+```
+
+The reply remains on stdout. The opt-in JSON record on stderr gives
+fixed tool-result counts, final-reply status, and explicitly marks static
+verification, build, gameplay and device tests as `not_run`. A successful
+read or final reply is not proof of a correct fix. No extra tool calls,
+permissions or project trace are added; the configured model is still
+contacted. See the [evidence guide and example](docs/AGENT_WORKFLOW.md#read-review-evidence)
+before sharing the record or interpreting it as a test result.
+
 Once you review the proposal, run normal `ask` on a clean project copy or under
 version control to implement the specific change you approve.
 
@@ -172,6 +208,7 @@ offline brief or guarantee that the code builds.
 
 | Command | Purpose | Model / provider access |
 |---|---|---|
+| `pixelforge guide --lang tg` | Static localized example commands and model/offline distinctions | None |
 | `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
@@ -179,6 +216,7 @@ offline brief or guarantee that the code builds.
 | `pixelforge check-config` | Check model settings locally; exit 2 if they need changes | None |
 | `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
 | `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
+| `pixelforge ask --read-only --review-evidence --workspace ./my-game --prompt "..."` | Same review, with fixed aggregate JSON evidence on stderr | Yes |
 | `pixelforge ask --workspace ./my-game --prompt "..."` | Model-directed changes within a workspace | Yes |
 
 Use `pixelforge --help` or `pixelforge COMMAND --help` for exact options.
@@ -250,7 +288,9 @@ to the model, not automatic version certification.
 
 The runtime limits agent steps, tool calls and bytes. A normal run can record
 compact metadata in `.pixelforge/traces.jsonl` (not prompts, keys or full file
-contents); read-only review does not create a trace. Run the separate `verify`
+contents); read-only review does not create a trace. With
+`--review-evidence`, read-only review can report aggregate prepared tool
+results without recording file paths or contents. Run the separate `verify`
 command for static checks in either workflow.
 
 There is no unrestricted shell, subprocess, network-fetch or package-install

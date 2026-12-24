@@ -20,6 +20,7 @@ from pixelforge.brief import (
     read_brief_input,
 )
 from pixelforge.brief_i18n import BRIEF_LANGUAGES
+from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
@@ -175,6 +176,16 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument(
         "--workspace", required=True, type=_explicit_workspace, help="Path to the game project directory"
     )
+    guide = sub.add_parser(
+        "guide", help="Read a localized offline overview of existing commands.",
+        description="Print command examples and explain which need a model. No example is executed.",
+    )
+    guide.add_argument(
+        "--language", "--lang", choices=GUIDE_LANGUAGES, default="en",
+        help="Guide language: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese (default: en). "
+        "Does not change other commands or CLI errors.",
+    )
     return parser
 
 
@@ -192,6 +203,14 @@ def _project_navigation_hint(output: PurePath) -> str:
 def main() -> None:
     args = build_parser().parse_args()
     try:
+        if args.command == "guide":
+            try:
+                print(render_command_guide(args.language))
+            except UnicodeEncodeError:
+                print("PixelForge guide: use a UTF-8 terminal for this language.", file=sys.stderr)
+                raise SystemExit(2) from None
+            return
+
         if args.command == "init":
             output = Path(args.output).expanduser().resolve()
             # Validate user input before workspace construction can create output parents.

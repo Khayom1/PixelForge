@@ -6,7 +6,10 @@ application-owned.
 
 ## Command paths
 
-- **Offline:** `brief` produces a deterministic design checklist with an optional human-facing language and explicit sprite-animation planning profile; `init`
+- **Offline:** `guide` prints static example commands in nine languages
+  without executing them or reading project/model settings. `brief` produces
+  a deterministic design checklist with an optional human-facing language
+  and explicit sprite-animation or tilemap planning profile; `init`
   generates a Phaser starter; `inspect` and `verify` are bounded, read-only
   project checks. `check-config` validates local model settings without
   verifying credentials or availability. None contacts a model.
@@ -17,7 +20,9 @@ application-owned.
   configured model and runs the registered tool-calling loop. The
   `--read-only` mode requires an existing workspace and exposes only guarded
   listing and text reads. Normal sessions additionally expose guarded writes,
-  static verification and Phaser scaffolding.
+  static verification and Phaser scaffolding. The optional
+  `--review-evidence` flag is accepted only with read-only review; it
+  does not change the tool registry or step limits.
 
 ## Agent request lifecycle
 
@@ -35,6 +40,27 @@ application-owned.
    `.pixelforge/traces.jsonl`. The trace does not contain prompts, keys or full
    file contents. Read-only mode creates no run trace.
 
+### Optional read-only evidence
+
+The read-only runtime can observe each tool result already prepared for the
+next model request, after the existing output-budget decision. The
+in-memory counters track success, error or omission across the two
+registered read tools and a fixed other-request category. A final reply
+sets a status flag; an incomplete run keeps partial counts without
+claiming completion or provider receipt of every prepared result. The
+record always marks static verification, build, gameplay and device tests
+as not run.
+
+When the review loop is entered, the CLI emits this fixed JSON record
+on stderr at exit from the loop, including on ordinary runtime errors.
+Stdout still carries the normal model reply. Earlier setup errors may
+produce no record; stderr may also contain a separate error message.
+The optional observer adds no model requests, tool capabilities, trace or
+project writes. Its fields include no raw tool results, identifiers,
+arguments, prompts or paths. This does not redact the rest of stderr,
+model output or provider-bound content. See
+[the evidence example](AGENT_WORKFLOW.md#read-review-evidence).
+
 The configured provider receives prompt and requested file text, even in
 read-only mode. A model reply is not proof that a change compiles or plays
 correctly. Use the separate verification and local build steps.
@@ -44,10 +70,12 @@ correctly. Use the separate verification and local build steps.
 | Component | Responsibility |
 |---|---|
 | `brief.py` | Offline planning/checklist generation, including explicitly selected planning profiles |
+| `command_guide.py` | Static localized command examples, no command execution or provider requests |
 | `brief_i18n.py` | Human-facing localized brief text; canonical fields and request preserved |
 | `provider.py` | Chat-completions transport and response parsing; compatible tool-capable model required for agent tooling |
 | `prompts.py` | Specialized 2D-game and review system prompts |
 | `runtime.py` | Bounded agent loop, tool dispatch and normal-run tracing |
+| `review_evidence.py` | Opt-in, fixed in-memory prepared-result counts and explicit not-run checks |
 | `tools.py` | Explicit normal and read-only capability registries |
 | `workspace.py` | Workspace filesystem boundary and guarded text policy |
 | `verify.py` | Bounded static JavaScript/Phaser structure checks |

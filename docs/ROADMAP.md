@@ -12,10 +12,13 @@ general-purpose AI studio are not shipped.
 - [x] Phaser 3 / Vite starter with keyboard and touch controls.
 - [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and nine human-facing brief languages.
 - [x] Explicit offline `sprite-animation` planning profile in all nine brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
+- [x] Explicit offline `tilemap` planning profile in all nine brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
+- [x] Static `guide --lang` command in nine languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
 - [x] `init`, `inspect`, `verify`, and offline `check-config`.
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
 - [x] Compact normal-run metadata trace; no trace in read-only review.
+- [x] Opt-in read-only review evidence: fixed stderr JSON counts of prepared results and final-reply status, explicitly separating unrun static, build, gameplay and device tests. No new tools or trace.
 - [x] Bounded static project verification checks, with no installs, builds or code execution.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
@@ -26,7 +29,7 @@ read when instructed. It is not automatic persistent agent memory.
 ## Near-term milestones
 
 - [ ] Phaser scene and asset inspection without executing project code.
-- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation planning profile.
+- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation and tilemap planning profiles.
 - [ ] Safe opt-in build verification adapters; report actual build results, not static inference.
 - [ ] Better project review and repair workflows, with explicit acceptance checks.
 
