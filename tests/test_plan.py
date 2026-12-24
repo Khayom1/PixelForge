@@ -1,0 +1,242 @@
+"""Workspace-free PixelForge idea-to-plan entry point, with scripted transport only."""
+
+import io
+import json
+import socket
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+import pytest
+
+from pixelforge import cli
+from pixelforge.runtime import MAX_MODEL_CONTENT_BYTES, MAX_PROMPT_BYTES
+
+PROMPT = (
+    "  Барои Android бозии хурди пикселӣ бисоз: бо ламс тухмро ба гулдон расон.\n"
+    "Шумораи сатҳҳо ва рангҳо ҳанӯз муайян нашудаанд.\n"
+)
+SCRIPTED_REPLY = (
+    "Ҷавоби санҷишии сохта — на натиҷаи модели воқеӣ.\n"
+    "Дархост: бозии нави муаммои пикселӣ барои Android.\n"
+    "Даври бозӣ: бо ламс тухмро ба гулдон расондан.\n"
+    "Сатҳҳо ва палитра: қарорҳои боз, ҳанӯз тасдиқ нашудаанд.\n"
+    "- [ ] Ламс ва расидани тухмро баъди иҷрои бозӣ санҷед."
+)
+NOTICE = "Model-generated planning draft; no project inspected or changed, no checks run."
+
+
+@pytest.fixture
+def guarded_transport(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    notes = tmp_path / "PROJECT_NOTES.md"
+    notes.write_bytes(b"synthetic-private-notes-not-for-planning\n")
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("plan cannot construct tools, inspect a project, run code, or use the network")
+
+    for attr in ("Workspace", "AgentRuntime", "build_registry", "build_review_registry",
+                 "verify_project", "check_model_setup", "build_game_brief"):
+        monkeypatch.setattr(cli, attr, forbidden)
+    monkeypatch.setattr(subprocess, "Popen", forbidden)
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://plan-fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "synthetic-planning-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+
+    def assert_untouched():
+        assert list(tmp_path.iterdir()) == [notes]
+        assert notes.read_bytes() == b"synthetic-private-notes-not-for-planning\n"
+
+    return assert_untouched
+
+
+def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
+    payloads = []
+
+    def urlopen(request, *, timeout):
+        assert request.full_url == "https://plan-fixture.invalid/v1/chat/completions"
+        assert timeout == 5 and request.get_method() == "POST"
+        assert not request.has_header("Authorization")
+        payload = json.loads(request.data)
+        assert set(payload) == {"model", "messages"}
+        assert payload["model"] == "synthetic-planning-model"
+        system, user = payload["messages"]
+        assert system["role"] == "system"
+        assert user == {"role": "user", "content": expected_prompt}
+        for requirement in (
+            "benign 2D pixel-art game development", "new game, feature, or fix",
+            "explicit requirements", "assumptions", "core loop", "controls",
+            "touch", "pixel-art", "scene", "acceptance checks", "unchecked",
+            "Do not claim", "No tools", "no project context", "user's requested language",
+        ):
+            assert requirement in system["content"]
+        assert "synthetic-private" not in request.data.decode()
+        payloads.append(payload)
+        if isinstance(reply, BaseException):
+            raise reply
+        return io.BytesIO(json.dumps({"choices": [{"message": reply}]}).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return payloads
+
+
+@pytest.mark.parametrize("stdin", [False, True])
+def test_plan_one_text_only_completion_preserves_prompt_and_prints_draft_notice(
+    monkeypatch, capsys, guarded_transport, stdin
+):
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY})
+    if stdin:
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(
+            io.BytesIO(b"\xef\xbb\xbf" + PROMPT.encode("utf-8")), encoding="ascii",
+        ))
+        args = ["pixelforge", "plan", "--stdin"]
+    else:
+        args = ["pixelforge", "plan", "--prompt", PROMPT]
+    monkeypatch.setattr(sys, "argv", args)
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert "tools" not in payloads[0] and "tool_choice" not in payloads[0]
+    guarded_transport()
+
+
+@pytest.mark.parametrize(("reply", "message"), [
+    ({"content": "Do not print this partial reply", "tool_calls": [
+        {"id": "unrequested", "type": "function", "function": {
+            "name": "write_text_file", "arguments": "{}",
+        }},
+    ]}, "unexpected tool call"),
+    ({"content": "", "tool_calls": []}, "empty planning reply"),
+    ({"content": " \n\t"}, "empty planning reply"),
+    ({"content": "x" * (MAX_MODEL_CONTENT_BYTES + 1)}, "128 KiB"),
+    ({"content": "\x1b[2J unsafe control text"}, "control characters"),
+    ({"content": "embedded\x00NUL"}, "control characters"),
+    ({"content": {"invalid": "object"}}, "Invalid Chat Completions response"),
+    (urllib.error.URLError("synthetic transport failure"), "Provider request failed"),
+])
+def test_plan_rejects_unsuitable_reply_without_followup_or_output(
+    reply, message, monkeypatch, capsys, guarded_transport
+):
+    payloads = _scripted_transport(monkeypatch, reply)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.out == "" and message in captured.err
+    assert len(payloads) == 1
+    guarded_transport()
+
+
+@pytest.mark.parametrize(("flags", "data", "message"), [
+    (["--prompt", " \n"], None, "Prompt cannot be empty."),
+    (["--prompt", "x" * (MAX_PROMPT_BYTES + 1)], None, "64 KiB limit"),
+    (["--prompt", "an embedded\x00NUL"], None, "NUL characters"),
+    (["--stdin"], b"\xff", "UTF-8 text"),
+    (["--stdin"], b"x" * (MAX_PROMPT_BYTES + 1), "64 KiB limit"),
+    (["--stdin"], b"\x00", "NUL characters"),
+])
+def test_plan_input_preflight_does_not_read_settings_or_create_provider(
+    flags, data, message, monkeypatch, capsys, guarded_transport
+):
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("invalid prompt must stop before config or provider setup")
+
+    monkeypatch.setattr(cli.Settings, "from_env", forbidden)
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    if data is not None:
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(data), encoding="ascii"))
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", *flags])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    captured = capsys.readouterr()
+    assert message in captured.err and not captured.out
+    guarded_transport()
+
+
+@pytest.mark.parametrize("args", [
+    [], ["--prompt", "Game", "--stdin"], ["--workspace", "ignored", "--prompt", "Game"],
+    ["--read-only", "--prompt", "Game"], ["--review-evidence", "--prompt", "Game"],
+])
+def test_plan_does_not_accept_workspace_or_agent_arguments(args, monkeypatch, capsys):
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("invalid options must not initialize settings")
+
+    monkeypatch.setattr(cli.Settings, "from_env", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", *args])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2 and not capsys.readouterr().out
+
+
+def test_plan_help_explains_explicit_provider_request_and_offline_alternative(monkeypatch, capsys):
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("help must not initialize model config")
+
+    monkeypatch.setattr(cli.Settings, "from_env", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--help"])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert all(term in help_text for term in (
+        "configured model", "provider charges", "no workspace", "no tools", "brief",
+    ))
+
+
+def test_plan_missing_model_stops_before_provider(monkeypatch, capsys, guarded_transport):
+    monkeypatch.setenv("PIXELFORGE_MODEL", "")
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("invalid settings must not initialize provider")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    captured = capsys.readouterr()
+    assert error.value.code == 1 and not captured.out
+    assert "PIXELFORGE_MODEL is required" in captured.err
+    guarded_transport()
+
+
+def test_plan_input_limit_preserves_exact_utf8(monkeypatch, capsys, guarded_transport):
+    prefix = "  Бозӣ\n"
+    prompt = prefix + "x" * (MAX_PROMPT_BYTES - len(prefix.encode("utf-8")) - 2) + " \n"
+    assert len(prompt.encode("utf-8")) == MAX_PROMPT_BYTES
+    requests = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    assert capsys.readouterr().out.startswith(NOTICE)
+    assert len(requests) == 1
+    guarded_transport()
+
+
+def test_plan_rejects_interactive_stdin_before_configuration(monkeypatch, capsys):
+    class TTY:
+        @staticmethod
+        def isatty():
+            return True
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("interactive stdin must be rejected before setup")
+
+    monkeypatch.setattr(sys, "stdin", TTY())
+    monkeypatch.setattr(cli.Settings, "from_env", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--stdin"])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    captured = capsys.readouterr()
+    assert error.value.code == 1 and not captured.out
+    assert "Pipe or redirect prompt text" in captured.err
