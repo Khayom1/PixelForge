@@ -23,7 +23,15 @@ application-owned.
   default error path is unchanged. `check-config` validates local model settings without verifying
   credentials or availability. Its default JSON is unchanged; explicit
   `--lang` presents the same four recognized checks in 12 languages, without
-  echoing raw setting values. None contacts a model.
+  echoing raw setting values. Explicit `check-config --lang ... --utf8`
+  writes the same report as UTF-8 bytes to the existing binary stdout
+  stream without changing its encoding or opening files. The original
+  text stream and JSON paths are unchanged. None contacts a model.
+- **Offline plan request preview:** after the same bounded input validation,
+  `plan --preview` prints only the public product planning message and
+  explicitly supplied user text as ASCII-safe JSON. It returns before
+  reading settings or constructing a provider. No model answer, project
+  file access, trace, schemas, ability test or provider request.
 - **Workspace-free model planning:** with `plan`, the user explicitly
   submits text. The independent route
   validates input and configured model settings, sends a specialized
@@ -50,7 +58,9 @@ This path is distinct from the agent lifecycle below. The current
 `plan` command follows these steps:
 
 1. Accept one explicit inline prompt or bounded UTF-8 stdin; reject invalid
-   input before model configuration or adapter construction.
+   input before model configuration or adapter construction. With `--preview`,
+   use the exact same validated message builder to print the two request
+   messages locally, and return without configuration or provider access.
 2. Use the existing environment-based settings and chat-completions adapter
    with two messages (fixed planning instruction and exact user text) and
    an empty tools list (no registry is constructed). For this path the wire

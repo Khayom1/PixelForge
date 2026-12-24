@@ -1,0 +1,368 @@
+# First steps with PixelForge
+
+Choose your language. PixelForge is an AI development agent for 2D pixel-art projects,
+not a finished game. Start with an ordinary design request and the fully offline brief;
+the optional model-assisted steps are deliberately separate.
+
+[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [Oʻzbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az)
+
+[Install PixelForge](../README.md#quick-start) · [Detailed agent workflow](AGENT_WORKFLOW.md) · [Optional model steps A–C](#optional-model-steps)
+
+## Check installed features
+
+Use the installed CLI's help; a newer guide does not upgrade an older package.
+The examples use POSIX shell redirection; save the prompt as UTF-8. If your
+shell does not support this form of redirection, use an inline `--prompt`
+or a compatible shell. Use a new local file, not a private project or credential.
+
+```sh
+pixelforge --help
+pixelforge guide --help
+pixelforge brief --help
+pixelforge plan --help
+pixelforge ask --help
+```
+
+Only run commands whose names/options appear in your installed help.
+The 12 examples below use the same benign puzzle scenario in the
+[versioned acceptance corpus](../tests/fixtures/prompt-acceptance-corpus.json).
+The flags record explicit decisions, not model inference. On a revision
+that supports the listed locales and options, each Markdown brief has
+eight unchecked acceptance items. If an older release lacks a selected locale
+or option, use a supported locale or skip the unavailable option and review
+the remaining checklist; do not infer support from this page.
+Command names and parser help stay English. These examples do not test
+real model replies or native translation quality.
+
+## en
+
+**English**
+
+Start without an AI model. Save this example as a new UTF-8 text file named `idea.txt`, then open a terminal in its folder. Check the [installed commands](#check-installed-features) first.
+
+```text
+Plan a tiny portrait pixel-art puzzle: tap tiles to guide a seed to its pot. Use a 16×16 grid, a 192×320 logical canvas and at most 12 opaque colors.
+Keep the move limit undecided. Button labels: “Start” and “Try again”.
+```
+
+```sh
+pixelforge guide --lang en
+pixelforge brief --lang en --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+These two offline commands print a guide and a deterministic brief. Review the eight unchecked items and your explicit design choices; nothing is built or sent to a model. Change the example to your own idea when ready.
+
+Optional: if `plan --help` lists `--preview`, preview the request messages using [step A](#optional-model-steps) below. It prints your text and the public planning instruction, not a model answer. Otherwise skip A. Review the text locally and do not include secrets.
+
+Only when you choose to send the reviewed idea, configure your own compatible model and run step B. The text is sent to that provider and charges may apply; its draft is never applied automatically. For an existing project, write a separate approved review request in `approved-review.txt` and choose step C. Read-only review can send permitted project text to your model but does not edit files. Approve edits separately, then verify, build and test before checking off any item.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## tg
+
+**Тоҷикӣ**
+
+Бе модели зеҳни сунъӣ оғоз кунед. Ин намунаро дар файли нави матнии UTF-8 бо номи `idea.txt` нигоҳ доред ва терминалро дар ҳамон ҷузвдон кушоед. Аввал [фармонҳои насбшударо](#check-installed-features) санҷед.
+
+```text
+Нақшаи бозии хурди пикселии муаммоӣ барои экрани амудӣ: бо ламс тайлҳоро тағйир дода, тухмиро ба гулдон расонед. Шабака 16×16, андозаи мантиқии тасвир 192×320 ва то 12 ранги ношаффоф.
+Ҳадди ҳаракатҳоро ҳоло муайян накунед. Тугмаҳо: «Оғоз» ва «Боз аз нав».
+```
+
+```sh
+pixelforge guide --lang tg
+pixelforge brief --lang tg --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Ин ду фармони офлайн роҳнамо ва нақшаи пешакӣ бо қоидаҳои муқарраршударо нишон медиҳанд. Ҳашт банди носанҷида ва қарорҳои интихобкардаатонро баррасӣ кунед: бозӣ сохта намешавад ва ба модел чизе фиристода намешавад. Баъд намунаро бо идеяи худ иваз кунед.
+
+Ихтиёрӣ: агар `plan --help` имкони `--preview`-ро нишон диҳад, бо қадами A паёмҳои дархостро пешакӣ бинед. Ин матни шумо ва дастури умумии банақшагирӣ аст, на ҷавоби модел. Агар имконият набошад, A-ро гузаред. Матнро маҳаллӣ санҷед ва маълумоти махфӣ нагузоред.
+
+Фақат вақте ки худатон фиристодани идеяи баррасишударо мехоҳед, модели мувофиқи худро танзим кунед ва қадами B-ро иҷро кунед. Матн ба провайдери интихобшуда меравад ва эҳтимоли хароҷот ҳаст; нақша худкор татбиқ намешавад. Барои лоиҳаи мавҷуда дар `approved-review.txt` дархости ҷудогонаи тасдиқшуда нависед ва қадами C-ро интихоб кунед. Баррасии танҳо-хондан метавонад матни иҷозатдодашудаи лоиҳаро ба модел фиристад, вале файлҳоро иваз намекунад. Тағйиротро ҷудогона тасдиқ кунед ва танҳо баъди санҷиш, сохт ва озмоиши бозӣ бандҳоро қайд кунед.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## ru
+
+**Русский**
+
+Начните без модели ИИ. Сохраните пример как новый текстовый файл UTF-8 `idea.txt` и откройте терминал в его папке. Сначала проверьте [установленные команды](#check-installed-features).
+
+```text
+Спланируй небольшую пиксельную головоломку для вертикального экрана: касанием плиток направляем семечко в горшок. Сетка 16×16, логический холст 192×320 и не более 12 непрозрачных цветов.
+Лимит ходов пока не определяй. Кнопки: «Начать» и «Ещё раз».
+```
+
+```sh
+pixelforge guide --lang ru
+pixelforge brief --lang ru --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Эти две офлайн-команды печатают руководство и детерминированный черновик. Проверьте восемь ещё не выполненных пунктов и явно выбранные параметры; игра не создаётся, запрос модели не отправляется. Затем замените пример своей идеей.
+
+Необязательно: если `plan --help` показывает `--preview`, просмотрите сообщения запроса на шаге A. Это ваш текст и публичная инструкция планирования, а не ответ модели. Иначе пропустите A. Проверьте текст локально и не включайте секреты.
+
+Только когда сами решите отправить проверенную идею, настройте совместимую модель и выполните шаг B. Текст уйдёт выбранному провайдеру, возможна оплата; черновик не применяется автоматически. Для существующего проекта подготовьте отдельный согласованный запрос в `approved-review.txt` и выберите шаг C. Режим только чтения может передать модели разрешённый текст проекта, но не меняет файлы. Отдельно утвердите изменения, затем проверьте, соберите и протестируйте игру, прежде чем отмечать пункты.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## uz
+
+**Oʻzbekcha**
+
+AI modelisiz boshlang. Namunani UTF-8 formatidagi yangi `idea.txt` matn fayliga saqlang va shu papkada terminalni oching. Avval [o‘rnatilgan buyruqlarni](#check-installed-features) tekshiring.
+
+```text
+Portret ekran uchun kichik pikselli boshqotirma rejasini tuz: kataklarga tegib, urug‘ni gultuvakka yetkazamiz. 16×16 katak, 192×320 mantiqiy kanvas va ko‘pi bilan 12 ta shaffof bo‘lmagan rang.
+Yurishlar chegarasini hozircha belgilama. Tugmalar: «Boshlash» va «Qayta urinish».
+```
+
+```sh
+pixelforge guide --lang uz
+pixelforge brief --lang uz --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Bu ikki oflayn buyruq qo‘llanma va qat’iy qoidalarga asoslangan reja chiqaradi. Sakkizta hali tekshirilmagan bandni hamda o‘zingiz belgilagan dizayn qarorlarini ko‘rib chiqing. O‘yin yaratilmaydi va modelga so‘rov yuborilmaydi. So‘ng namunani o‘z g‘oyangizga almashtiring.
+
+Ixtiyoriy: `plan --help` ro‘yxatida `--preview` bo‘lsa, A qadam orqali so‘rov xabarlarini oldindan ko‘ring. Bu sizning matningiz va ochiq rejalashtirish ko‘rsatmasi, model javobi emas. Aks holda A qadamni o‘tkazing. Matnni mahalliy tekshiring, maxfiy ma’lumot kiritmang.
+
+Ko‘rib chiqilgan g‘oyani yuborishni o‘zingiz tanlasangizgina mos modelni sozlang va B qadamni bajaring. Matn tanlangan provayderga yuboriladi, xarajat bo‘lishi mumkin; reja avtomatik qo‘llanmaydi. Mavjud loyiha uchun `approved-review.txt` faylida alohida tasdiqlangan so‘rov yozib, C qadamni tanlang. Faqat o‘qish rejimi loyihaning ruxsat etilgan matnini modelga uzatishi mumkin, lekin fayllarni o‘zgartirmaydi. O‘zgartirishlarni alohida tasdiqlang; bandlarni belgilashdan oldin tekshiring, yig‘ing va o‘yinni sinang.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## tr
+
+**Türkçe**
+
+Yapay zekâ modeli olmadan başlayın. Örneği `idea.txt` adlı yeni bir UTF-8 metin dosyasına kaydedin ve terminali o klasörde açın. Önce [kurulu komutları](#check-installed-features) kontrol edin.
+
+```text
+Dikey ekrana uygun küçük bir piksel bulmacası planla: karolara dokunarak tohumu saksıya ulaştıralım. 16×16 karo ızgarası, 192×320 mantıksal tuval ve en fazla 12 opak renk.
+Hamle sınırı şimdilik belirsiz kalsın. Düğmeler: “Başla” ve “Tekrar dene”.
+```
+
+```sh
+pixelforge guide --lang tr
+pixelforge brief --lang tr --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Bu iki çevrimdışı komut bir kılavuz ve belirli kurallarla oluşturulan bir taslak yazdırır. Sekiz işaretlenmemiş kontrolü ve açıkça seçtiğiniz tasarım kararlarını gözden geçirin; oyun oluşturulmaz, modele istek gönderilmez. Ardından örneği kendi fikrinizle değiştirin.
+
+İsteğe bağlı: `plan --help` içinde `--preview` varsa A adımında istek mesajlarını önizleyin. Çıktı sizin metniniz ve herkese açık planlama talimatıdır; model yanıtı değildir. Yoksa A'yı atlayın. Metni yerel olarak inceleyin, gizli bilgi eklemeyin.
+
+Yalnızca gözden geçirdiğiniz fikri göndermeyi seçtiğinizde uyumlu modelinizi yapılandırın ve B adımını çalıştırın. Metin seçtiğiniz sağlayıcıya gönderilir ve ücret oluşabilir; taslak otomatik uygulanmaz. Var olan proje için `approved-review.txt` dosyasına ayrı bir onaylı inceleme isteği yazın ve C adımını seçin. Salt okunur inceleme izin verilen proje metnini modele gönderebilir, ancak dosyaları değiştirmez. Düzenlemeleri ayrıca onaylayın; maddeleri işaretlemeden önce doğrulayın, derleyin ve oyunu test edin.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## es
+
+**Español**
+
+Empieza sin un modelo de IA. Guarda este ejemplo en un archivo de texto UTF-8 nuevo llamado `idea.txt` y abre la terminal en esa carpeta. Comprueba primero los [comandos instalados](#check-installed-features).
+
+```text
+Planifica un pequeño puzle de píxeles en vertical: toca las casillas para llevar una semilla a su maceta. Cuadrícula de 16×16, lienzo lógico de 192×320 y hasta 12 colores opacos.
+Deja sin decidir el límite de movimientos. Botones: «Empezar» y «Reintentar».
+```
+
+```sh
+pixelforge guide --lang es
+pixelforge brief --lang es --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Estos dos comandos sin conexión muestran una guía y un borrador determinista. Revisa los ocho puntos pendientes y las decisiones de diseño elegidas explícitamente; no se crea un juego ni se envía una solicitud a un modelo. Después, sustituye el ejemplo por tu idea.
+
+Opcional: si `plan --help` incluye `--preview`, examina los mensajes de la solicitud con el paso A. Verás tu texto y la instrucción pública de planificación, no una respuesta del modelo. Si no aparece, omite A. Revisa el texto localmente y no incluyas secretos.
+
+Solo si decides enviar la idea revisada, configura tu modelo compatible y ejecuta B. El texto se envía al proveedor elegido y puede generar cargos; el borrador no se aplica automáticamente. Para un proyecto existente, redacta una solicitud de revisión aprobada y separada en `approved-review.txt` y elige C. La revisión de solo lectura puede enviar al modelo texto permitido del proyecto, pero no modifica archivos. Aprueba las ediciones por separado; verifica, compila y prueba el juego antes de marcar los puntos.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## fr
+
+**Français**
+
+Commencez sans modèle d’IA. Enregistrez cet exemple dans un nouveau fichier texte UTF-8 nommé `idea.txt`, puis ouvrez un terminal dans ce dossier. Vérifiez d’abord les [commandes installées](#check-installed-features).
+
+```text
+Prépare le plan d'un petit puzzle en pixel art, en portrait : on touche les cases pour guider une graine vers son pot. Grille de 16×16, toile logique de 192×320 et au plus 12 couleurs opaques.
+Laisse la limite de coups à décider. Boutons : « Démarrer » et « Réessayer ».
+```
+
+```sh
+pixelforge guide --lang fr
+pixelforge brief --lang fr --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Ces deux commandes hors ligne affichent un guide et un brouillon déterministe. Relisez les huit points non cochés et les choix de conception explicites : aucun jeu n'est créé et aucune requête n'est envoyée à un modèle. Remplacez ensuite l’exemple par votre idée.
+
+Facultatif : si `plan --help` indique `--preview`, examinez les messages de la requête à l’étape A. Il s’agit de votre texte et de l’instruction publique de planification, non d’une réponse du modèle. Sinon, ignorez A. Relisez le texte localement, sans données secrètes.
+
+Uniquement si vous choisissez d’envoyer l’idée relue, configurez votre modèle compatible et lancez B. Le texte est envoyé au fournisseur choisi, avec des frais possibles ; le brouillon n’est jamais appliqué automatiquement. Pour un projet existant, rédigez une demande de revue distincte et approuvée dans `approved-review.txt`, puis choisissez C. La revue en lecture seule peut transmettre au modèle le texte autorisé du projet, sans modifier les fichiers. Approuvez les modifications séparément ; vérifiez, compilez et testez le jeu avant de cocher les points.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## de
+
+**Deutsch**
+
+Beginne ohne KI-Modell. Speichere dieses Beispiel in einer neuen UTF-8-Textdatei namens `idea.txt` und öffne das Terminal in diesem Ordner. Prüfe zuerst die [installierten Befehle](#check-installed-features).
+
+```text
+Plane ein kleines Pixelrätsel im Hochformat: Durch Antippen der Kacheln gelangt ein Samen zum Blumentopf. 16×16-Kachelraster, logische Leinwand 192×320 und höchstens 12 deckende Farben.
+Lass das Zuglimit offen. Schaltflächen: „Start“ und „Erneut versuchen“.
+```
+
+```sh
+pixelforge guide --lang de
+pixelforge brief --lang de --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Diese beiden Offline-Befehle zeigen eine Anleitung und einen deterministischen Entwurf. Prüfe die acht noch offenen Punkte und deine ausdrücklich gewählten Entwurfsentscheidungen. Es wird kein Spiel erstellt und keine Modellanfrage gesendet. Ersetze das Beispiel anschließend durch deine eigene Idee.
+
+Optional: Falls `plan --help` die Option `--preview` enthält, betrachte die Anfragenachrichten mit Schritt A. Die Ausgabe enthält deinen Text und die öffentliche Planungsanweisung, keine Modellantwort. Andernfalls überspringe A. Prüfe den Text lokal und füge keine Geheimnisse ein.
+
+Nur wenn du die geprüfte Idee bewusst senden möchtest, konfiguriere dein kompatibles Modell und führe B aus. Der Text wird an den ausgewählten Anbieter übertragen; dabei können Kosten entstehen. Der Entwurf wird nicht automatisch umgesetzt. Für ein vorhandenes Projekt schreibe eine separate freigegebene Prüfungsanfrage in `approved-review.txt` und wähle C. Die schreibgeschützte Prüfung kann zulässigen Projekttext ans Modell senden, verändert aber keine Dateien. Gib Änderungen einzeln frei; prüfe, baue und teste das Spiel, bevor du Punkte abhakst.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## pt
+
+**Português**
+
+Comece sem um modelo de IA. Salve este exemplo em um novo arquivo de texto UTF-8 chamado `idea.txt` e abra o terminal nessa pasta. Confira primeiro os [comandos instalados](#check-installed-features).
+
+```text
+Planeje um pequeno quebra-cabeça em pixel art na vertical: toque nas peças para levar uma semente ao vaso. Grade 16×16, tela lógica 192×320 e até 12 cores opacas.
+Deixe o limite de movimentos em aberto. Botões: «Começar» e «Tentar de novo».
+```
+
+```sh
+pixelforge guide --lang pt
+pixelforge brief --lang pt --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Estes dois comandos offline mostram um guia e um rascunho determinístico. Revise os oito itens ainda não marcados e as decisões de design escolhidas explicitamente; nenhum jogo é criado e nenhuma solicitação é enviada ao modelo. Depois, troque o exemplo pela sua ideia.
+
+Opcional: se `plan --help` listar `--preview`, examine as mensagens da solicitação com a etapa A. A saída contém seu texto e a instrução pública de planejamento, não uma resposta do modelo. Caso contrário, pule A. Revise o texto localmente e não inclua segredos.
+
+Somente quando decidir enviar a ideia revisada, configure o seu modelo compatível e execute B. O texto vai ao provedor escolhido e pode gerar custos; o rascunho não é aplicado automaticamente. Para um projeto existente, escreva uma solicitação de revisão separada e aprovada em `approved-review.txt` e escolha C. A revisão somente leitura pode enviar ao modelo texto permitido do projeto, mas não altera arquivos. Aprove as edições separadamente; verifique, compile e teste o jogo antes de marcar os itens.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## it
+
+**Italiano**
+
+Inizia senza un modello di IA. Salva questo esempio in un nuovo file di testo UTF-8 chiamato `idea.txt` e apri il terminale in quella cartella. Verifica prima i [comandi installati](#check-installed-features).
+
+```text
+Prepara il piano di un piccolo rompicapo in pixel art, in verticale: tocca le tessere per guidare un seme al suo vaso. Usa una griglia di tessere 16×16, una tela logica di 192×320 e al massimo 12 colori opachi.
+Lascia ancora da decidere il limite di mosse. Pulsanti: «Inizia» e «Riprova».
+```
+
+```sh
+pixelforge guide --lang it
+pixelforge brief --lang it --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Questi due comandi offline mostrano una guida e una bozza deterministica. Rileggi gli otto punti non ancora spuntati e le decisioni progettuali scelte esplicitamente; non viene creato un gioco né inviata una richiesta al modello. Sostituisci poi l’esempio con la tua idea.
+
+Facoltativo: se `plan --help` indica `--preview`, esamina i messaggi della richiesta con il passaggio A. Vedrai il tuo testo e l’istruzione pubblica di pianificazione, non una risposta del modello. Altrimenti salta A. Controlla il testo in locale e non includere segreti.
+
+Solo se scegli di inviare l’idea già esaminata, configura il tuo modello compatibile ed esegui B. Il testo viene inviato al fornitore scelto e possono esserci costi; la bozza non viene applicata automaticamente. Per un progetto esistente, scrivi una richiesta di revisione separata e approvata in `approved-review.txt` e scegli C. La revisione in sola lettura può inviare al modello il testo consentito del progetto, ma non modifica file. Approva separatamente le modifiche, poi verifica, compila e prova il gioco prima di spuntare i punti.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## id
+
+**Bahasa Indonesia**
+
+Mulailah tanpa model AI. Simpan contoh ini sebagai berkas teks UTF-8 baru bernama `idea.txt`, lalu buka terminal di folder tersebut. Periksa dahulu [perintah yang terpasang](#check-installed-features).
+
+```text
+Rencanakan teka-teki pixel art kecil dengan layar potret: sentuh petak untuk mengarahkan benih ke potnya. Gunakan kisi petak 16×16, kanvas logis 192×320, dan paling banyak 12 warna opak.
+Biarkan batas langkah belum ditentukan. Tombol: “Mulai” dan “Coba lagi”.
+```
+
+```sh
+pixelforge guide --lang id
+pixelforge brief --lang id --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Dua perintah luring ini menampilkan panduan dan draf berdasarkan aturan tetap. Tinjau delapan butir yang belum dicentang beserta pilihan desain yang ditetapkan secara eksplisit; game tidak dibuat dan permintaan tidak dikirim ke model. Setelah itu, ganti contoh dengan ide sendiri.
+
+Opsional: jika `plan --help` menampilkan `--preview`, lihat pratinjau pesan permintaan pada langkah A. Hasilnya adalah teks Anda dan instruksi perencanaan publik, bukan jawaban model. Jika tidak tersedia, lewati A. Tinjau teks secara lokal dan jangan sertakan rahasia.
+
+Hanya jika Anda memilih mengirim ide yang telah ditinjau, konfigurasikan model yang kompatibel lalu jalankan B. Teks dikirim ke penyedia pilihan dan biaya mungkin dikenakan; draf tidak diterapkan otomatis. Untuk proyek yang sudah ada, tulis permintaan tinjauan terpisah yang telah disetujui dalam `approved-review.txt` dan pilih C. Tinjauan hanya-baca dapat mengirim teks proyek yang diizinkan kepada model, tetapi tidak mengubah berkas. Setujui penyuntingan secara terpisah; verifikasi, bangun, dan uji game sebelum mencentang butir.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## az
+
+**Azərbaycanca**
+
+Süni intellekt modeli olmadan başlayın. Bu nümunəni `idea.txt` adlı yeni UTF-8 mətn faylında saxlayın və terminalı həmin qovluqda açın. Əvvəlcə [quraşdırılmış əmrləri](#check-installed-features) yoxlayın.
+
+```text
+Şaquli ekran üçün kiçik piksel üslublu tapmaca planlaşdır: xanalara toxunaraq toxumu dibçəyə çatdır. 16×16 ölçülü xanalar, 192×320 məntiqi kətan və ən çox 12 qeyri-şəffaf rəng istifadə et.
+Gedişlərin say həddini hələ müəyyən etmə. Düymələr: «Başla» və «Yenidən cəhd et».
+```
+
+```sh
+pixelforge guide --lang az
+pixelforge brief --lang az --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+Bu iki oflayn əmr bələdçi və sabit qaydalar əsasında hazırlanmış qaralama göstərir. Hələ işarələnməmiş səkkiz bəndi və açıq şəkildə seçilmiş dizayn qərarlarını nəzərdən keçirin. Oyun yaradılmır və modelə sorğu göndərilmir. Sonra nümunəni öz ideyanızla əvəz edin.
+
+İstəyə bağlı: `plan --help` siyahısında `--preview` varsa, A addımı ilə sorğu mesajlarına öncədən baxın. Çıxış sizin mətniniz və açıq planlaşdırma təlimatıdır, model cavabı deyil. Əks halda A addımını keçin. Mətni yerli olaraq yoxlayın, məxfi məlumat daxil etməyin.
+
+Yalnız nəzərdən keçirilmiş ideyanı göndərməyi özünüz seçəndə uyğun modelinizi sazlayın və B addımını icra edin. Mətn seçilmiş provayderə göndərilir və ödəniş yarana bilər; qaralama avtomatik tətbiq edilmir. Mövcud layihə üçün ayrıca təsdiqlənmiş baxış sorğusunu `approved-review.txt` faylında yazın və C addımını seçin. Yalnız oxuma rejimində baxış modelə icazəli layihə mətnini göndərə bilər, amma faylları dəyişmir. Düzəlişləri ayrıca təsdiqləyin; bəndləri işarələməzdən əvvəl yoxlayın, yığın və oyunu sınaqdan keçirin.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## Optional model steps
+
+**A. Offline request preview, when supported.** Check that
+`pixelforge plan --help` explicitly lists `--preview` before using this command.
+If not, skip A and continue offline with `brief`. No configured model is needed
+for preview. Review the JSON array locally: it contains the public planning
+instruction and the supplied request, not settings or an AI answer. It does not
+contact a provider, access a workspace, create files, dispatch tools or run checks.
+
+```sh
+pixelforge plan --preview --stdin < idea.txt
+```
+
+**B. Explicit model request, only if you choose.** First [connect your own
+compatible model](../README.md#2-connect-a-model-when-you-need-ai-assistance).
+`check-config` validates local settings only, not provider availability.
+On a version with `plan` and `--stdin`, deliberately reviewed text may be sent
+using the command below. Provider charges may apply. It receives only a
+text planning draft; no workspace is read, no code/asset/build/test is produced,
+and the answer is not automatically applied. Do not run it for these offline examples.
+
+```sh
+pixelforge plan --stdin < idea.txt
+```
+
+**C. Separate read-only workspace review, when ready.** Create a separate
+UTF-8 `approved-review.txt` containing only decisions you intend to share.
+Select an existing project (replace `./your-game` with your chosen path) and
+confirm installed `ask --help` lists `--read-only` and `--stdin`. This is a
+model-assisted command: the provider may receive your prompt and permitted
+project text, and charges may apply. It does not edit the project or create
+a local run trace. Do not run it for the offline examples.
+
+```sh
+pixelforge ask --read-only --workspace ./your-game --stdin < approved-review.txt
+```
+
+Do not automatically reuse an entire model reply as instructions. Approve a
+separate focused change before choosing normal `ask`. Follow the
+[review-and-test workflow](AGENT_WORKFLOW.md) on your actual project.
+Static verification, a build, gameplay and physical phone checks are distinct;
+only mark acceptance items complete after the relevant checks really run.
+
+[Return to language choice](#first-steps-with-pixelforge)

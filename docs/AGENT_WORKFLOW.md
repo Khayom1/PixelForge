@@ -1,11 +1,17 @@
 # From an idea to a pixel-art game brief
 
 PixelForge is the development agent; the Phaser starter is a project scaffold,
-not PixelForge itself. Draft and review an idea offline first. When the installed CLI supports it,
-`plan` can explicitly send a reviewed idea to your configured model before a
-project exists. Use `ask` for later, deliberate workspace-based review or edits.
+not PixelForge itself. Draft and review an idea offline first.
+`plan --preview` can show the request locally before `plan` explicitly
+sends a reviewed idea to your configured model, even before a project exists. Use `ask` for later, deliberate workspace-based review or edits.
 
 ## Choose a command guide in your language
+
+Start with the [12-language first-step walkthrough](FIRST_STEPS.md) for an
+ordinary prompt, an offline brief and optional offline request preview,
+with clearly separated model-assisted planning and read-only review.
+The walkthrough explains how to check installed help on older revisions;
+its offline steps do not require a provider.
 
 ```sh
 pixelforge guide --lang tg
@@ -407,13 +413,27 @@ Choose the next step according to what you actually need:
 | Goal | Command | Does the selected provider receive data? |
 |---|---|---|
 | Organize an idea without a model | `brief` | No; deterministic local checklist |
+| Examine the exact planning messages | `plan --preview` | No; only the public planning template and supplied user text |
 | Interpret an idea before a project exists | `plan` | Yes; the explicitly supplied text and specialized planning instruction |
 | Review an existing project | `ask --read-only --workspace ...` | Yes; the prompt and any permitted text reads |
 | Apply an approved change | Normal `ask --workspace ...` | Yes; guarded model-directed operations |
 
-This source includes `plan`; check `pixelforge --help` and
-`pixelforge plan --help` if using an older revision. Use `brief` instead
-on builds without `plan`. For the model-assisted route, set up your own
+This source includes `plan` and `plan --preview`; check installed help
+if using an older revision. Use `brief` instead on builds without `plan`.
+For an offline look at the exact public planning instruction and user
+message, run the following (no model settings needed):
+
+```sh
+pixelforge plan --preview --prompt "Барои Android як муаммои пикселӣ ба нақша гир."
+```
+
+The JSON array on stdout contains only these two messages, with text safely
+escaped. Stderr explicitly states that no provider was contacted. You can
+also use `--preview --stdin` with input you deliberately supply. The same
+validated message builder is used for actual planning; the preview does
+not include model settings or a model answer and does not assess provider
+availability. The supplied user message may itself contain private text;
+review it locally before sharing. For the model-assisted route, set up your own
 chosen compatible text-chat endpoint and model, then use `pixelforge check-config` for the existing
 local settings check. It does not contact the model or prove that the
 provider will respond. Do not configure or share a credential for this
@@ -501,10 +521,21 @@ pixelforge check-config --lang tg
 ```
 
 This changes presentation only; the same four setting names, underlying
-checks and exit status apply, and raw setting values are not printed.
-Use a UTF-8 terminal, or omit the option for JSON. CLI flags and parser
-errors remain English. Unlike `brief` and `check-config`,
-`ask` does contact your selected model. Do not put credentials in the prompt.
+checks and validation exit status apply, and raw setting values are not printed.
+For a UTF-8-aware reader or redirected output when the ordinary text stream
+cannot encode the selected language, choose the explicit byte-output option:
+
+```sh
+pixelforge check-config --lang tg --utf8
+```
+
+The option requires `--lang` and an open binary stdout stream. It writes
+UTF-8 bytes to that stream without changing its encoding or opening files.
+Without the flag, the original localized behavior remains; omit `--lang`
+for the original full JSON. Use installed help on older revisions. Command
+flags and parser errors remain English. Unlike `brief`, `plan --preview`
+and `check-config`, `plan` without preview and `ask` do contact your selected
+model. Do not put credentials in the prompt.
 
 Point the agent at the project context and ask for a specific deliverable:
 

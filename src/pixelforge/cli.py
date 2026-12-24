@@ -23,7 +23,13 @@ from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.config_text import CONFIG_TEXT_LANGUAGES, render_config_text
-from pixelforge.planning import PLAN_NOTICE, generate_game_plan, validate_plan_prompt
+from pixelforge.planning import (
+    PLAN_NOTICE,
+    PLAN_PREVIEW_NOTICE,
+    build_plan_messages,
+    generate_game_plan,
+    validate_plan_prompt,
+)
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.review_evidence import ReviewEvidence
@@ -104,14 +110,18 @@ def build_parser() -> argparse.ArgumentParser:
         "plan", help="Ask your configured model for a text-only 2D pixel-art game plan.",
         description="Send your explicitly supplied prompt to your configured model for one "
         "text-only planning reply; no workspace, no tools, no project file access, no edits "
-        "or tests. Provider requests may incur provider charges. Use brief for offline "
-        "deterministic planning instead.",
+        "or tests. Provider requests may incur provider charges. Use --preview to examine "
+        "request messages without a provider call, or brief for offline deterministic planning.",
     )
     plan_input = plan.add_mutually_exclusive_group(required=True)
     plan_input.add_argument("--prompt", help="Describe the 2D game, feature, or fix inline")
     plan_input.add_argument(
         "--stdin", action="store_true",
-        help="Send piped UTF-8 prompt text to the model (optional BOM; up to 64 KiB including the marker)",
+        help="Accept piped UTF-8 prompt text (optional BOM; up to 64 KiB including the marker)",
+    )
+    plan.add_argument(
+        "--preview", action="store_true",
+        help="Print only the two request messages as JSON with no provider contacted; not a model answer",
     )
 
     brief = sub.add_parser(
@@ -191,6 +201,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Opt in to human-readable text: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
         "id Indonesian, az Azerbaijani. Omit for unchanged JSON.",
+    )
+    check_config.add_argument(
+        "--utf8", action="store_true",
+        help="With --lang, write UTF-8 bytes to stdout for a UTF-8-aware reader or redirected file. "
+        "Does not change the terminal encoding. Omit to use the existing text stream.",
     )
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser(
@@ -359,9 +374,28 @@ def main() -> None:
             return
 
         if args.command == "check-config":
+            binary_stdout = None
+            if args.utf8:
+                if args.language is None:
+                    print("PixelForge check-config: --utf8 requires --lang.", file=sys.stderr)
+                    raise SystemExit(2)
+                binary_stdout = getattr(sys.stdout, "buffer", None)
+                if (binary_stdout is None or getattr(binary_stdout, "closed", False)
+                        or not callable(getattr(binary_stdout, "write", None))
+                        or not callable(getattr(binary_stdout, "flush", None))):
+                    print("PixelForge check-config: --utf8 requires an open binary stdout stream; "
+                          "omit --utf8 to use the existing text stream.", file=sys.stderr)
+                    raise SystemExit(2)
             result = check_model_setup()
             if args.language is None:
                 print(json.dumps(result, indent=2))
+            elif binary_stdout is not None:
+                # Explicitly select UTF-8 for the existing stdout stream, not
+                # a new file and not a global terminal/stream reconfiguration.
+                payload = (render_config_text(result, args.language) + "\n").encode("utf-8")
+                if binary_stdout.write(payload) != len(payload):
+                    raise OSError("Could not write the complete UTF-8 setup report.")
+                binary_stdout.flush()
             else:
                 try:
                     print(render_config_text(result, args.language))
@@ -382,6 +416,12 @@ def main() -> None:
                         "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
                     )
                 prompt = read_brief_input(sys.stdin.buffer)
+            if args.preview:
+                # Share the exact validated message builder with actual planning.
+                # Escape control text using ASCII-safe JSON; never inspect model settings.
+                print(json.dumps(build_plan_messages(prompt), indent=2))
+                print(PLAN_PREVIEW_NOTICE, file=sys.stderr)
+                return
             validate_plan_prompt(prompt)
             settings = Settings.from_env()
             settings.validate_for_model_use()

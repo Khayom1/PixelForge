@@ -162,6 +162,39 @@ and property-level regression, not a language-model benchmark. Review the
 [explicitly scripted Tajik example](AGENT_WORKFLOW.md#optional-ask-a-model-for-a-draft-before-creating-a-workspace)
 for the output contract.
 
+## Multilingual first-step walkthrough acceptance
+
+The [12-language first-step documentation](FIRST_STEPS.md) reuses one
+benign scenario from the 36-prompt corpus. It includes a deterministic
+offline brief, an optional preview, and explicitly separate model-assisted
+planning and workspace-review instructions. These are onboarding examples,
+not AI answers or generated games.
+
+```sh
+python -m pytest tests/test_first_steps_docs.py
+```
+
+This suite checks local documentation links and exact frozen prompt/command
+examples, confirms the installed guide/brief/plan/ask help, and performs
+the actual offline guide, brief and (when supported) preview invocations
+for all 12 languages. Only fixed offline argument lists are executed;
+the documented model-request commands are never run. The fixture prevents
+workspace/model initialization and network calls, checks the original request
+and eight still-unchecked acceptance items, and requires no generated files.
+It does not assess model understanding or native translation quality.
+
+The default requires the installed `plan --preview` feature. For an
+explicitly older revision that has `plan` but predates the preview option,
+set `PIXELFORGE_FIRST_STEPS_EXPECT_PREVIEW=0`: the help test then requires
+the option to be absent and the 12 guide/brief examples still run. It does
+not claim that preview ran on that baseline. Use the default for a source
+version with preview; losing the option must fail the strict test.
+
+Execute the test from the source checkout (or point it at that checkout's
+documentation when testing a separately installed local wheel). Actual provider
+requests, game assets, model quality, builds, gameplay and physical devices
+are outside this onboarding smoke.
+
 ## Optional browser fixture
 
 The [Phaser touch regression](../tests/phaser-touch.md) explains the optional local Chromium fixture.

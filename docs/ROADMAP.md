@@ -16,7 +16,8 @@ general-purpose AI studio are not shipped.
 - [x] Explicit offline `scene-flow` planning profile in all 12 brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
 - [x] Explicit offline `input-accessibility` planning profile in all 12 brief languages, with binding/release/recovery decisions and two unchecked input/usability acceptance items. No new input-device support, game changes or accessibility testing.
 - [x] Static `guide --lang` command in 12 languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
-- [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in human-readable status in 12 languages; unchanged validation and no provider check).
+- [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in human-readable status in 12 languages, with explicit UTF-8 byte output to the existing stdout stream; unchanged validation and no provider check).
+- [x] Offline `plan --preview`: inspect the public planning instruction and exact submitted user message as JSON, without provider or model-settings access. Same validated message builder as actual planning; not an AI-generated answer.
 - [x] Explicit workspace-free `plan` with one model-dependent text completion from inline or UTF-8 stdin. No project reads/writes, tools, traces or implementation; provider charges may apply, and response quality depends on the selected model.
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).

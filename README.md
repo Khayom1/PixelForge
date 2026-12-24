@@ -13,7 +13,7 @@ or replacement for testing your game.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 **Python 3.11+ · Phaser 3 / Vite · v0.2.0**
 
-[Quick start](#quick-start) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+[Quick start](#quick-start) · [First steps in 12 languages](docs/FIRST_STEPS.md) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 ## What you can do today
 
@@ -200,10 +200,20 @@ privately in the environment if your provider requires them. Do not put API keys
 in generated games or committed files. `check-config` checks local settings only;
 it does not validate credentials or model availability. It keeps JSON output
 by default; use `pixelforge check-config --lang tg` (or `--language tg`)
-for a readable status in a language listed by `check-config --help`. The
-localized view does not expose raw model names, endpoint values or credentials. Exit statuses
-and validation remain unchanged: 0 if settings pass local checks, 2 if they
-need changes. Optional
+for a readable status in a language listed by `check-config --help`. For
+a UTF-8-aware reader or redirected output when the current text stream
+cannot encode that language, explicitly choose:
+
+```bash
+pixelforge check-config --lang tg --utf8
+```
+
+The flag writes UTF-8 bytes to the existing stdout buffer, not a new file
+or a changed terminal configuration. It requires `--lang` and an open
+binary stdout stream. Without it, the original text behavior is unchanged;
+omit `--lang` for the original full JSON. The localized view does not expose
+raw model names, endpoint values or credentials. Local validation and its
+result exit status remain unchanged: 0 if settings pass, 2 if they need changes. Optional
 `pixelforge diagnose` makes real requests to your configured endpoint and may
 incur provider usage or cost. Neither command is needed for offline planning or
 scaffolding.
@@ -238,6 +248,26 @@ credentials or sensitive project data in the request.
 
 To send text that you have explicitly reviewed, `plan --stdin` accepts
 piped UTF-8 input (up to 64 KiB including an optional leading BOM).
+
+To examine the exact request messages before deciding whether to send them,
+use an offline preview:
+
+```bash
+pixelforge plan --preview --prompt "Барои Android як муаммои пикселӣ ба нақша гир."
+```
+
+The preview prints an ASCII-safe JSON array with only the public PixelForge
+planning instruction and your literal supplied user text on stdout; stderr
+states that no provider was contacted. The same validated message builder
+is used when `plan` actually sends a request. No model settings, endpoint,
+credentials, tool schemas, project files or model replies are included.
+This is not an AI-generated plan or a provider availability check. You may
+also explicitly pipe the reviewed text to `plan --preview --stdin` under
+the same input limit. Your prompt itself may contain sensitive text;
+review the JSON locally before sharing or redirecting it. Remove
+`--preview` only when you intentionally want to send the prompt to your
+configured model, which may charge.
+
 For deterministic planning with no provider request, use `brief` instead;
 for review of an actual existing workspace, use `ask --read-only`.
 Nothing in a `plan` reply is automatically applied to a project. See
@@ -297,10 +327,11 @@ offline brief or guarantee that the code builds.
 | `pixelforge guide --lang tg` | Static localized example commands and model/offline distinctions | None |
 | `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
 | `pixelforge plan --prompt "..."` | Specialized text-only planning draft; no workspace or tools | Explicit model request; possible provider cost |
+| `pixelforge plan --preview --prompt "..."` | Examine only the public planning instruction and supplied user text as JSON; no model reply | None |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
 | `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or localized text with `--lang` | None |
-| `pixelforge check-config` | Check model settings locally; default JSON or localized text with `--lang`; exit 2 if settings need changes | None |
+| `pixelforge check-config` | Check model settings locally; default JSON or localized text with `--lang`, optional explicit UTF-8 stdout with `--utf8`; exit 2 if settings need changes | None |
 | `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
 | `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
 | `pixelforge ask --read-only --review-evidence --workspace ./my-game --prompt "..."` | Same review, with fixed aggregate JSON evidence on stderr | Yes |
