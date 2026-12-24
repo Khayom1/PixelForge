@@ -12,7 +12,9 @@ application-owned.
   sprite-animation, tilemap, scene-flow or input-accessibility planning profiles.
   Either `kind` or `controls` can explicitly remain `undecided`; omission
   retains the existing disclosed defaults. These neutral questions do not
-  classify the prompt, select devices or infer requirements. All four
+  classify the prompt, select devices or infer requirements. Optional visual
+  asset provenance is a user-selected design question, never permission
+  verification or actual asset acquisition. All four
   localized surfaces include Simplified Chinese, Hindi and Japanese in
   addition to the original 12 locales. Each command has its own
   supported-locale registry;

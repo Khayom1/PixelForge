@@ -11,6 +11,7 @@ general-purpose AI studio are not shipped.
 - [x] Guarded workspace listing, text reads and writes, static verification, and Phaser scaffolding.
 - [x] Phaser 3 / Vite starter with keyboard and touch controls.
 - [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and localized human-facing brief text in 15 languages (including Simplified Chinese, Hindi and Japanese). Opt-in `undecided` work type and input target ask neutral scope questions without inference; old omitted-choice defaults remain unchanged.
+- [x] Explicit visual asset provenance planning (`--asset-source original|authorized|undecided`) in all 15 brief languages; one unchecked acceptance item, no asset acquisition, permission verification or default inference.
 - [x] Explicit offline `sprite-animation` planning profile in all 15 brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
 - [x] Explicit offline `tilemap` planning profile in all 15 brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
 - [x] Explicit offline `scene-flow` planning profile in all 15 brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
