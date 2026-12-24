@@ -172,7 +172,8 @@ def build_parser() -> argparse.ArgumentParser:
     check_config.add_argument(
         "--language", "--lang", choices=CONFIG_TEXT_LANGUAGES,
         help="Opt in to human-readable text: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
-        "tr Turkish, es Spanish, fr French, de German, pt Portuguese. Omit for unchanged JSON.",
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
+        "id Indonesian, az Azerbaijani. Omit for unchanged JSON.",
     )
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser(
@@ -188,7 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument(
         "--language", "--lang", choices=VERIFY_TEXT_LANGUAGES,
         help="Opt in to a human-readable summary: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
-        "tr Turkish, es Spanish, fr French, de German, pt Portuguese. Omit for unchanged full JSON.",
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
+        "id Indonesian, az Azerbaijani. Omit for unchanged full JSON.",
     )
     guide = sub.add_parser(
         "guide", help="Read a localized offline overview of existing commands.",
@@ -197,7 +199,8 @@ def build_parser() -> argparse.ArgumentParser:
     guide.add_argument(
         "--language", "--lang", choices=GUIDE_LANGUAGES, default="en",
         help="Guide language: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
-        "tr Turkish, es Spanish, fr French, de German, pt Portuguese (default: en). "
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
+        "id Indonesian, az Azerbaijani (default: en). "
         "Does not change other commands or CLI errors.",
     )
     return parser

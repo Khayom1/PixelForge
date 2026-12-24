@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from pixelforge.brief_i18n import BRIEF_LANGUAGES
+
 
 class _Copy(NamedTuple):
     title: str
@@ -263,16 +265,109 @@ _COPY = {
         "Consulte as opções de um comando. O guia em si não lê o projeto nem as definições do "
         "modelo e não envia pedidos ao modelo.",
     ),
+    "it": _Copy(
+        "PixelForge — guida locale ai comandi",
+        "Questi sono solo esempi; nessun comando di esempio è stato eseguito. Sostituisci il "
+        "percorso del progetto e la richiesta con i tuoi. I nomi di comandi e argomenti restano in "
+        "inglese. La lingua della guida e di brief si sceglie esplicitamente; gli errori della CLI "
+        "e --help restano in inglese.",
+        "Offline — non serve un modello",
+        "Prepara un progetto di design modificabile per un gioco 2D in pixel art, senza file o richieste al modello.",
+        "Scrive un nuovo progetto iniziale Phaser in locale, non un gioco completo. Non installa "
+        "dipendenze e non esegue una compilazione.",
+        "Elenca fino a 200 file di un progetto esistente; non compila né prova il gioco.",
+        "Esegue controlli statici limitati sul progetto locale; non compila né avvia il gioco.",
+        "Controlla le impostazioni locali del modello senza contattare il fornitore; non verifica "
+        "le credenziali o la disponibilità del modello.",
+        "Con un modello — le richieste vengono inviate al fornitore configurato",
+        "Esamina un progetto esistente solo tramite elenchi e letture di testo controllati, senza "
+        "modifiche o tracce. La richiesta e i risultati letti possono essere inviati al modello. "
+        "Le evidenze sono conteggi fissi dei risultati e stato di completamento in JSON su stderr, "
+        "non prove di verifica statica, compilazione, gioco o test su dispositivi.",
+        "Chiedi al modello configurato una modifica al progetto. Può scrivere file del progetto "
+        "e salvare una traccia. Controlla le modifiche; le risposte del modello non garantiscono "
+        "il superamento dei test.",
+        "Contatta il fornitore configurato per controllare le funzionalità supportate; può inviare "
+        "una richiesta chat se è impostato un nome di modello. Il fornitore potrebbe addebitare costi.",
+        "Altre informazioni",
+        "Consulta le opzioni di un comando. La guida stessa non legge il progetto o le impostazioni "
+        "del modello e non invia richieste al modello.",
+    ),
+    "id": _Copy(
+        "PixelForge — panduan perintah lokal",
+        "Ini hanya contoh; tidak satu pun perintah contoh dijalankan. Ganti jalur proyek dan "
+        "permintaan contoh dengan milik Anda. Nama perintah dan argumen tetap dalam bahasa Inggris. "
+        "Bahasa panduan dan brief dipilih secara eksplisit; pesan galat CLI dan --help tetap berbahasa Inggris.",
+        "Luring — model tidak diperlukan",
+        "Susun rancangan gim 2D pixel art yang dapat diedit; tanpa berkas atau permintaan ke model.",
+        "Menulis proyek awal Phaser baru secara lokal, bukan gim lengkap. Tidak memasang "
+        "dependensi atau menjalankan proses build.",
+        "Menampilkan hingga 200 berkas proyek gim yang ada; bukan proses build atau pengujian gim.",
+        "Melakukan pemeriksaan statis terbatas pada proyek lokal; tidak melakukan build atau menjalankan gim.",
+        "Memeriksa pengaturan model lokal tanpa menghubungi penyedia; tidak memeriksa kredensial "
+        "atau ketersediaan model.",
+        "Dengan model — permintaan dikirim ke penyedia yang dikonfigurasi",
+        "Meninjau proyek yang ada hanya melalui pembuatan daftar dan pembacaan teks yang dibatasi, "
+        "tanpa penyuntingan atau catatan jejak. Permintaan dan hasil pembacaan dapat dikirim ke model. "
+        "Bukti berupa jumlah hasil tetap dan status penyelesaian dalam JSON di stderr, bukan bukti "
+        "verifikasi statis, build, permainan, atau pengujian perangkat.",
+        "Minta perubahan proyek kepada model yang dikonfigurasi. Model dapat menulis berkas proyek "
+        "dan menyimpan catatan jejak. Tinjau perubahan; jawaban model tidak menjamin pengujian berhasil.",
+        "Menghubungi penyedia yang dikonfigurasi untuk memeriksa kemampuan yang didukung; dapat "
+        "mengirim permintaan chat jika nama model ditetapkan. Penyedia dapat mengenakan biaya.",
+        "Informasi lebih lanjut",
+        "Lihat opsi perintah. Panduan ini sendiri tidak membaca proyek atau pengaturan model dan "
+        "tidak mengirim permintaan ke model.",
+    ),
+    "az": _Copy(
+        "PixelForge — yerli əmrlər üzrə bələdçi",
+        "Bunlar sadəcə nümunələrdir; heç bir nümunə əmri icra edilməyib. Nümunə layihə yolunu "
+        "və sorğunu özünüzünkü ilə əvəz edin. Əmr və arqument adları ingiliscə qalır. Bələdçinin və "
+        "brief-in dili ayrıca seçilir; CLI xətaları və --help ingiliscə qalır.",
+        "Oflayn — model tələb olunmur",
+        "Piksel qrafikalı 2D oyun üçün redaktə edilə bilən plan hazırlayın; fayllar və model sorğuları yoxdur.",
+        "Tam oyun deyil, yeni yerli Phaser başlanğıc layihəsi yazır. Asılılıqları quraşdırmır və "
+        "yığım aparmır.",
+        "Mövcud oyun layihəsinin 200-dək faylını siyahıya alır; bu, yığım və ya oyun sınağı deyil.",
+        "Yerli layihədə məhdud statik yoxlamalar aparır; oyunu yığmır və işə salmır.",
+        "Təchizatçı ilə əlaqə saxlamadan yerli model sazlamalarını yoxlayır; giriş məlumatlarını və "
+        "modelin əlçatanlığını yoxlamır.",
+        "Model dəstəyi ilə — sorğular sazlanmış təchizatçıya göndərilir",
+        "Mövcud layihəni yalnız məhdud siyahıyaalma və mətn oxuma əməliyyatları ilə, redaktə və "
+        "iz qeydi olmadan nəzərdən keçirir. Sorğu və oxunmuş nəticələr modelə göndərilə bilər. "
+        "Sübut stderr-də JSON şəklində sabit nəticə sayları və tamamlanma vəziyyətidir; statik "
+        "yoxlamanın, yığımın, oyunun və ya cihaz sınağının sübutu deyil.",
+        "Sazlanmış modeldən layihədə dəyişiklik istəyin. Model layihə fayllarını yaza və iz qeydi "
+        "saxlaya bilər. Dəyişiklikləri nəzərdən keçirin; model cavabı sınaqların uğurlu olmasına zəmanət vermir.",
+        "Dəstəklənən imkanları yoxlamaq üçün sazlanmış təchizatçı ilə əlaqə saxlayır; model adı "
+        "təyin edilibsə, çat sorğusu göndərə bilər. Təchizatçı ödəniş tələb edə bilər.",
+        "Əlavə məlumat",
+        "Əmrin seçimlərinə baxın. Bələdçinin özü layihəni və model sazlamalarını oxumur, modelə "
+        "sorğu göndərmir.",
+    ),
 }
 
 GUIDE_LANGUAGES = tuple(_COPY)
+
+# A guide language never implies the planning brief accepts the same locale.
+# During an independently released locale update, keep the example runnable.
+_BRIEF_FALLBACK = {
+    "it": "Questa versione di brief non supporta ancora l’italiano; l’esempio usa l’inglese.",
+    "id": "Versi brief ini belum mendukung bahasa Indonesia; contoh memakai bahasa Inggris.",
+    "az": "Bu brief versiyası hələ Azərbaycan dilini dəstəkləmir; nümunə ingiliscədir.",
+}
 
 
 def render_command_guide(language: str = "en") -> str:
     """Return static text; command examples are literal, not interpreted."""
     copy = _COPY[language]
+    brief_language = language if language in BRIEF_LANGUAGES else "en"
+    brief_description = copy.brief
+    if brief_language != language:
+        brief_description += " " + _BRIEF_FALLBACK.get(language, "This brief example uses English.")
     offline = (
-        (f'pixelforge brief --prompt "A 2D garden puzzle" --lang {language} --format markdown', copy.brief),
+        (f'pixelforge brief --prompt "A 2D garden puzzle" --lang {brief_language} --format markdown',
+         brief_description),
         ('pixelforge init --name "Garden Puzzle" --output ./my-game', copy.init),
         ("pixelforge inspect --workspace ./my-game", copy.inspect),
         (f"pixelforge verify --workspace ./my-game --lang {language}", copy.verify),
