@@ -65,7 +65,7 @@ reflect only the flags you supplied; existing-project advice is conditional
 when the work type is undecided. The command does not infer a task, device
 support or model-generated design. The same two canonical JSON fields can
 now carry the opt-in string value `undecided`; consumers with an enum
-validator should allow it. All twelve brief languages include the new
+validator should allow it. All fifteen brief languages include the neutral
 questions and labels.
 
 ### Keep an editable Markdown checklist

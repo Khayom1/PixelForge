@@ -14,13 +14,13 @@ from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.cli import main
 
 LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az")
-# The default is the complete twelve-language product. Older nine-language
-# baselines can explicitly prove their rejection of the three new brief
-# locale codes without reducing corpus or wire coverage silently.
-EXPECTED_BRIEF_COUNT = os.environ.get("PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES", "12")
-if EXPECTED_BRIEF_COUNT not in {"9", "12"}:
-    raise ValueError("Expected brief locale count must be 9 (older baseline) or 12")
-EXPECTED_BRIEF_LANGUAGES = LANGUAGES[:int(EXPECTED_BRIEF_COUNT)]
+# Keep the existing corpus matrix independent of the actual brief language
+# registry. Older baselines are explicit; never infer a smaller matrix.
+BRIEF_LOCALE_MATRIX = (*LANGUAGES, "zh", "hi", "ja")
+EXPECTED_BRIEF_COUNT = os.environ.get("PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES", "15")
+if EXPECTED_BRIEF_COUNT not in {"9", "12", "15"}:
+    raise ValueError("Expected brief locale count must be 9, 12 (older baselines) or 15")
+EXPECTED_BRIEF_LANGUAGES = BRIEF_LOCALE_MATRIX[:int(EXPECTED_BRIEF_COUNT)]
 CORPUS = json.loads(
     (Path(__file__).parent / "fixtures" / "prompt-acceptance-corpus.json").read_text(
         encoding="utf-8"

@@ -6,6 +6,7 @@ stay unchanged. The catalog never contacts a model or a translation service.
 
 from __future__ import annotations
 
+from pixelforge.brief_i18n_asia import ASIA_CATALOG_SOURCES
 from pixelforge.brief_i18n_extra import ADDITIONAL_CATALOG_SOURCES
 from pixelforge.brief_i18n_undecided import UNDECIDED_CATALOG_SOURCES
 
@@ -1021,6 +1022,13 @@ for _code, _source in UNDECIDED_CATALOG_SOURCES.items():
     if _CATALOGS[_code].keys() & _extra.keys():
         raise ValueError("Neutral brief catalog must not replace existing messages.")
     _CATALOGS[_code].update(_extra)
+
+# These catalogs include the neutral decisions and all profiles, so they
+# extend only the brief surface, independently of other localized commands.
+for _code, _source in ASIA_CATALOG_SOURCES.items():
+    if _code in _CATALOGS:
+        raise ValueError("Brief locale must not replace an existing catalog.")
+    _CATALOGS[_code] = _catalog(_source)
 
 BRIEF_LANGUAGES = tuple(_CATALOGS)
 

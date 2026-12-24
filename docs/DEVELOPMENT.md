@@ -88,14 +88,17 @@ python -m pytest tests/test_prompt_acceptance_corpus.py
 
 The 74 cases consist of one corpus integrity test, one explicit installed
 brief-locale and help-coverage test, 36 deterministic `brief` cases and 36
-scripted read-only `ask` cases. Full coverage requires all 12 brief locales,
-so accidentally losing an installed locale fails the test. When validating
-only an older nine-locale source baseline, explicitly set
-`PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES=9` before running pytest:
+scripted read-only `ask` cases. The strict installed brief registry now
+requires 15 locales, while this existing corpus contains 36 proposals in
+the original 12 languages. Separate complete 123-key catalog and CLI
+matrix tests cover Simplified Chinese, Hindi and Japanese
+(`tests/test_brief_asian_locales.py`). When validating older source
+baselines explicitly set `PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES=9`
+or `=12` before running the corpus test. For a nine-locale baseline,
 27 brief cases check successful output and nine check exit 2 for
-unsupported locale choices, without making project files. All 36 wire
-cases still run. This checks compatibility; it does not certify that
-the older revision has 12 localized brief languages.
+unsupported locale choices; the 12-locale baseline checks all 36 brief
+cases. All 36 wire cases still run. This checks compatibility, not
+support for the additional languages in older revisions.
 
 The full corpus declares
 canonical human-selected options, section IDs and expected acceptance-item

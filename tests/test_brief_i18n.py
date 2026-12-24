@@ -6,7 +6,10 @@ from pixelforge.brief_i18n import _CATALOGS, BRIEF_LANGUAGES
 
 
 def test_all_brief_catalogs_have_identical_keys_and_number_placeholders():
-    expected_languages = {"en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az"}
+    expected_languages = {
+        "en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az",
+        "zh", "hi", "ja",
+    }
     assert set(BRIEF_LANGUAGES) == expected_languages
     formatter = Formatter()
 

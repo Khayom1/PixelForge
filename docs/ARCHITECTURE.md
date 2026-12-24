@@ -8,12 +8,15 @@ application-owned.
 
 - **Offline:** `guide` prints static example commands in 12 languages without
   executing them or reading project/model settings. `brief` produces a
-  deterministic design checklist in the same 12 languages with explicit
+  deterministic design checklist in 15 languages with explicit
   sprite-animation, tilemap, scene-flow or input-accessibility planning profiles.
   Either `kind` or `controls` can explicitly remain `undecided`; omission
   retains the existing disclosed defaults. These neutral questions do not
-  classify the prompt, select devices or infer requirements. Each command has its own supported-locale registry; the guide's brief example
-  follows actual brief availability. `init` generates a Phaser starter;
+  classify the prompt, select devices or infer requirements. The brief
+  includes Simplified Chinese, Hindi and Japanese in addition to the
+  original 12 locales. Each command has its own supported-locale registry;
+  the guide's brief example follows actual brief availability.
+  `init` generates a Phaser starter;
   `inspect` and `verify` are bounded, read-only project checks. The verifier
   defaults to full JSON. An explicit `verify --lang` projects the same recorded
   outcome into one of 12 human-facing languages with known-check passes,
@@ -134,7 +137,7 @@ correctly. Use the separate verification and local build steps.
 |---|---|
 | `brief.py` | Offline planning/checklist generation, including explicitly selected planning profiles |
 | `command_guide.py` | Static localized command examples, no command execution or provider requests |
-| `brief_i18n.py`, `brief_i18n_extra.py` | Complete local brief catalogs in 12 languages; canonical fields and request preserved |
+| `brief_i18n.py` and its catalog modules | Complete local brief catalogs in 15 languages; canonical fields and request preserved |
 | `planning.py` | Workspace-free single completion, specialized problem interpretation, draft-only text validation |
 | `provider.py` | Chat-completions transport and response parsing; text support for planning, compatible tool-call support for agent tooling |
 | `prompts.py` | Specialized 2D-game and review system prompts |

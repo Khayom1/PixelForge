@@ -176,7 +176,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--language", "--lang", choices=BRIEF_LANGUAGES, default="en",
         help="Brief content language: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
-        "id Indonesian, az Azerbaijani Latin (default: en). "
+        "id Indonesian, az Azerbaijani Latin, zh Simplified Chinese, hi Hindi, "
+        "ja Japanese (default: en). "
         "CLI arguments and errors stay English.",
     )
 

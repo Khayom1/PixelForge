@@ -94,13 +94,24 @@ Use `--lang` (or `--language`) to choose human-facing brief messages:
 pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
 ```
 
-This source revision supports 12 languages for the static guide, deterministic
-briefs (including all four planning profiles), and opt-in human-readable
-configuration and static verification summaries: English (`en`), Tajik (`tg`),
-Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French
-(`fr`), German (`de`), Portuguese (`pt`), Italian (`it`), Indonesian (`id`)
-and Azerbaijani Latin (`az`). Check the installed command's `--help` if
-using an older revision. For example, draft an Italian brief:
+The deterministic brief (including all four planning profiles and neutral
+choices) supports 15 languages. The static guide and opt-in human-readable
+configuration and static verification summaries currently support these 12:
+English (`en`), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish
+(`tr`), Spanish (`es`), French (`fr`), German (`de`), Portuguese (`pt`),
+Italian (`it`), Indonesian (`id`) and Azerbaijani Latin (`az`). Briefs also
+support Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`).
+This is local deterministic text, not model-response translation.
+Check each installed command's `--help` for its own available languages.
+For example, draft a Japanese brief with work type and input left open:
+
+```bash
+pixelforge brief --lang ja --kind undecided --controls undecided --format markdown --prompt "小さな庭のピクセルパズルを作る。"
+```
+
+It prints three unchecked acceptance items without deciding requirements,
+generating game assets or sending the request. To record explicitly agreed
+choices, for example, draft an Italian brief:
 
 ```bash
 pixelforge brief --lang it --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown --prompt "Pianifica un piccolo rompicapo in pixel art: porta il seme al vaso."
@@ -487,9 +498,11 @@ The [multilingual prompt acceptance corpus](tests/fixtures/prompt-acceptance-cor
 contains 36 benign planning requests (three scenarios in 12 languages).
 Its offline tests check literal prompt preservation, explicitly chosen
 machine fields, deterministic Markdown/JSON checklists and the scripted
-read-only request wire. The full test matrix requires all 12 brief locales;
-the documented older nine-locale baseline mode explicitly checks rejection
-of unsupported extra brief languages while retaining all 36 wire cases. These
+read-only request wire. The strict brief registry now requires all 15
+locales; the original 36 corpus requests remain covered, with separate
+complete brief tests for the three additional languages. Explicit older
+9- or 12-locale baseline modes check earlier installed help and retain
+the original corpus and wire cases rather than silently shrinking coverage. These
 tests are not a benchmark of model understanding, asset quality or gameplay
 performance. See
 [how to run the corpus](docs/DEVELOPMENT.md#multilingual-prompt-acceptance).
