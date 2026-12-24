@@ -25,7 +25,7 @@ CORPUS = json.loads(
         encoding="utf-8"
     )
 )
-LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az")
+LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az", "zh", "hi", "ja")
 CASES = [
     pytest.param(scenario["prompts"][locale], id=f"{scenario['id']}-{locale}")
     for scenario in CORPUS["scenarios"]
@@ -152,7 +152,7 @@ def invoke(
 
 
 def test_plan_presence_is_an_explicit_acceptance_requirement(monkeypatch, capsys):
-    assert len(CASES) == 36
+    assert len(CASES) == 45
     assert all(tuple(case["prompts"]) == LANGUAGES for case in CORPUS["scenarios"])
     monkeypatch.setattr(cli.Settings, "from_env", fail)
     monkeypatch.setattr(urllib.request, "urlopen", fail)

@@ -26,8 +26,8 @@ general-purpose AI studio are not shipped.
 - [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in 12-language human-readable summary of the same gate and recorded pass/fail/advisory counts. Fixed localized exceptional no-result messages omit raw details without changing the existing exit code or default diagnostics. Opt-in `--lang ... --utf8` writes UTF-8 to existing binary streams; no extra reads or checks, unchanged default JSON.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
-- [x] Versioned multilingual prompt acceptance corpus (36 natural-language requests in 12 languages; full deterministic brief matrix, explicit older nine-locale baseline rejection mode, and scripted read-only wire checks, not actual model or game-quality benchmarking).
-- [x] Separate `plan` acceptance suite: all 36 requests with scripted workspace-free completion in both input forms, no real providers or language/model-quality evaluation.
+- [x] Versioned multilingual prompt acceptance corpus (45 natural-language requests in 15 languages; strict full deterministic brief matrix, explicit older 9- or 12-locale baseline rejection modes, and scripted read-only wire checks, not actual model or game-quality benchmarking).
+- [x] Separate `plan` acceptance suite: all 45 requests with scripted workspace-free completion in both input forms, no real providers or language/model-quality evaluation.
 
 A user-maintained `PROJECT_NOTES.md` can document decisions for the agent to
 read when instructed. It is not automatic persistent agent memory.

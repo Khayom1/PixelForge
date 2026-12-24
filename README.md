@@ -13,7 +13,7 @@ or replacement for testing your game.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 **Python 3.11+ · Phaser 3 / Vite · v0.2.0**
 
-[Quick start](#quick-start) · [First steps in 12 languages](docs/FIRST_STEPS.md) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+[Quick start](#quick-start) · [First steps in 15 languages](docs/FIRST_STEPS.md) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 ## What you can do today
 
@@ -484,12 +484,13 @@ python scripts/smoke_no_model.py
 ```
 
 The [multilingual prompt acceptance corpus](tests/fixtures/prompt-acceptance-corpus.json)
-contains 36 benign planning requests (three scenarios in 12 languages).
+contains 45 benign planning requests (three scenarios in 15 languages).
 Its offline tests check literal prompt preservation, explicitly chosen
 machine fields, deterministic Markdown/JSON checklists and the scripted
-read-only request wire. The full test matrix requires all 12 brief locales;
-the documented older nine-locale baseline mode explicitly checks rejection
-of unsupported extra brief languages while retaining all 36 wire cases. These
+read-only request wire. The strict full test matrix requires all 15 brief locales. Explicit older
+9- or 12-locale baseline modes check rejection of unavailable choices
+while retaining all 45 mock wire cases. The first-step guide covers 15
+languages; use only language choices supported by each installed command's help. These
 tests are not a benchmark of model understanding, asset quality or gameplay
 performance. See
 [how to run the corpus](docs/DEVELOPMENT.md#multilingual-prompt-acceptance).

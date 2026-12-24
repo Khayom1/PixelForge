@@ -4,7 +4,7 @@ Choose your language. PixelForge is an AI development agent for 2D pixel-art pro
 not a finished game. Start with an ordinary design request and the fully offline brief;
 the optional model-assisted steps are deliberately separate.
 
-[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [Oʻzbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az)
+[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [Oʻzbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az) · [简体中文](#zh) · [हिन्दी](#hi) · [日本語](#ja)
 
 [Install PixelForge](../README.md#quick-start) · [Detailed agent workflow](AGENT_WORKFLOW.md) · [Optional model steps A–C](#optional-model-steps)
 
@@ -24,7 +24,7 @@ pixelforge ask --help
 ```
 
 Only run commands whose names/options appear in your installed help.
-The 12 examples below use the same benign puzzle scenario in the
+The 15 examples below use the same benign puzzle scenario in the
 [versioned acceptance corpus](../tests/fixtures/prompt-acceptance-corpus.json).
 The flags record explicit decisions, not model inference. On a revision
 that supports the listed locales and options, each Markdown brief has
@@ -431,6 +431,102 @@ Bu iki oflayn əmr bələdçi və sabit qaydalar əsasında hazırlanmış qaral
 İstəyə bağlı: `plan --help` siyahısında `--preview` varsa, A addımı ilə sorğu mesajlarına öncədən baxın. Çıxış sizin mətniniz və açıq planlaşdırma təlimatıdır, model cavabı deyil. Əks halda A addımını keçin. Mətni yerli olaraq yoxlayın, məxfi məlumat daxil etməyin.
 
 Yalnız nəzərdən keçirilmiş ideyanı göndərməyi özünüz seçəndə uyğun modelinizi sazlayın və B addımını icra edin. Mətn seçilmiş provayderə göndərilir və ödəniş yarana bilər; qaralama avtomatik tətbiq edilmir. Mövcud layihə üçün ayrıca təsdiqlənmiş baxış sorğusunu `approved-review.txt` faylında yazın və C addımını seçin. Yalnız oxuma rejimində baxış modelə icazəli layihə mətnini göndərə bilər, amma faylları dəyişmir. Düzəlişləri ayrıca təsdiqləyin; bəndləri işarələməzdən əvvəl yoxlayın, yığın və oyunu sınaqdan keçirin.
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## zh
+
+**简体中文**
+
+先不使用 AI 模型。将下面的示例保存为新的 UTF-8 文本文件 `idea.txt`，在该目录打开终端。先[检查已安装的命令](#check-installed-features)，确认当前版本支持 `zh`；否则选用已支持的语言。
+
+```text
+为竖屏设计一个小型像素风解谜游戏：点击格子，把种子引到花盆里。使用 16×16 的格子、192×320 的逻辑画布，最多 12 种不透明颜色。
+先不决定步数上限。按钮文字：“开始”和“再试一次”。
+```
+
+如果工作类型或操作方式尚未确定，检查 `brief --help` 是否为两个选项都列出了 `undecided`。这个可选的离线草稿会保留两项待定决策，并列出三个未勾选的检查项。即使原文写了“点击”，也不会自动推断触屏操作。原始请求保持不变。不指定选项时仍使用默认值 `feature` 和 `both`。若当前版本没有待定选项，保留你的想法，跳过此例，自行选择已支持的参数。
+
+```sh
+pixelforge brief --lang zh --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+确认了解谜游戏的具体设计选择后，执行下列命令。需要模型理解想法时，应另行选择 B 步骤，而不是依靠离线推断。
+
+```sh
+pixelforge guide --lang zh
+pixelforge brief --lang zh --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+这两个离线命令显示指南和按固定规则生成的草稿。核对八个未勾选的检查项和明确选定的设计参数；它们不会创建游戏，也不会向模型发送请求。然后将示例替换为自己的想法。
+
+可选：若 `plan --help` 列出了 `--preview`，执行 A 步骤查看请求消息。输出只有你的原文和公开的规划指令，并非模型回答。否则跳过 A。请在本地审阅文本，不要包含秘密信息。
+
+只有在你决定发送审阅过的想法时，才配置自己的兼容模型并执行 B。文本将发给你所选的提供商，可能产生费用；草稿不会自动应用。如需审阅现有项目，请在 `approved-review.txt` 中另写一份已批准的审阅请求，再选择 C。只读审阅可能向模型发送许可范围内的项目文本，但不会修改文件。请单独批准修改；在完成验证、构建和游戏测试后，才勾选相应检查项。
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## hi
+
+**हिन्दी**
+
+AI मॉडल के बिना शुरू करें। नीचे का उदाहरण `idea.txt` नाम की नई UTF-8 टेक्स्ट फ़ाइल में सहेजें और उसी फ़ोल्डर में टर्मिनल खोलें। पहले [इंस्टॉल किए गए कमांड](#check-installed-features) देखें; यदि `hi` उपलब्ध नहीं है, तो समर्थित भाषा चुनें।
+
+```text
+पोर्ट्रेट स्क्रीन के लिए एक छोटी पिक्सेल-आर्ट पहेली की योजना बनाओ: टाइलों पर टैप करके बीज को गमले तक पहुँचाओ। 16×16 की टाइल ग्रिड, 192×320 का लॉजिकल कैनवास और अधिकतम 12 अपारदर्शी रंग रखो।
+चालों की सीमा अभी तय मत करो। बटन के नाम: “शुरू करें” और “फिर कोशिश करें”।
+```
+
+यदि काम का प्रकार या नियंत्रण अभी तय नहीं हैं, तो देखें कि `brief --help` में दोनों विकल्पों के लिए `undecided` मौजूद है। यह वैकल्पिक ऑफ़लाइन मसौदा दोनों निर्णय खुले रखता है और तीन बिना टिक वाले जाँच-बिंदु देता है। “टैप” शब्द से भी टच नियंत्रण का अनुमान नहीं लगाया जाता; अनुरोध जस का तस रहता है। विकल्प न देने पर `feature` और `both` मूल मान हैं। यदि अनिर्णीत विकल्प उपलब्ध नहीं है, तो अपना विचार सहेजें, यह उदाहरण छोड़ें और उपलब्ध विकल्प स्वयं चुनें।
+
+```sh
+pixelforge brief --lang hi --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+पहेली के ठोस डिजाइन निर्णयों पर सहमति होने के बाद नीचे के दोनों कमांड चलाएँ। विचार की मॉडल से व्याख्या कराने के लिए अलग चरण B है; ऑफ़लाइन कमांड ऐसा अनुमान नहीं लगाता।
+
+```sh
+pixelforge guide --lang hi
+pixelforge brief --lang hi --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+ये दोनों ऑफ़लाइन कमांड एक मार्गदर्शिका और निश्चित नियमों पर आधारित मसौदा दिखाते हैं। आठ बिना टिक वाले बिंदुओं और स्पष्ट रूप से चुने डिजाइन निर्णयों की समीक्षा करें। कोई गेम नहीं बनता, न किसी मॉडल को अनुरोध जाता है। फिर उदाहरण की जगह अपना विचार लिखें।
+
+वैकल्पिक: यदि `plan --help` में `--preview` हो, तो चरण A में अनुरोध के संदेश देखें। इसमें आपका पाठ और सार्वजनिक योजना निर्देश हैं, मॉडल का जवाब नहीं। विकल्प न हो तो A छोड़ें। पाठ स्थानीय रूप से जाँचें और कोई गोपनीय जानकारी शामिल न करें।
+
+केवल जब आप जाँचा हुआ विचार भेजना चाहें, अपना संगत मॉडल कॉन्फ़िगर करके B चलाएँ। पाठ आपके चुने सेवा प्रदाता को भेजा जाता है और खर्च हो सकता है; मसौदा अपने आप लागू नहीं होता। मौजूदा प्रोजेक्ट के लिए अलग स्वीकृत समीक्षा अनुरोध `approved-review.txt` में लिखकर C चुनें। केवल पढ़ने वाली समीक्षा मॉडल को प्रोजेक्ट का अनुमत पाठ भेज सकती है, पर फ़ाइलें नहीं बदलती। बदलावों को अलग से मंज़ूर करें; सत्यापन, बिल्ड और गेम परीक्षण के बाद ही बिंदुओं को पूरा मानें।
+
+[A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
+
+## ja
+
+**日本語**
+
+AIモデルを使わずに始めましょう。次の例を新しいUTF-8テキストファイル `idea.txt` に保存し、そのフォルダーで端末を開きます。まず[インストール済みのコマンド](#check-installed-features)を確認し、`ja` が使えなければ対応している言語を選んでください。
+
+```text
+縦画面向けの小さなピクセルアートのパズルを計画して。タイルをタップして種を植木鉢まで導く。16×16のタイル、192×320の論理キャンバス、不透明色は最大12色。
+手数制限はまだ決めないで。ボタンの表示は「スタート」と「もう一度」。
+```
+
+作業の種類や操作方式が未定なら、`brief --help` で両方のオプションに `undecided` があることを確認します。この任意のオフライン草案は二つの判断を未定のままにし、三つの未確認チェック項目を示します。「タップ」という語からもタッチ操作を推定せず、依頼文をそのまま保持します。指定を省略した場合は `feature` と `both` が既定値です。未定オプションがない版では、アイデアを保存してこの例を飛ばし、使える設定を自分で選んでください。
+
+```sh
+pixelforge brief --lang ja --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+パズルの具体的な設計条件が決まったら、以下の二つのコマンドを実行します。モデルに発想を解釈させたい場合は別のステップBを選びます。オフラインで推論するものではありません。
+
+```sh
+pixelforge guide --lang ja
+pixelforge brief --lang ja --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
+```
+
+この二つのオフラインコマンドはガイドと固定ルールによる草案を表示します。八つの未確認項目と明示的に選んだ設計条件を見直してください。ゲームは作成されず、モデルにリクエストも送られません。その後、例を自分のアイデアに置き換えましょう。
+
+任意：`plan --help` に `--preview` があれば、ステップAでリクエストメッセージを確認できます。表示されるのは依頼文と公開された計画用指示であり、モデルの回答ではありません。なければAを飛ばします。テキストは手元で確認し、秘密情報を含めないでください。
+
+確認済みのアイデアを送信すると自分で決めたときだけ、対応モデルを設定してBを実行します。選んだプロバイダーにテキストが送られ、費用が発生する場合があります。草案が自動適用されることはありません。既存プロジェクトは、別途承認したレビュー依頼を `approved-review.txt` に書いてCを選びます。読み取り専用レビューでは許可されたプロジェクトのテキストがモデルに送られる場合がありますが、ファイルは変更しません。編集は個別に承認し、検証・ビルド・ゲームテストを行ってから該当項目を完了にしてください。
 
 [A · B · C](#optional-model-steps) · [↑](#first-steps-with-pixelforge)
 

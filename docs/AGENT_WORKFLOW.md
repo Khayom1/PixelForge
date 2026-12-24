@@ -7,7 +7,7 @@ sends a reviewed idea to your configured model, even before a project exists. Us
 
 ## Choose a command guide in your language
 
-Start with the [12-language first-step walkthrough](FIRST_STEPS.md) for an
+Start with the [15-language first-step walkthrough](FIRST_STEPS.md) for an
 ordinary prompt, an offline brief and optional offline request preview,
 with clearly separated model-assisted planning and read-only review.
 The walkthrough explains how to check installed help on older revisions;
