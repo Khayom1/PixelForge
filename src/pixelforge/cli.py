@@ -169,6 +169,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output format; Markdown is ready to edit or share (default: json)",
     )
     brief.add_argument(
+        "--utf8", action="store_true",
+        help="With --format markdown, write UTF-8 bytes to stdout for a UTF-8-aware reader or "
+        "redirected file. Does not change terminal encoding or JSON output.",
+    )
+    brief.add_argument(
         "--profile", choices=BRIEF_PROFILES,
         help="Optional design checklist for specific mechanics; values remain undecided (default: unspecified)",
     )
@@ -248,6 +253,11 @@ def build_parser() -> argparse.ArgumentParser:
         "id Indonesian, az Azerbaijani, zh Simplified Chinese, hi Hindi, ja Japanese (default: en). "
         "Does not change other commands or CLI errors.",
     )
+    guide.add_argument(
+        "--utf8", action="store_true",
+        help="Write UTF-8 bytes to stdout for a UTF-8-aware reader or redirected file. "
+        "Does not change terminal encoding.",
+    )
     return parser
 
 
@@ -262,7 +272,7 @@ def _project_navigation_hint(output: PurePath) -> str:
     return f"cd {shlex.quote(str(output))}"
 
 
-def _open_verify_binary_stream(stream):
+def _open_binary_output(stream):
     """Return an existing open binary buffer; never create or reconfigure a stream."""
     try:
         binary = getattr(stream, "buffer", None)
@@ -275,7 +285,7 @@ def _open_verify_binary_stream(stream):
     return None
 
 
-def _write_verify_utf8(binary, message: str) -> bool:
+def _write_utf8_output(binary, message: str) -> bool:
     """Write a fixed presentation to an existing stream, detecting incomplete output."""
     try:
         payload = (message + "\n").encode("utf-8")
@@ -287,7 +297,7 @@ def _write_verify_utf8(binary, message: str) -> bool:
     return True
 
 
-def _verify_utf8_diagnostic(message: str) -> None:
+def _fixed_output_diagnostic(message: str) -> None:
     """Best-effort fixed ASCII diagnostic, without leaking a sink exception."""
     if sys.stderr is None:
         return
@@ -301,6 +311,18 @@ def main() -> None:
     args = build_parser().parse_args()
     try:
         if args.command == "guide":
+            if args.utf8:
+                binary_stdout = _open_binary_output(sys.stdout)
+                if binary_stdout is None:
+                    _fixed_output_diagnostic(
+                        "PixelForge guide: --utf8 requires an open binary stdout stream; "
+                        "omit --utf8 for the existing text stream."
+                    )
+                    raise SystemExit(2)
+                if not _write_utf8_output(binary_stdout, render_command_guide(args.language)):
+                    _fixed_output_diagnostic("PixelForge guide: could not write the complete UTF-8 guide to stdout.")
+                    raise SystemExit(1)
+                return
             try:
                 print(render_command_guide(args.language))
             except UnicodeEncodeError:
@@ -344,11 +366,11 @@ def main() -> None:
             binary_stdout = None
             if args.utf8:
                 if args.language is None:
-                    _verify_utf8_diagnostic("PixelForge verify: --utf8 requires --lang.")
+                    _fixed_output_diagnostic("PixelForge verify: --utf8 requires --lang.")
                     raise SystemExit(2)
-                binary_stdout = _open_verify_binary_stream(sys.stdout)
+                binary_stdout = _open_binary_output(sys.stdout)
                 if binary_stdout is None:
-                    _verify_utf8_diagnostic(
+                    _fixed_output_diagnostic(
                         "PixelForge verify: --utf8 requires an open binary stdout stream; "
                         "omit --utf8 for the existing text stream."
                     )
@@ -360,9 +382,9 @@ def main() -> None:
                     raise  # Preserve the existing default error handler and exit.
                 message = render_verify_failure(args.language)
                 if args.utf8:
-                    binary_stderr = _open_verify_binary_stream(sys.stderr)
-                    if binary_stderr is None or not _write_verify_utf8(binary_stderr, message):
-                        _verify_utf8_diagnostic(
+                    binary_stderr = _open_binary_output(sys.stderr)
+                    if binary_stderr is None or not _write_utf8_output(binary_stderr, message):
+                        _fixed_output_diagnostic(
                             "PixelForge verify: static verification failed; no result was produced. "
                             "Could not write the localized UTF-8 error to stderr."
                         )
@@ -381,8 +403,8 @@ def main() -> None:
             if args.language is None:
                 print(json.dumps(result, indent=2))
             elif binary_stdout is not None:
-                if not _write_verify_utf8(binary_stdout, render_verify_text(result, args.language)):
-                    _verify_utf8_diagnostic(
+                if not _write_utf8_output(binary_stdout, render_verify_text(result, args.language)):
+                    _fixed_output_diagnostic(
                         "PixelForge verify: could not write the complete UTF-8 static verification summary to stdout."
                     )
                     raise SystemExit(1)
@@ -414,6 +436,18 @@ def main() -> None:
             return
 
         if args.command == "brief":
+            binary_stdout = None
+            if args.utf8:
+                if args.format != "markdown":
+                    _fixed_output_diagnostic("PixelForge brief: --utf8 requires --format markdown.")
+                    raise SystemExit(2)
+                binary_stdout = _open_binary_output(sys.stdout)
+                if binary_stdout is None:
+                    _fixed_output_diagnostic(
+                        "PixelForge brief: --utf8 requires an open binary stdout stream; "
+                        "omit --utf8 for the existing text stream."
+                    )
+                    raise SystemExit(2)
             try:
                 if args.stdin:
                     if sys.stdin is None or sys.stdin.isatty():
@@ -433,6 +467,11 @@ def main() -> None:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
                 raise SystemExit(2) from error
             if args.format == "markdown":
+                if binary_stdout is not None:
+                    if not _write_utf8_output(binary_stdout, format_brief_markdown(draft, language=args.language)):
+                        _fixed_output_diagnostic("PixelForge brief: could not write the complete UTF-8 Markdown to stdout.")
+                        raise SystemExit(1)
+                    return
                 try:
                     print(format_brief_markdown(draft, language=args.language))
                 except UnicodeEncodeError:
