@@ -24,6 +24,7 @@ _PROFILE_STEPS = {
     "tilemap": ("tilemap", "grid_check", "collision_check"),
     # Distinguish this from the generic new-game "scene-flow" decision.
     "scene-flow": ("scene-lifecycle", "transition_check", "state_check"),
+    "input-accessibility": ("input-accessibility", "binding_check", "usability_check"),
 }
 BRIEF_PROFILES = tuple(_PROFILE_STEPS)
 
