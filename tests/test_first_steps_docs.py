@@ -152,7 +152,8 @@ def test_documented_command_help_matches_explicit_preview_expectation(offline_cl
     for command in ("guide", "brief"):
         result = offline_cli([command, "--help"], help_command=True)
         assert result.err == ""
-        choices = "{" + ",".join(LANGUAGES) + "}"
+        command_languages = (*LANGUAGES, "zh", "hi", "ja") if command == "guide" else LANGUAGES
+        choices = "{" + ",".join(command_languages) + "}"
         assert choices in result.out.replace(" ", "").replace("\n", "")
     brief = offline_cli(["brief", "--help"], help_command=True)
     require_expected_neutral_help(brief.out)

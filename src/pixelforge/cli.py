@@ -206,7 +206,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--language", "--lang", choices=CONFIG_TEXT_LANGUAGES,
         help="Opt in to human-readable text: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
-        "id Indonesian, az Azerbaijani. Omit for unchanged JSON.",
+        "id Indonesian, az Azerbaijani, zh Simplified Chinese, hi Hindi, ja Japanese. Omit for unchanged JSON.",
     )
     check_config.add_argument(
         "--utf8", action="store_true",
@@ -229,7 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--language", "--lang", choices=VERIFY_TEXT_LANGUAGES,
         help="Opt in to a human-readable summary: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
-        "id Indonesian, az Azerbaijani. Omit for unchanged full JSON.",
+        "id Indonesian, az Azerbaijani, zh Simplified Chinese, hi Hindi, ja Japanese. Omit for unchanged full JSON.",
     )
     verify.add_argument(
         "--utf8", action="store_true",
@@ -244,7 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--language", "--lang", choices=GUIDE_LANGUAGES, default="en",
         help="Guide language: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
-        "id Indonesian, az Azerbaijani (default: en). "
+        "id Indonesian, az Azerbaijani, zh Simplified Chinese, hi Hindi, ja Japanese (default: en). "
         "Does not change other commands or CLI errors.",
     )
     return parser

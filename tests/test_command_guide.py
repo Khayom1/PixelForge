@@ -22,6 +22,9 @@ _TITLES = {
     "it": "guida locale ai comandi",
     "id": "panduan perintah lokal",
     "az": "yerli əmrlər üzrə bələdçi",
+    "zh": "本地命令指南",
+    "hi": "स्थानीय कमांड मार्गदर्शिका",
+    "ja": "ローカルコマンドガイド",
 }
 
 
@@ -62,6 +65,9 @@ def test_guide_commands_stay_valid_and_deterministic(language, capsys):
     ("it", "Questa versione di brief non supporta ancora l’italiano; l’esempio usa l’inglese."),
     ("id", "Versi brief ini belum mendukung bahasa Indonesia; contoh memakai bahasa Inggris."),
     ("az", "Bu brief versiyası hələ Azərbaycan dilini dəstəkləmir; nümunə ingiliscədir."),
+    ("zh", "此版本的 brief 尚不支持简体中文；示例使用英语。"),
+    ("hi", "brief का यह संस्करण अभी हिंदी का समर्थन नहीं करता; उदाहरण अंग्रेज़ी में है।"),
+    ("ja", "このバージョンの brief はまだ日本語に対応していないため、例では英語を使用します。"),
 ])
 def test_guide_brief_example_reflects_actual_locale_availability(language, fallback, monkeypatch):
     # The guide surface can be shipped independently of the brief locale catalog.
