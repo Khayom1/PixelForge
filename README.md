@@ -74,6 +74,20 @@ are settled. For a longer UTF-8 request, `brief --stdin` accepts redirected text
 This command creates no game files and does not infer or generate art.
 See [the game-brief walkthrough](docs/AGENT_WORKFLOW.md).
 
+If you have not decided the work type or input target, leave either choice
+open explicitly instead of accepting a default:
+
+```bash
+pixelforge brief --lang tg --kind undecided --controls undecided --format markdown --prompt "Бозии хурди пикселӣ барои ҷамъ кардани ситораҳо."
+```
+
+The opt-in `undecided` values ask localized scope, player-goal, constraint
+and input questions rather than inferring requirements from the prompt.
+Omitting the flags still selects `feature` and `both` with disclosed
+defaults. JSON consumers must allow the new string enum `undecided` for
+each of the existing `kind` and `controls` fields when explicitly selected.
+No model, project files or device tests are involved.
+
 Use `--lang` (or `--language`) to choose human-facing brief messages:
 
 ```bash

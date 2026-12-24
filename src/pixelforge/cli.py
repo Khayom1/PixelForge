@@ -136,8 +136,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--stdin", action="store_true",
         help="Read piped UTF-8 text (optional BOM; up to 64 KiB including the marker)",
     )
-    brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
-    brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
+    brief.add_argument(
+        "--kind", choices=BRIEF_KINDS,
+        help="Work type; undecided leaves the choice open (default: feature)",
+    )
+    brief.add_argument(
+        "--controls", choices=BRIEF_CONTROLS,
+        help="Input target; undecided leaves the choice open (default: both)",
+    )
     brief.add_argument(
         "--genre", choices=BRIEF_GENRES,
         help="Optional genre guidance for the requested mechanics (default: unspecified)",

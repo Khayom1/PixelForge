@@ -13,10 +13,11 @@ _KIND_STEPS = {
     "new-game": ("core-loop", "scene-flow", "pixel-art"),
     "feature": ("mechanic", "compatibility", "pixel-art"),
     "fix": ("player-observation", "smallest-change", "pixel-art"),
+    "undecided": ("work-scope", "player-goal", "constraints"),
 }
 
 BRIEF_KINDS = tuple(_KIND_STEPS)
-BRIEF_CONTROLS = ("keyboard", "touch", "both")
+BRIEF_CONTROLS = ("keyboard", "touch", "both", "undecided")
 BRIEF_LAYOUTS = ("portrait", "landscape", "auto")
 BRIEF_GENRES = ("platformer", "top-down", "puzzle")
 _PROFILE_STEPS = {
@@ -129,6 +130,16 @@ def build_game_brief(
         "defaults": defaults,
         "note": t("note"),
     }
+    if controls == "undecided":
+        brief["design_steps"].append(
+            {"section": "input-choice", "decide": t("control.undecided.decide")},
+        )
+
+    def existing_only(decision: str) -> str:
+        if kind == "undecided":
+            return t("scope.existing_only") + " " + decision
+        return decision
+
     if layout is not None:
         decision, check = t(f"layout.{layout}.decide"), t(f"layout.{layout}.check")
         brief["layout"] = layout
@@ -137,7 +148,10 @@ def build_game_brief(
     if tile_size is not None:
         grid = f"{tile_size} x {tile_size}"
         brief["tile_size"] = tile_size
-        decision = t("tile.new" if kind == "new-game" else "tile.existing", grid=grid)
+        if kind == "undecided":
+            decision = t("tile.new", grid=grid) + " " + existing_only(t("tile.confirm_existing"))
+        else:
+            decision = t("tile.new" if kind == "new-game" else "tile.existing", grid=grid)
         brief["design_steps"].append({"section": "tile-grid", "decide": decision})
         brief["acceptance_checks"].append(t("tile.check", grid=grid))
     if genre is not None:
@@ -151,7 +165,7 @@ def build_game_brief(
         brief["canvas_size"] = dimensions
         decision = t("canvas.decide", width=width, height=height)
         if kind != "new-game":
-            decision += " " + t("canvas.existing")
+            decision += " " + existing_only(t("canvas.existing"))
         if (layout == "portrait" and width > height) or (layout == "landscape" and height > width):
             decision += " " + t("canvas.aspect", layout=t(f"layout.{layout}.label").lower())
         if tile_size is not None:
@@ -170,7 +184,7 @@ def build_game_brief(
         brief["palette_size"] = palette_size
         decision = t("palette.decide", size=palette_size)
         if kind != "new-game":
-            decision += " " + t("palette.existing")
+            decision += " " + existing_only(t("palette.existing"))
         brief["design_steps"].append({"section": "palette-budget", "decide": decision})
         brief["acceptance_checks"].append(t("palette.check", size=palette_size))
     if profile is not None:
@@ -178,7 +192,7 @@ def build_game_brief(
         prefix = f"profile.{profile}"
         decision = t(f"{prefix}.decide")
         if kind != "new-game":
-            decision += " " + t(f"{prefix}.existing")
+            decision += " " + existing_only(t(f"{prefix}.existing"))
         section, *checks = _PROFILE_STEPS[profile]
         brief["design_steps"].append({"section": section, "decide": decision})
         brief["acceptance_checks"].extend(t(f"{prefix}.{check}") for check in checks)

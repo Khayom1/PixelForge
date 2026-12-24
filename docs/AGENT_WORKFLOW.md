@@ -44,6 +44,30 @@ options, it assumes a feature-sized change for keyboard and touch and lists
 those assumptions. Use `--kind fix` for a bug, and `--controls touch` or
 `--controls keyboard` when only one input mode is in scope.
 
+### Leave choices open explicitly
+
+If your installed `brief --help` lists `undecided` for either option,
+you can keep the request literal without classifying it or choosing a
+control target:
+
+```sh
+pixelforge brief --kind undecided --controls undecided --lang tg --format markdown --prompt "Бозии хурди пикселӣ барои ҷамъ кардани ситораҳо."
+```
+
+Both choices are independent: for example, `--kind undecided --controls touch`
+keeps the work type open while recording touch as the explicit target.
+Missing flags retain the disclosed defaults, not `undecided`. The neutral
+work-type draft asks about scope, the player's objective and constraints.
+The neutral input draft asks which input mode is wanted. The three baseline
+acceptance items remain unchecked and ask you to agree on requirements and
+tests before implementation. Optional profiles and numeric choices still
+reflect only the flags you supplied; existing-project advice is conditional
+when the work type is undecided. The command does not infer a task, device
+support or model-generated design. The same two canonical JSON fields can
+now carry the opt-in string value `undecided`; consumers with an enum
+validator should allow it. All twelve brief languages include the new
+questions and labels.
+
 ### Keep an editable Markdown checklist
 
 If `pixelforge brief --help` lists `--format`, use Markdown for a brief you want
@@ -378,7 +402,8 @@ unchecked items in total (three baseline and two profile-specific).
 In JSON, both the canonical `profile` and added `section` are
 `input-accessibility`; all supported brief languages are available.
 
-The `--controls` options remain `keyboard`, `touch`, and `both`.
+The concrete `--controls` choices are `keyboard`, `touch`, and `both`;
+`undecided` keeps that selection open when explicitly requested.
 A requested gamepad can be discussed in a plan, but `--controls gamepad`
 is not a valid option and the profile does not add controller support.
 Leave undecided bindings, target sizes and device details open. This
