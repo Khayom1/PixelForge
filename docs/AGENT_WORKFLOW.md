@@ -474,6 +474,36 @@ assistive technology. Keep the checklist open until actual tests on the
 intended game and devices support it; a plan is not an accessibility
 compliance certificate.
 
+### Plan camera framing and pixel-art scaling
+
+If installed help lists `--profile camera-scaling`, select it for a
+camera framing or pixel-art display question:
+
+```sh
+pixelforge brief --lang tg --kind feature --controls both --profile camera-scaling --format markdown --prompt "Намоиши равшани пикселӣ ва чорчӯбаи камераро ба нақша гир; идоракунии мавҷударо нигоҳ дор."
+```
+
+JSON records the explicitly selected profile and added section as
+`camera-scaling`. The profile adds one design section and two unchecked
+acceptance items (five baseline-plus-profile items in this example) in
+all 15 brief languages. Plan the logical viewport separately from actual
+device resolution, pixel-grid alignment and nearest-neighbor sampling
+where appropriate. Consider integer scaling where feasible; when the
+scale or aspect differs, agree on an explicit fit or letterbox choice
+instead of silently changing the requested canvas or aspect ratio.
+
+Decide what play area, HUD and controls must remain visible. A static camera
+is a valid design; plan bounds, target tracking, a dead zone, scrolling or
+zoom only when requested. Observe the current camera and render settings
+before modifying an existing game, preserving unrelated behavior and art.
+Unknown dimensions, zoom or camera behavior remain undecided. The checks
+ask for crisp scaling without unwanted blur, shimmer, gaps or clipped
+essential content, and stable framing, target visibility and relevant HUD
+anchors. Viewport resize or rotation is a check only when supported and in
+scope. This offline plan neither creates nor inspects a camera, code,
+renderer, project, asset or device; it makes no model call and certifies no
+physical display or rendering quality. Keep checks open until tested.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:

@@ -19,21 +19,23 @@ NEW = {
     "zh": (
         "PixelForge 游戏开发简报",
         "尚未决定",
-        ("精灵动画", "图块地图", "场景流程与生命周期", "输入与无障碍"),
+        ("精灵动画", "图块地图", "场景流程与生命周期", "输入与无障碍", "相机取景与像素画缩放"),
         "制作像素风格的花园谜题。\n让规则保持未决定。",
         r"[\u3400-\u9fff]",
     ),
     "hi": (
         "PixelForge गेम विकास संक्षेप",
         "अभी तय नहीं",
-        ("स्प्राइट ऐनिमेशन", "टाइल मानचित्र", "सीन का प्रवाह और जीवनचक्र", "इनपुट और सुलभता"),
+        ("स्प्राइट ऐनिमेशन", "टाइल मानचित्र", "सीन का प्रवाह और जीवनचक्र", "इनपुट और सुलभता",
+         "कैमरा फ़्रेमिंग और पिक्सेल आर्ट स्केलिंग"),
         "बगीचे की एक छोटी पिक्सेल पहेली बनाएं।\nनियम अभी तय नहीं हैं।",
         r"[\u0900-\u097f]",
     ),
     "ja": (
         "PixelForge ゲーム開発ブリーフ",
         "未決定",
-        ("スプライトアニメーション", "タイルマップ", "シーンの流れとライフサイクル", "入力とアクセシビリティ"),
+        ("スプライトアニメーション", "タイルマップ", "シーンの流れとライフサイクル", "入力とアクセシビリティ",
+         "カメラのフレーミングとピクセルアートの拡大縮小"),
         "小さな庭のピクセルパズルを作る。\nルールは未決定のまま。",
         r"[\u3040-\u30ff\u3400-\u9fff]",
     ),
@@ -45,7 +47,7 @@ def test_catalog_is_complete_and_uses_the_expected_script(language):
     title, undecided, profiles, _, script = NEW[language]
     catalog = _CATALOGS[language]
     assert tuple(BRIEF_LANGUAGES[-3:]) == tuple(NEW)
-    assert len(catalog) == 135 and set(catalog) == set(_CATALOGS["en"])
+    assert len(catalog) == 141 and set(catalog) == set(_CATALOGS["en"])
     assert all(re.search(script, value) for value in catalog.values())
     assert all(value != _CATALOGS["en"][key] for key, value in catalog.items())
     assert catalog["md.title"] == title
@@ -90,7 +92,7 @@ def offline_cli(monkeypatch, capsys, tmp_path):
 @pytest.mark.parametrize("language", NEW)
 def test_full_new_locale_matrix_matches_canonical_english_fields(language, offline_cli):
     title, undecided, _, prompt, _ = NEW[language]
-    # All 80 combinations per language, including neutral/mixed choices and
+    # All 96 combinations per language, including neutral/mixed choices and
     # each planning profile. Rotate explicitly selected layout and genre.
     for index, (kind, controls, profile) in enumerate(product(
         BRIEF_KINDS, BRIEF_CONTROLS, (None, *BRIEF_PROFILES),

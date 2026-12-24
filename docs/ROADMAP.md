@@ -15,6 +15,7 @@ general-purpose AI studio are not shipped.
 - [x] Explicit offline `sprite-animation` planning profile in all 15 brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
 - [x] Explicit offline `tilemap` planning profile in all 15 brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
 - [x] Explicit offline `scene-flow` planning profile in all 15 brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
+- [x] Explicit offline `camera-scaling` planning profile in all 15 brief languages, with logical viewport, pixel scaling, framing and two unchecked scale/motion acceptance items; no actual camera implementation, display or device testing.
 - [x] Explicit offline `input-accessibility` planning profile in all 15 brief languages, with binding/release/recovery decisions and two unchecked input/usability acceptance items. No new input-device support, game changes or accessibility testing.
 - [x] Static `guide --lang` command in 15 languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
 - [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in human-readable status in 15 languages, with explicit UTF-8 byte output to the existing stdout stream; unchanged validation and no provider check).
@@ -36,7 +37,7 @@ read when instructed. It is not automatic persistent agent memory.
 ## Near-term milestones
 
 - [ ] Phaser scene and asset inspection without executing project code.
-- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation, tilemap, scene-flow and input-accessibility planning profiles.
+- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation, tilemap, scene-flow, input-accessibility and camera-scaling planning profiles.
 - [ ] Safe opt-in build verification adapters; report actual build results, not static inference.
 - [ ] Better project review and repair workflows, with explicit acceptance checks.
 

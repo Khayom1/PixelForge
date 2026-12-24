@@ -27,6 +27,7 @@ _PROFILE_STEPS = {
     # Distinguish this from the generic new-game "scene-flow" decision.
     "scene-flow": ("scene-lifecycle", "transition_check", "state_check"),
     "input-accessibility": ("input-accessibility", "binding_check", "usability_check"),
+    "camera-scaling": ("camera-scaling", "scale_check", "motion_check"),
 }
 BRIEF_PROFILES = tuple(_PROFILE_STEPS)
 

@@ -97,11 +97,13 @@ with exit 2 for the remaining cases, without making project files.
 All 45 wire cases still run. This does not certify support for the
 new locales in an older revision.
 
-Separate complete 135-key catalog and option-matrix tests in
+Separate complete 141-key catalog and option-matrix tests in
 `tests/test_brief_asian_locales.py` cover the three new brief languages,
-including all four profiles and both neutral choices. The explicit visual-asset
+including all five profiles and both neutral choices. The explicit visual-asset
 provenance tests in `tests/test_asset_source_brief.py` exercise all 15
-locales, the three source choices and all work types without obtaining assets.
+locales, the three source choices and all work types without obtaining assets. The camera
+framing and scaling tests in `tests/test_camera_scaling_profile.py` exercise
+all 15 locales and existing explicit options without rendering or modifying a game.
 
 The full corpus declares
 canonical human-selected options, section IDs and expected acceptance-item

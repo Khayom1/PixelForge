@@ -9,7 +9,8 @@ application-owned.
 - **Offline:** `guide` prints static example commands in 15 languages without
   executing them or reading project/model settings. `brief` produces a
   deterministic design checklist in 15 languages with explicit
-  sprite-animation, tilemap, scene-flow or input-accessibility planning profiles.
+  sprite-animation, tilemap, scene-flow, input-accessibility or camera-scaling
+  planning profiles.
   Either `kind` or `controls` can explicitly remain `undecided`; omission
   retains the existing disclosed defaults. These neutral questions do not
   classify the prompt, select devices or infer requirements. Optional visual

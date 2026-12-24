@@ -262,12 +262,25 @@ acceptance items without producing assets or code.
 | [`tilemap`](docs/AGENT_WORKFLOW.md#plan-a-tilemap) | Logical grid, layer order, tile identifiers, imports and collision rules |
 | [`scene-flow`](docs/AGENT_WORKFLOW.md#plan-scene-flow) | Entry and exit triggers, transitions, restart and state ownership |
 | [`input-accessibility`](docs/AGENT_WORKFLOW.md#plan-input-and-accessibility) | Input bindings, release/cancellation, recovery and control usability |
+| [`camera-scaling`](docs/AGENT_WORKFLOW.md#plan-camera-framing-and-pixel-art-scaling) | Logical viewport, crisp pixel scaling, camera framing, bounds and HUD stability |
 
 For example, plan a feature without creating animation assets:
 
 ```bash
 pixelforge brief --kind feature --controls both --profile sprite-animation --format markdown --prompt "Plan a walking animation for the player. Preserve the existing sprite scale and unrelated animations."
 ```
+
+For a camera or pixel-scaling design question, choose the separate profile:
+
+```bash
+pixelforge brief --kind feature --controls both --profile camera-scaling --format markdown --prompt "Plan crisp pixel-art camera framing and keep existing controls unchanged."
+```
+
+It asks for logical viewport and pixel-alignment decisions, and camera
+movement details only if movement is requested. Its two unchecked items
+cover scaling/fit and the relevant framing/HUD behavior. Unknown zoom
+and dimensions remain open; this profile does not implement a camera or
+verify any actual display, device, or rendering quality.
 
 Record the intended source of visual assets separately, only when it is
 an explicit design decision:
@@ -292,7 +305,7 @@ allow the opt-in string value `undecided` in the existing `kind` and
 
 ## Languages
 
-The static guide, deterministic brief (all four planning profiles and neutral
+The static guide, deterministic brief (all five planning profiles and neutral
 choices), and opt-in human-readable configuration and verification summaries
 support the following languages.
 
@@ -449,7 +462,7 @@ contains 45 ordinary planning requests across 15 languages and three game
 development scenarios. Its deterministic brief and scripted request tests
 verify literal prompt preservation, canonical fields, UTF-8 input,
 acceptance items and model-request structure. Each brief locale has a
-complete 135-message catalog. Explicit older 9- and 12-locale baseline
+complete 141-message catalog. Explicit older 9- and 12-locale baseline
 modes test unsupported options without silently omitting mock wire cases.
 
 The verified runtime baseline `1a9524b` passed 1,287 installed Python tests,
