@@ -422,6 +422,84 @@ model. The request and file text read by the agent can be sent to that
 provider. Select a workspace appropriate to share with your model; this
 mode restricts project tools, not what your provider does with the request.
 
+### Read review evidence
+
+When `pixelforge ask --help` lists `--review-evidence`, request it explicitly
+with `--read-only`. Unlike ordinary `ask`, this never grants editing,
+scaffolding or static verification tools. The provider still receives the
+prompt and text requested by the review. This is not an offline command.
+
+Here is a POSIX-shell example using a project you have already created and
+a compatible, configured model. Run from the folder containing
+`seed-catcher`:
+
+```sh
+pixelforge ask --read-only --review-evidence --workspace ./seed-catcher --prompt 'Inspect the restart flow and propose a fix.' > review-plan.txt 2> review-evidence.log
+```
+
+The shell, not PixelForge, creates or replaces the two named files; choose
+fresh private destinations outside the project and do not overwrite an
+earlier record. The final reply goes to `review-plan.txt`. A run that
+reaches the review loop emits one JSON evidence record to stderr; failure
+can also emit a plain-text error line, and configuration or usage failures
+before the loop may emit no evidence. Check the command's exit status;
+do not assume the entire stderr stream is a single JSON document.
+
+For example, if a scripted review lists the project once, reads one text
+file successfully and then returns a proposal, its evidence is:
+
+```json
+{
+  "review_evidence": {
+    "reply_status": "final_reply_received",
+    "tool_results": {
+      "list_project_files": {"success": 1, "error": 0, "omitted": 0},
+      "read_text_file": {"success": 1, "error": 0, "omitted": 0},
+      "other_requests": {"success": 0, "error": 0, "omitted": 0}
+    },
+    "checks": {
+      "static_verification": "not_run",
+      "build": "not_run",
+      "gameplay": "not_run",
+      "device_tests": "not_run"
+    }
+  }
+}
+```
+
+This example describes synthetic review behavior, not an actual model answer
+or a tested fix. Counts refer to prepared tool results, not unique files
+or confirmed provider receipt:
+
+| Field | Meaning |
+|---|---|
+| `reply_status` | `final_reply_received` means the loop received a final nonempty reply; `no_final_reply` means it did not. Neither proves the plan is correct. |
+| `success` | A prepared list/read tool result indicated success. Repeated requests count separately; a list may be bounded. |
+| `error` | A prepared result indicated failure (for example, an unavailable file or unregistered tool). |
+| `omitted` | The tool result was replaced with an omission message to respect the run's output budget. It is not successful evidence. |
+| `other_requests` | Fixed aggregate category for other requested tool names, without echoing their names or granting additional tools. |
+| `checks` | All four fields are `not_run`: a read-only review does not verify, build, play, or physically test the game. |
+
+A failed or interrupted loop can leave partial counts, including results
+prepared before the next provider call. A successful read does not establish
+that the model examined all relevant code, or that its answer is correct.
+The evidence record is generated from the runtime's fixed counters, not
+from claims in the model reply.
+
+The record contains neither paths, prompts, file contents, raw tool
+arguments, IDs nor arbitrary tool names. It is not a privacy filter for
+model replies, provider requests, or unrelated error messages. Review the
+whole log before sharing it; the separate plan can contain project text.
+Read-only review writes no usual trace and the evidence itself does not save
+a project file. Omit the flag for the existing reply-only workflow.
+
+**Accept a change only with separate evidence.** Approve the proposed
+edit, use a clean copy or version control, inspect the actual diff, run
+`pixelforge verify --workspace ./seed-catcher`, build the game with its
+actual dependencies, then play the relevant acceptance scenarios on the
+intended controls/device. Static, build, gameplay and physical-device
+results remain distinct even if the model says all tests passed.
+
 ## Test the route without a model
 
 The development tests script provider conversations to check the real CLI,
@@ -436,3 +514,13 @@ It checks that the reviewed pitch reaches the provider adapter, that the tools
 read notes and write and read back a brief, and that the source is unchanged.
 A second scripted route reads restart code without editing it. Neither test
 evaluates real model answers, compliance, or game quality.
+
+The separate review-evidence fixture checks opt-in/default output, partial
+counts at the step limit, and the read-only flag requirement using scripted
+provider responses and private synthetic sentinels:
+
+```sh
+python -m pytest tests/test_review_evidence.py
+```
+
+It does not call a real model or run a game.

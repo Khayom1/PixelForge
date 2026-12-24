@@ -16,6 +16,7 @@ general-purpose AI studio are not shipped.
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
 - [x] Compact normal-run metadata trace; no trace in read-only review.
+- [x] Opt-in read-only review evidence: fixed stderr JSON counts of prepared results and final-reply status, explicitly separating unrun static, build, gameplay and device tests. No new tools or trace.
 - [x] Bounded static project verification checks, with no installs, builds or code execution.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
