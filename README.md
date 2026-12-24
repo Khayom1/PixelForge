@@ -19,7 +19,7 @@ or replacement for testing your game.
 
 | Capability | Without a model | With a configured model |
 |---|---|---|
-| Plan a new game, feature or fix | Deterministic JSON or Markdown brief with design and acceptance checks | Ask for a project-specific plan |
+| Plan a new game, feature or fix | Deterministic JSON or Markdown brief with design and acceptance checks | Workspace-free text-only `plan` or project-specific `ask` review |
 | Generate a game scaffold | Editable Phaser 3 / Vite platformer starter with keyboard and touch controls | Ask for changes or a new scaffold |
 | Inspect a project | Bounded file listing and static verification | Read-only review of existing project text |
 | Implement a focused change | Edit files yourself | Guarded model-directed text edits and scaffolding |
@@ -46,8 +46,9 @@ pixelforge --version
 ```
 
 Source acquisition and installation may need package downloads. Once installed,
-the planning, scaffold, inspection and static verification commands below do not
-use an AI model or contact a provider.
+the offline `brief`, scaffold, inspection and static verification commands do
+not use an AI model or contact a provider. The optional `plan` and `ask`
+commands explicitly use the model you configure.
 
 ### 0. Draft a plan offline
 
@@ -94,8 +95,10 @@ pixelforge brief --lang it --kind new-game --controls touch --layout portrait --
 This is an editable plan with eight unchecked acceptance items, not a built
 or tested puzzle game. Guide/brief default to English; `check-config` and
 `verify` default to full JSON, not localized text. Briefs preserve the original
-request and canonical machine-readable fields. CLI help, flags and errors stay
-English; this does not translate model replies or generated game text. The
+request and canonical machine-readable fields. CLI flags, argparse help and
+parser errors stay English; the opt-in `verify --lang` view also localizes
+exceptional verification failures. This does not translate model replies or
+generated game text. The
 localization tests check catalog completeness and behavior, not native-speaker
 editorial certification.
 
@@ -178,7 +181,8 @@ While editing the game, use `npm --prefix ./star-runner run dev` instead. It ser
 ### 2. Connect a model when you need AI assistance
 
 PixelForge uses a replaceable OpenAI-compatible chat-completions endpoint.
-Choose a server and model that support the supplied JSON tool schemas and tool
+For `plan`, choose a model that supports text chat completions. For `ask`,
+choose a server and model that support the supplied JSON tool schemas and tool
 calls; an OpenAI-compatible URL alone does not guarantee tool use. For example,
 your own local model server may expose an endpoint at `http://localhost:11434/v1`.
 
@@ -203,6 +207,43 @@ need changes. Optional
 `pixelforge diagnose` makes real requests to your configured endpoint and may
 incur provider usage or cost. Neither command is needed for offline planning or
 scaffolding.
+
+### 2a. Ask for a workspace-free planning draft
+
+When you want the configured model to interpret an ordinary 2D pixel-art
+game idea before a project exists, use `plan` explicitly. For example:
+
+```bash
+pixelforge plan --prompt "Барои Android бозии хурди пикселӣ бисоз: бо ламс тухмро ба гулдон расон. Шумораи сатҳҳо ва рангҳо ҳанӯз муайян нашудаанд."
+```
+
+This sends the supplied text and a specialized planning instruction to your
+configured model using one application-level chat-completion call. Provider
+charges may apply. No workspace or project files are read or created, no
+tool schemas are sent. Returned text is not executed; the command creates
+no code files, game assets or run traces and performs no builds or tests.
+Unexpected tool
+calls exposed by the adapter are rejected instead of dispatched. The
+existing transport and response limits apply; there is no agent loop,
+retry or automatic follow-up at the application level.
+
+The model is asked to distinguish explicit requirements from assumptions,
+interpret the work type, propose the relevant core loop, controls, scenes
+and pixel-art limits, leave undecided quantities open, and list unchecked
+acceptance tests. Its answer is labeled a planning draft, not validated
+understanding, completed code or a successful game. Review and correct it.
+The model is asked to reply in the requested language, but the quality
+and language of real model replies depend on that model. Do not put
+credentials or sensitive project data in the request.
+
+To send text that you have explicitly reviewed, `plan --stdin` accepts
+piped UTF-8 input (up to 64 KiB including an optional leading BOM).
+For deterministic planning with no provider request, use `brief` instead;
+for review of an actual existing workspace, use `ask --read-only`.
+Nothing in a `plan` reply is automatically applied to a project. See
+[the model-assisted planning acceptance tests](docs/DEVELOPMENT.md#model-assisted-planning-acceptance)
+and [the scripted example](docs/AGENT_WORKFLOW.md#optional-ask-a-model-for-a-draft-before-creating-a-workspace)
+for mock-only evidence of the command's behavior.
 
 ### 3. Review first, then approve a focused change
 
@@ -255,6 +296,7 @@ offline brief or guarantee that the code builds.
 |---|---|---|
 | `pixelforge guide --lang tg` | Static localized example commands and model/offline distinctions | None |
 | `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
+| `pixelforge plan --prompt "..."` | Specialized text-only planning draft; no workspace or tools | Explicit model request; possible provider cost |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
 | `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or localized text with `--lang` | None |
@@ -265,7 +307,7 @@ offline brief or guarantee that the code builds.
 | `pixelforge ask --workspace ./my-game --prompt "..."` | Model-directed changes within a workspace | Yes |
 
 Use `pixelforge --help` or `pixelforge COMMAND --help` for exact options.
-Both `brief` and `ask` accept one of `--prompt` or `--stdin`.
+`brief`, `plan` and `ask` each accept one of `--prompt` or `--stdin`.
 
 ### Read a file listing
 
@@ -303,9 +345,15 @@ missing/empty lockfile is advisory, not a blocking failure. The check
 may stop early, so unreported checks are not passes. Text omits filesystem
 paths, filenames and detailed diagnostics; omit `--lang` for unchanged
 full JSON (including details for local troubleshooting). Even explicit
-`--lang en` selects text. The usual verification exit codes stay 0 or 2;
-invalid arguments or an unsupported terminal encoding can also return 2.
-Use a UTF-8 terminal for localized text. No provider request, build,
+`--lang en` selects text. A recorded passing result exits 0 and a
+recorded failed check result exits 2; invalid arguments or an unsupported
+terminal encoding can also return 2. If verification raises an exceptional
+failure before producing a result, exit 1 remains unchanged. With
+`--lang`, stderr gives a fixed localized no-result message without raw
+technical details. Omit the language option for the original diagnostic
+(which may contain a local path); use it only for local troubleshooting.
+Use a UTF-8 terminal for localized text; an exceptional failure uses a
+fixed English fallback if the terminal cannot encode its localized message. No provider request, build,
 gameplay or physical-device/accessibility test is performed. See
 [reading localized verification](docs/AGENT_WORKFLOW.md#read-a-localized-static-verification).
 
@@ -324,7 +372,7 @@ Verification checks the manifest shape, build script, entrypoint, Phaser detecti
 | Variable | Meaning | Default |
 |---|---|---|
 | `PIXELFORGE_BASE_URL` | Configured OpenAI-compatible base URL | `https://api.openai.com/v1` |
-| `PIXELFORGE_MODEL` | Actual model name | Required for `ask` |
+| `PIXELFORGE_MODEL` | Actual model name | Required for `plan` and `ask` |
 | `PIXELFORGE_API_KEY` | Provider credential | Optional; depends on provider |
 | `PIXELFORGE_TIMEOUT` | Request timeout in seconds (1–600) | `60` |
 | `PIXELFORGE_MAX_STEPS` | Target agent step limit (1–32) | `8` |

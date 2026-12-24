@@ -23,6 +23,7 @@ from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.config_text import CONFIG_TEXT_LANGUAGES, render_config_text
+from pixelforge.planning import PLAN_NOTICE, generate_game_plan, validate_plan_prompt
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.review_evidence import ReviewEvidence
@@ -34,7 +35,7 @@ from pixelforge.tools import (
     validate_phaser_directory,
 )
 from pixelforge.verify import verify_project
-from pixelforge.verify_text import VERIFY_TEXT_LANGUAGES, render_verify_text
+from pixelforge.verify_text import VERIFY_TEXT_LANGUAGES, render_verify_failure, render_verify_text
 from pixelforge.workspace import Workspace
 
 INSPECT_FILE_LIMIT = 200
@@ -57,13 +58,14 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Examples:\n"
             "  pixelforge init --name \"Star Runner\" --output ./star-runner\n"
+            "  pixelforge plan --prompt \"Plan a small pixel-art puzzle\"\n"
             "  pixelforge ask --workspace ./star-runner --prompt \"Add a restart button\"\n"
             "  pixelforge inspect --workspace ./star-runner\n"
             "  pixelforge diagnose\n"
             "\n"
             "Environment:\n"
             "  PIXELFORGE_BASE_URL   OpenAI-compatible endpoint (default: https://api.openai.com/v1)\n"
-            "  PIXELFORGE_MODEL     Model name (required for ask and diagnose chat probe)\n"
+            "  PIXELFORGE_MODEL     Model name (required for plan, ask and diagnose chat probe)\n"
             "  PIXELFORGE_API_KEY   API key (optional for local servers)\n"
             "  PIXELFORGE_TIMEOUT   Request timeout in seconds (1-600, default 60)\n"
             "  PIXELFORGE_MAX_STEPS Max agent steps (1-32, default 8)\n"
@@ -96,6 +98,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--review-evidence", action="store_true",
         help="With --read-only, add a fixed JSON record to stderr: tool result counts, "
         "final reply status, and checks not run. No paths or content are included.",
+    )
+
+    plan = sub.add_parser(
+        "plan", help="Ask your configured model for a text-only 2D pixel-art game plan.",
+        description="Send your explicitly supplied prompt to your configured model for one "
+        "text-only planning reply; no workspace, no tools, no project file access, no edits "
+        "or tests. Provider requests may incur provider charges. Use brief for offline "
+        "deterministic planning instead.",
+    )
+    plan_input = plan.add_mutually_exclusive_group(required=True)
+    plan_input.add_argument("--prompt", help="Describe the 2D game, feature, or fix inline")
+    plan_input.add_argument(
+        "--stdin", action="store_true",
+        help="Send piped UTF-8 prompt text to the model (optional BOM; up to 64 KiB including the marker)",
     )
 
     brief = sub.add_parser(
@@ -182,7 +198,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run bounded, read-only checks on a game project.",
         description="Run bounded, read-only project checks. Installed node_modules "
         "directories do not count toward the project-file limit. Reports JSON by default "
-        "or a localized static-check summary with --lang; does not build or play the game.",
+        "or a localized static-check summary with --lang; does not build or play the game. "
+        "With --lang, exceptional failures omit raw diagnostic details on stderr.",
     )
     verify.add_argument(
         "--workspace", required=True, type=_explicit_workspace, help="Path to the game project directory"
@@ -262,7 +279,23 @@ def main() -> None:
             return
 
         if args.command == "verify":
-            result = verify_project(Path(args.workspace)).as_dict()
+            try:
+                result = verify_project(Path(args.workspace)).as_dict()
+            except (ValueError, RuntimeError, OSError):
+                if args.language is None:
+                    raise  # Preserve the existing default error handler and exit.
+                message = render_verify_failure(args.language)
+                try:
+                    # stderr can use backslash replacement instead of failing on
+                    # a legacy terminal. Prefer a readable fixed ASCII fallback.
+                    encoding = getattr(sys.stderr, "encoding", None)
+                    if encoding:
+                        message.encode(encoding)
+                    print(message, file=sys.stderr)
+                except UnicodeEncodeError:
+                    print("PixelForge verify: static verification failed; no result was produced. "
+                          "Use a UTF-8 terminal for a localized error.", file=sys.stderr)
+                raise SystemExit(1) from None
             if args.language is None:
                 print(json.dumps(result, indent=2))
             else:
@@ -338,6 +371,29 @@ def main() -> None:
                     raise SystemExit(2) from None
             if not result["ok"]:
                 raise SystemExit(2)
+            return
+
+        if args.command == "plan":
+            # This independent route never constructs a workspace or an agent.
+            prompt = args.prompt
+            if args.stdin:
+                if sys.stdin is None or sys.stdin.isatty():
+                    raise ValueError(
+                        "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
+                    )
+                prompt = read_brief_input(sys.stdin.buffer)
+            validate_plan_prompt(prompt)
+            settings = Settings.from_env()
+            settings.validate_for_model_use()
+            provider = OpenAICompatibleProvider(
+                settings.base_url, settings.model, settings.api_key, settings.timeout_seconds,
+            )
+            content = generate_game_plan(provider, prompt)
+            try:
+                print(f"{PLAN_NOTICE}\n\n{content}")
+            except UnicodeEncodeError:
+                print("PixelForge plan: use a UTF-8 terminal for the reply.", file=sys.stderr)
+                raise SystemExit(2) from None
             return
 
         if args.command == "ask":

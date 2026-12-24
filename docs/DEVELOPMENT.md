@@ -123,6 +123,45 @@ leave undecided quantities open, and provide all 12 localized prompts.
 Keep the checks unchecked: an acceptable planning draft is not implemented
 gameplay.
 
+## Model-assisted planning acceptance
+
+The current source includes `plan`. This separate acceptance suite
+checks its actual CLI and existing adapter with scripted replies.
+It reuses all 36 benign prompts in the 12-language versioned corpus; the
+responses are fixtures, **not** generated model replies.
+
+```bash
+python -m pytest tests/test_plan_acceptance_corpus.py
+```
+
+The 42 cases cover one explicit command-capability check, 36 requests
+through both inline and UTF-8 stdin with an optional BOM, the scripted
+Tajik Android example through both routes, and four adverse reply cases.
+Successful routes check the literal user message and byte-identical
+transport across input forms, one application-level mocked adapter
+request each, only the model/messages payload keys, the draft notice,
+and the absence of project activity. The test blocks actual sockets,
+processes, project-tool construction and access to its synthetic project
+directory during the command. It verifies no files or traces are created
+or changed. Parsed tool calls, blank text, unsafe terminal controls and
+an oversized response fail without a draft or follow-up request.
+
+The default requires `plan` to exist. For an explicitly older source
+baseline that predates this feature, set
+`PIXELFORGE_CORPUS_EXPECT_PLAN=0` before running pytest. This is a distinct
+compatibility test: all requests must be rejected as an unavailable
+command before settings or transport initialization. It is not a skipped
+or successful planning capability. Use the default expectation on
+revisions that include `plan`; losing the command then fails the suite.
+
+The fixture uses only a reserved invalid endpoint and an intercepted
+`urlopen`; it neither needs nor accepts a real provider credential. It
+does not assess translation, model understanding, reasoning quality, game
+code, assets, gameplay, build results or actual devices. This is a wiring
+and property-level regression, not a language-model benchmark. Review the
+[explicitly scripted Tajik example](AGENT_WORKFLOW.md#optional-ask-a-model-for-a-draft-before-creating-a-workspace)
+for the output contract.
+
 ## Optional browser fixture
 
 The [Phaser touch regression](../tests/phaser-touch.md) explains the optional local Chromium fixture.

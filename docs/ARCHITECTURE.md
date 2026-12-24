@@ -17,10 +17,22 @@ application-owned.
   outcome into one of 12 human-facing languages with known-check passes,
   failures and advisories. It does not run additional checks, re-evaluate the
   gate, print raw details or read model settings. Early-exit checks remain
-  unrun. `check-config` validates local model settings without verifying
+  unrun. Existing exceptional failures still exit 1 without a result; the
+  opt-in text path prints a fixed localized stderr message (English fallback
+  for an incompatible terminal), rather than exception details. The original
+  default error path is unchanged. `check-config` validates local model settings without verifying
   credentials or availability. Its default JSON is unchanged; explicit
   `--lang` presents the same four recognized checks in 12 languages, without
   echoing raw setting values. None contacts a model.
+- **Workspace-free model planning:** with `plan`, the user explicitly
+  submits text. The independent route
+  validates input and configured model settings, sends a specialized
+  planning system message and the exact user message through the existing
+  text-chat adapter, and prints the result with a draft notice. No workspace is constructed or read, no tool schemas are sent,
+  no tool calls are dispatched, and no traces, code or assets are created. A parsed tool-call reply or unacceptable text is rejected
+  without a draft. The route makes one application-level completion call;
+  it does not enter the agent loop or make a follow-up request. Called
+  providers may charge; language and plan quality depend on the model.
 - **Provider diagnostics:** `diagnose` makes bounded capability requests to
   the configured endpoint. It does not run the agent loop; it does not prove
   that a particular model can reliably use tools.
@@ -31,6 +43,32 @@ application-owned.
   static verification and Phaser scaffolding. The optional
   `--review-evidence` flag is accepted only with read-only review; it
   does not change the tool registry or step limits.
+
+## Workspace-free planning path
+
+This path is distinct from the agent lifecycle below. The current
+`plan` command follows these steps:
+
+1. Accept one explicit inline prompt or bounded UTF-8 stdin; reject invalid
+   input before model configuration or adapter construction.
+2. Use the existing environment-based settings and chat-completions adapter
+   with two messages (fixed planning instruction and exact user text) and
+   an empty tools list (no registry is constructed). For this path the wire
+   payload omits the tools and tool-choice fields. Only the user's explicitly submitted text is
+   provided as game context; project notes or workspace contents are not
+   sent. There are no application-level retries or agent steps.
+3. Validate the returned text and reject parsed tool calls, blank content,
+   unsafe terminal controls and replies above the existing 128 KiB
+   content bound. The success notice identifies a draft and unrun checks.
+   The returned text is never executed, applied to a project or fed back
+   into the model automatically.
+
+The adapter's existing request/response and configuration limits still
+apply. Tests intercept the adapter's transport using synthetic fixtures
+rather than any configured real provider. A user can still explicitly
+submit sensitive text themselves; this route is not a privacy filter or
+a validation of the underlying model. See
+[the first-run workflow](AGENT_WORKFLOW.md#optional-ask-a-model-for-a-draft-before-creating-a-workspace).
 
 ## Agent request lifecycle
 
@@ -80,7 +118,8 @@ correctly. Use the separate verification and local build steps.
 | `brief.py` | Offline planning/checklist generation, including explicitly selected planning profiles |
 | `command_guide.py` | Static localized command examples, no command execution or provider requests |
 | `brief_i18n.py`, `brief_i18n_extra.py` | Complete local brief catalogs in 12 languages; canonical fields and request preserved |
-| `provider.py` | Chat-completions transport and response parsing; compatible tool-capable model required for agent tooling |
+| `planning.py` | Workspace-free single completion, specialized problem interpretation, draft-only text validation |
+| `provider.py` | Chat-completions transport and response parsing; text support for planning, compatible tool-call support for agent tooling |
 | `prompts.py` | Specialized 2D-game and review system prompts |
 | `runtime.py` | Bounded agent loop, tool dispatch and normal-run tracing |
 | `review_evidence.py` | Opt-in, fixed in-memory prepared-result counts and explicit not-run checks |

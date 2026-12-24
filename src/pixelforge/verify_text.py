@@ -210,6 +210,40 @@ _COPY = {
 
 VERIFY_TEXT_LANGUAGES = tuple(_COPY)
 
+# An exceptional verifier failure is not a failed check or a partial result.
+# Keep this separate from result summaries: do not receive exception data at all.
+_FAILURE_MESSAGES = {
+    "en": "Static verification could not finish; no result was produced. Check the local project "
+          "path and read access, then retry. Technical details are omitted.",
+    "tg": "Санҷиши статикӣ ба анҷом нарасид; натиҷа ҳосил нашуд. Роҳи лоиҳаи маҳаллӣ ва иҷозати "
+          "хонданро санҷед, пас аз нав кӯшиш кунед. Тафсилоти техникӣ нишон дода намешаванд.",
+    "ru": "Статическую проверку не удалось завершить; результат не получен. Проверьте путь к "
+          "локальному проекту и доступ на чтение, затем повторите попытку. Технические подробности скрыты.",
+    "uz": "Statik tekshiruv tugamadi; natija olinmadi. Mahalliy loyiha yo‘li va o‘qish ruxsatini "
+          "tekshiring, so‘ng qayta urinib ko‘ring. Texnik tafsilotlar ko‘rsatilmaydi.",
+    "tr": "Statik doğrulama tamamlanamadı; sonuç üretilemedi. Yerel proje yolunu ve okuma iznini "
+          "denetleyip yeniden deneyin. Teknik ayrıntılar gösterilmez.",
+    "es": "No se pudo terminar la verificación estática; no se obtuvo ningún resultado. Compruebe "
+          "la ruta del proyecto local y el acceso de lectura, e inténtelo de nuevo. Se omiten los detalles técnicos.",
+    "fr": "La vérification statique n’a pas pu se terminer ; aucun résultat n’a été produit. Vérifiez "
+          "le chemin du projet local et les droits de lecture, puis réessayez. Les détails techniques sont omis.",
+    "de": "Die statische Prüfung konnte nicht abgeschlossen werden; es wurde kein Ergebnis erzeugt. "
+          "Prüfen Sie den lokalen Projektpfad und den Lesezugriff, und versuchen Sie es erneut. Technische Details werden weggelassen.",
+    "pt": "Não foi possível concluir a verificação estática; não foi produzido qualquer resultado. "
+          "Verifique o caminho do projeto local e a permissão de leitura, depois tente novamente. Os detalhes técnicos são omitidos.",
+    "it": "Non è stato possibile completare la verifica statica; non è stato prodotto alcun risultato. "
+          "Controlla il percorso del progetto locale e i permessi di lettura, quindi riprova. I dettagli tecnici sono omessi.",
+    "id": "Verifikasi statis tidak dapat diselesaikan; tidak ada hasil pemeriksaan. Periksa jalur "
+          "proyek lokal dan izin baca, lalu coba lagi. Rincian teknis tidak ditampilkan.",
+    "az": "Statik yoxlamanı tamamlamaq mümkün olmadı; nəticə əldə edilmədi. Yerli layihə yolunu və "
+          "oxuma icazəsini yoxlayıb yenidən cəhd edin. Texniki təfərrüatlar göstərilmir.",
+}
+
+
+def render_verify_failure(language: str) -> str:
+    """Present a fixed localized exception message without raw exception details."""
+    return "PixelForge: " + _FAILURE_MESSAGES[language]
+
 
 def render_verify_text(result: dict[str, object], language: str) -> str:
     """Project existing outcome, without deriving a new verification decision."""

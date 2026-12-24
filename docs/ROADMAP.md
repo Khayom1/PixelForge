@@ -17,14 +17,16 @@ general-purpose AI studio are not shipped.
 - [x] Explicit offline `input-accessibility` planning profile in all 12 brief languages, with binding/release/recovery decisions and two unchecked input/usability acceptance items. No new input-device support, game changes or accessibility testing.
 - [x] Static `guide --lang` command in 12 languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
 - [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in human-readable status in 12 languages; unchanged validation and no provider check).
+- [x] Explicit workspace-free `plan` with one model-dependent text completion from inline or UTF-8 stdin. No project reads/writes, tools, traces or implementation; provider charges may apply, and response quality depends on the selected model.
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
 - [x] Compact normal-run metadata trace; no trace in read-only review.
 - [x] Opt-in read-only review evidence: fixed stderr JSON counts of prepared results and final-reply status, explicitly separating unrun static, build, gameplay and device tests. No new tools or trace.
-- [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in 12-language human-readable summary of the same gate and recorded pass/fail/advisory counts.
+- [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in 12-language human-readable summary of the same gate and recorded pass/fail/advisory counts. Fixed localized exceptional no-result messages omit raw details without changing the existing exit code or default diagnostics.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
 - [x] Versioned multilingual prompt acceptance corpus (36 natural-language requests in 12 languages; full deterministic brief matrix, explicit older nine-locale baseline rejection mode, and scripted read-only wire checks, not actual model or game-quality benchmarking).
+- [x] Separate `plan` acceptance suite: all 36 requests with scripted workspace-free completion in both input forms, no real providers or language/model-quality evaluation.
 
 A user-maintained `PROJECT_NOTES.md` can document decisions for the agent to
 read when instructed. It is not automatic persistent agent memory.
