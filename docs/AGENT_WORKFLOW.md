@@ -7,6 +7,11 @@ project exists. Use `ask` for later, deliberate workspace-based review or edits.
 
 ## Choose a command guide in your language
 
+Start with the [12-language first-step walkthrough](FIRST_STEPS.md) for an
+ordinary prompt, an offline brief and clearly separated optional model
+preview, planning and read-only review. It checks the installed CLI feature
+before suggesting the optional preview and does not require a provider.
+
 ```sh
 pixelforge guide --lang tg
 ```

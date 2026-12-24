@@ -13,7 +13,7 @@ or replacement for testing your game.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 **Python 3.11+ · Phaser 3 / Vite · v0.2.0**
 
-[Quick start](#quick-start) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+[Quick start](#quick-start) · [First steps in 12 languages](docs/FIRST_STEPS.md) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 ## What you can do today
 
