@@ -75,6 +75,18 @@ German (`de`), and Portuguese (`pt`). The original request is preserved, as
 are canonical machine-readable JSON fields. CLI help, flags and errors stay
 in English; this does not translate model replies or generated game text.
 
+For a sprite animation change, choose its planning profile explicitly if
+`pixelforge brief --help` lists `--profile`:
+
+```bash
+pixelforge brief --lang tg --kind feature --controls both --profile sprite-animation --format markdown --prompt "Барои қаҳрамон аниматсияи роҳгардӣ илова кун."
+```
+
+This adds one localized sprite-animation design section and two unchecked
+acceptance items (frame alignment/order and playback timing/transitions). It
+asks for decisions, not completed animation assets or gameplay. See
+[planning sprite animations](docs/AGENT_WORKFLOW.md#plan-a-sprite-animation).
+
 ### 1. Generate, check, and play a game
 
 No model or API key is needed for this step. The starter uses Node.js and npm; CI builds it with Node.js 24. Run these commands from the PixelForge checkout:
