@@ -14,6 +14,7 @@ from pixelforge.brief import (
     BRIEF_GENRES,
     BRIEF_KINDS,
     BRIEF_LAYOUTS,
+    BRIEF_PROFILES,
     build_game_brief,
     format_brief_markdown,
     read_brief_input,
@@ -125,6 +126,10 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument(
         "--format", choices=["json", "markdown"], default="json",
         help="Output format; Markdown is ready to edit or share (default: json)",
+    )
+    brief.add_argument(
+        "--profile", choices=BRIEF_PROFILES,
+        help="Optional design checklist for specific mechanics; values remain undecided (default: unspecified)",
     )
     brief.add_argument(
         "--language", "--lang", choices=BRIEF_LANGUAGES, default="en",
@@ -249,7 +254,8 @@ def main() -> None:
                 draft = build_game_brief(
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
                     tile_size=args.tile_size, genre=args.genre,
-                    canvas_size=args.canvas_size, palette_size=args.palette_size, language=args.language,
+                    canvas_size=args.canvas_size, palette_size=args.palette_size,
+                    profile=args.profile, language=args.language,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
