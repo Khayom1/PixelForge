@@ -14,6 +14,7 @@ from pixelforge.brief import (
     BRIEF_GENRES,
     BRIEF_KINDS,
     BRIEF_LAYOUTS,
+    BRIEF_PROFILES,
     build_game_brief,
     format_brief_markdown,
     read_brief_input,
@@ -22,6 +23,7 @@ from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
+from pixelforge.review_evidence import ReviewEvidence
 from pixelforge.runtime import AgentRuntime, validate_user_prompt
 from pixelforge.tools import (
     build_registry,
@@ -87,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--read-only", action="store_true",
         help="Review an existing project with guarded listing/reading only; no project edits or trace",
     )
+    ask.add_argument(
+        "--review-evidence", action="store_true",
+        help="With --read-only, add a fixed JSON record to stderr: tool result counts, "
+        "final reply status, and checks not run. No paths or content are included.",
+    )
 
     brief = sub.add_parser(
         "brief",
@@ -125,6 +132,10 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument(
         "--format", choices=["json", "markdown"], default="json",
         help="Output format; Markdown is ready to edit or share (default: json)",
+    )
+    brief.add_argument(
+        "--profile", choices=BRIEF_PROFILES,
+        help="Optional design checklist for specific mechanics; values remain undecided (default: unspecified)",
     )
     brief.add_argument(
         "--language", "--lang", choices=BRIEF_LANGUAGES, default="en",
@@ -249,7 +260,8 @@ def main() -> None:
                 draft = build_game_brief(
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
                     tile_size=args.tile_size, genre=args.genre,
-                    canvas_size=args.canvas_size, palette_size=args.palette_size, language=args.language,
+                    canvas_size=args.canvas_size, palette_size=args.palette_size,
+                    profile=args.profile, language=args.language,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
@@ -276,6 +288,8 @@ def main() -> None:
             return
 
         if args.command == "ask":
+            if args.review_evidence and not args.read_only:
+                raise ValueError("--review-evidence requires --read-only.")
             # Invalid request text must not create directories or initialize a model.
             prompt = args.prompt
             if args.stdin:
@@ -316,14 +330,20 @@ def main() -> None:
             settings.api_key,
             settings.timeout_seconds,
         )
+        evidence = ReviewEvidence() if args.review_evidence else None
         runtime = AgentRuntime(
             provider,
             build_review_registry(workspace) if args.read_only else build_registry(workspace),
             max_steps=settings.max_agent_steps,
             trace_path=None if args.read_only else workspace.root / ".pixelforge" / "traces.jsonl",
+            review_evidence=evidence,
         )
         if args.read_only:
-            print(runtime.run(prompt, system_prompt=REVIEW_SYSTEM_PROMPT))
+            try:
+                print(runtime.run(prompt, system_prompt=REVIEW_SYSTEM_PROMPT))
+            finally:
+                if evidence is not None:
+                    print(json.dumps({"review_evidence": evidence.as_dict()}), file=sys.stderr)
         else:
             print(runtime.run(prompt))
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:

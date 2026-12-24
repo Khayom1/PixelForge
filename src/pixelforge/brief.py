@@ -19,6 +19,7 @@ BRIEF_KINDS = tuple(_KIND_STEPS)
 BRIEF_CONTROLS = ("keyboard", "touch", "both")
 BRIEF_LAYOUTS = ("portrait", "landscape", "auto")
 BRIEF_GENRES = ("platformer", "top-down", "puzzle")
+BRIEF_PROFILES = ("sprite-animation",)
 
 
 class BriefStep(TypedDict):
@@ -41,6 +42,7 @@ class GameBrief(TypedDict):
     genre: NotRequired[str]
     canvas_size: NotRequired[CanvasSize]
     palette_size: NotRequired[int]
+    profile: NotRequired[str]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
     defaults: list[str]
@@ -82,6 +84,7 @@ def build_game_brief(
     genre: str | None = None,
     canvas_size: str | None = None,
     palette_size: int | None = None,
+    profile: str | None = None,
     language: str = "en",
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
@@ -95,6 +98,8 @@ def build_game_brief(
         raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
     if palette_size is not None and not 1 <= palette_size <= 256:
         raise ValueError("Palette size must be a whole number between 1 and 256 opaque colors.")
+    if profile is not None and profile not in BRIEF_PROFILES:
+        raise ValueError("Unknown design profile.")
     t = partial(brief_text, language)
     defaults = []
     if kind is None:
@@ -161,6 +166,16 @@ def build_game_brief(
             decision += " " + t("palette.existing")
         brief["design_steps"].append({"section": "palette-budget", "decide": decision})
         brief["acceptance_checks"].append(t("palette.check", size=palette_size))
+    if profile == "sprite-animation":
+        brief["profile"] = profile
+        decision = t("profile.sprite-animation.decide")
+        if kind != "new-game":
+            decision += " " + t("profile.sprite-animation.existing")
+        brief["design_steps"].append({"section": "sprite-animation", "decide": decision})
+        brief["acceptance_checks"].extend((
+            t("profile.sprite-animation.frames_check"),
+            t("profile.sprite-animation.timing_check"),
+        ))
     return brief
 
 
@@ -198,6 +213,9 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     if "palette_size" in brief:
         value = t("md.palette_value", size=brief["palette_size"])
         lines.append(f"- **{t('md.palette_budget')}:** {value}")
+    if "profile" in brief:
+        label = t(f"profile.{brief['profile']}.label")
+        lines.append(f"- **{t('md.profile')}:** {label}")
     lines.extend([
         "",
         f"## {t('md.request')}",

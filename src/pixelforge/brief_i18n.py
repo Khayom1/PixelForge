@@ -102,6 +102,13 @@ section.tile-grid|Tile grid
 section.genre|Genre
 section.logical-canvas|Logical canvas
 section.palette-budget|Palette budget
+md.profile|Design profile
+profile.sprite-animation.label|Sprite animation
+section.sprite-animation|Sprite animation
+profile.sprite-animation.decide|For the requested animated sprites, specify frame width and height in logical pixels (independent of tile and display size), sprite sheet or atlas layout, and ordered frame identifiers. Decide animation FPS or per-frame duration, loop versus one-shot playback, and relevant state transitions; use elapsed game time, not rendered-frame count. Leave undecided values open.
+profile.sprite-animation.existing|Confirm existing frame geometry, animation keys and timing first; preserve unrelated artwork and animation states.
+profile.sprite-animation.frames_check|Check the affected frames at the intended viewport size: logical frame geometry and alignment, correct frame order, and no unintended clipping or visual jitter.
+profile.sprite-animation.timing_check|Check playback at the chosen animation FPS or per-frame durations across different render rates; verify each relevant loop, one-shot completion and transition without resetting unrelated game state.
 """),
     "tg": _catalog("""
 step.new-game.core-loop|Як амали такрории бозингар, ҳадафи он ва бозхӯрди фавриро муайян кунед.
@@ -187,6 +194,13 @@ section.tile-grid|Шабакаи тайлҳо
 section.genre|Жанр
 section.logical-canvas|Майдони мантиқӣ
 section.palette-budget|Ҳадди палитра
+md.profile|Самти тарҳрезӣ
+profile.sprite-animation.label|Аниматсияи спрайтҳо
+section.sprite-animation|Аниматсияи спрайтҳо
+profile.sprite-animation.decide|Барои спрайтҳои аниматсияшавандаи дархостшуда паҳно ва баландии ҳар кадрро бо пикселҳои мантиқӣ (ҷудо аз андозаи тайл ва экран), тарҳи варақи спрайтҳо ё атлас ва тартиби шиносаҳои кадрҳоро муайян кунед. FPS-и аниматсия ё давомнокии ҳар кадр, такроршавӣ ё иҷрои яккарата ва гузаришҳои дахлдори ҳолатҳоро интихоб кунед; вақти гузаштаи бозиро истифода баред, на шумораи кадрҳои намоишдодашударо. Қиматҳои ҳанӯз муайяннашударо худсарона таъин накунед.
+profile.sprite-animation.existing|Аввал шаклу андозаи кадрҳо, калидҳои аниматсия ва вақти амалкунандаро тасдиқ кунед; графика ва ҳолатҳои аниматсияи ба ин кор иртиботнадоштаро нигоҳ доред.
+profile.sprite-animation.frames_check|Кадрҳои дахлдорро дар андозаи пешбинишудаи намоиш санҷед: шаклу андозаи мантиқӣ ва ҳамсафии кадрҳо, тартиби дурусти онҳо ва набудани буриш ё ларзиши номатлуб.
+profile.sprite-animation.timing_check|Иҷроро бо FPS-и интихобшудаи аниматсия ё давомнокии ҳар кадр дар суръатҳои гуногуни намоиш санҷед; ҳар такрор, анҷоми яккарата ва гузариши дахлдорро бе аз нав танзим кардани ҳолати дигари бозӣ тасдиқ кунед.
 """),
     "ru": _catalog("""
 step.new-game.core-loop|Выберите одно повторяющееся действие игрока, его цель и мгновенную обратную связь.
@@ -272,6 +286,13 @@ section.tile-grid|Сетка тайлов
 section.genre|Жанр
 section.logical-canvas|Логический холст
 section.palette-budget|Лимит палитры
+md.profile|Профиль проектирования
+profile.sprite-animation.label|Анимация спрайтов
+section.sprite-animation|Анимация спрайтов
+profile.sprite-animation.decide|Для запрошенных анимированных спрайтов определите ширину и высоту кадра в логических пикселях (независимо от размера тайла и экрана), раскладку листа спрайтов или атласа и порядок идентификаторов кадров. Выберите частоту анимации (FPS) или длительность каждого кадра, циклическое или однократное воспроизведение и нужные переходы состояний; используйте прошедшее игровое время, а не число отрисованных кадров. Оставьте нерешённые параметры открытыми.
+profile.sprite-animation.existing|Сначала подтвердите существующую геометрию кадров, ключи анимаций и тайминги; сохраните не относящиеся к задаче графику и состояния анимаций.
+profile.sprite-animation.frames_check|Проверьте затронутые кадры при целевом размере области просмотра: логическую геометрию и выравнивание, правильный порядок кадров, отсутствие нежелательного обрезания и визуального дрожания.
+profile.sprite-animation.timing_check|Проверьте воспроизведение с выбранной частотой анимации или длительностью отдельных кадров при разной частоте отрисовки; убедитесь, что нужные циклы, одноразовые анимации и переходы завершаются корректно без сброса постороннего состояния игры.
 """),
     "uz": _catalog("""
 step.new-game.core-loop|O‘yinchining takrorlanadigan bitta harakatini, uning maqsadini va darhol qaytariladigan javobni belgilang.
@@ -357,6 +378,13 @@ section.tile-grid|Tayl kataklari
 section.genre|Janr
 section.logical-canvas|Mantiqiy maydon
 section.palette-budget|Palitra chegarasi
+md.profile|Loyihalash profili
+profile.sprite-animation.label|Sprayt animatsiyasi
+section.sprite-animation|Sprayt animatsiyasi
+profile.sprite-animation.decide|So‘ralgan animatsiyali spraytlar uchun kadrning eni va bo‘yini mantiqiy piksellarda (tayl va ekran o‘lchamidan mustaqil), sprayt varag‘i yoki atlas joylashuvini va kadr identifikatorlarining tartibini belgilang. Animatsiya FPSini yoki har bir kadr davomiyligini, siklli yoki bir martalik ijroni va tegishli holat o‘tishlarini tanlang; chizilgan kadrlar sonini emas, o‘tgan o‘yin vaqtini ishlating. Hali aniqlanmagan qiymatlarni ochiq qoldiring.
+profile.sprite-animation.existing|Avval mavjud kadr geometriyasi, animatsiya kalitlari va vaqt sozlamalarini tasdiqlang; vazifaga aloqasiz grafikani va animatsiya holatlarini saqlang.
+profile.sprite-animation.frames_check|Tegishli kadrlarni mo‘ljallangan ko‘rinish o‘lchamida tekshiring: mantiqiy geometriya va tekislanish, kadrlarning to‘g‘ri tartibi hamda ortiqcha kesilish yoki tasvir titrashi yo‘qligi.
+profile.sprite-animation.timing_check|Tanlangan animatsiya FPSida yoki har bir kadr davomiyligida turli chizish tezliklarida ijroni tekshiring; tegishli sikl, bir martalik ijroning tugashi va holat o‘tishini o‘yinning boshqa holatini qayta boshlatmasdan tekshiring.
 """),
     "tr": _catalog("""
 step.new-game.core-loop|Tekrarlanan bir oyuncu eylemini, hedefini ve anlık geri bildirimini belirleyin.
@@ -442,6 +470,13 @@ section.tile-grid|Karo ızgarası
 section.genre|Tür
 section.logical-canvas|Mantıksal tuval
 section.palette-budget|Palet bütçesi
+md.profile|Tasarım profili
+profile.sprite-animation.label|Sprite animasyonu
+section.sprite-animation|Sprite animasyonu
+profile.sprite-animation.decide|İstenen hareketli sprite'lar için kare genişliği ve yüksekliğini mantıksal piksel olarak (karo ve ekran boyutundan bağımsız), sprite sayfası veya atlas düzenini ve kare kimliklerinin sırasını belirleyin. Animasyon FPS değerini veya kare sürelerini, döngülü ya da tek seferlik oynatmayı ve ilgili durum geçişlerini seçin; çizilen kare sayısını değil, geçen oyun süresini kullanın. Kararlaştırılmamış değerleri açık bırakın.
+profile.sprite-animation.existing|Önce mevcut kare geometrisini, animasyon anahtarlarını ve zamanlamayı doğrulayın; ilgisiz görselleri ve animasyon durumlarını koruyun.
+profile.sprite-animation.frames_check|Etkilenen kareleri hedef görüntü alanında kontrol edin: mantıksal kare geometrisi ve hizalama, doğru kare sırası, istenmeyen kırpılma veya görsel titreşimin olmaması.
+profile.sprite-animation.timing_check|Seçilen animasyon FPS değerinde veya kare sürelerinde farklı çizim hızlarıyla oynatmayı kontrol edin; ilgili her döngüyü, tek seferlik animasyonun tamamlanmasını ve geçişini ilgisiz oyun durumunu sıfırlamadan doğrulayın.
 """),
     "es": _catalog("""
 step.new-game.core-loop|Elige una acción repetida del jugador, su objetivo y la respuesta inmediata del juego.
@@ -527,6 +562,13 @@ section.tile-grid|Cuadrícula de teselas
 section.genre|Género
 section.logical-canvas|Lienzo lógico
 section.palette-budget|Límite de paleta
+md.profile|Perfil de diseño
+profile.sprite-animation.label|Animación de sprites
+section.sprite-animation|Animación de sprites
+profile.sprite-animation.decide|Para los sprites animados solicitados, define el ancho y alto de cada fotograma en píxeles lógicos (independientes del tamaño de las teselas y de la pantalla), la disposición de la hoja de sprites o atlas y el orden de los identificadores de fotogramas. Decide los FPS de animación o la duración por fotograma, la reproducción en bucle o una sola vez y las transiciones de estado pertinentes; usa el tiempo de juego transcurrido, no el número de fotogramas renderizados. Deja abiertos los valores sin decidir.
+profile.sprite-animation.existing|Confirma primero la geometría de los fotogramas, las claves de animación y los tiempos actuales; conserva el arte y los estados de animación ajenos al cambio.
+profile.sprite-animation.frames_check|Comprueba los fotogramas afectados al tamaño de visualización previsto: geometría lógica y alineación, orden correcto de fotogramas y ausencia de recortes o saltos visuales involuntarios.
+profile.sprite-animation.timing_check|Comprueba la reproducción con los FPS de animación o las duraciones por fotograma seleccionados a distintas frecuencias de renderizado; verifica cada bucle, finalización única y transición pertinentes sin reiniciar otros estados del juego.
 """),
     "fr": _catalog("""
 step.new-game.core-loop|Choisissez une action répétée du joueur, son objectif et son retour immédiat.
@@ -612,6 +654,13 @@ section.tile-grid|Grille de tuiles
 section.genre|Genre
 section.logical-canvas|Canevas logique
 section.palette-budget|Limite de palette
+md.profile|Profil de conception
+profile.sprite-animation.label|Animation de sprites
+section.sprite-animation|Animation de sprites
+profile.sprite-animation.decide|Pour les sprites animés demandés, indiquez la largeur et la hauteur des images en pixels logiques (indépendamment de la taille des tuiles et de l’écran), l’agencement de la planche de sprites ou de l’atlas et l’ordre des identifiants d’images. Choisissez la fréquence d’animation (FPS) ou la durée de chaque image, la lecture en boucle ou unique et les transitions d’état pertinentes ; utilisez le temps de jeu écoulé, non le nombre d’images rendues. Laissez ouvertes les valeurs non décidées.
+profile.sprite-animation.existing|Confirmez d’abord la géométrie des images, les clés d’animation et les durées existantes ; préservez les graphismes et les états d’animation sans rapport avec la demande.
+profile.sprite-animation.frames_check|Vérifiez les images concernées à la taille d’affichage prévue : géométrie logique et alignement, ordre correct des images, absence de rognage ou de sautillement visuel involontaire.
+profile.sprite-animation.timing_check|Vérifiez la lecture avec la fréquence d’animation ou les durées par image choisies à différentes cadences de rendu ; contrôlez chaque boucle, fin d’animation unique et transition pertinentes sans réinitialiser d’autres états du jeu.
 """),
     "de": _catalog("""
 step.new-game.core-loop|Wähle eine wiederkehrende Spieleraktion, ihr Ziel und die unmittelbare Rückmeldung aus.
@@ -697,6 +746,13 @@ section.tile-grid|Kachelraster
 section.genre|Genre
 section.logical-canvas|Logische Zeichenfläche
 section.palette-budget|Palettenlimit
+md.profile|Entwurfsprofil
+profile.sprite-animation.label|Sprite-Animation
+section.sprite-animation|Sprite-Animation
+profile.sprite-animation.decide|Legen Sie für die angeforderten animierten Sprites Breite und Höhe jedes Einzelbilds in logischen Pixeln (unabhängig von Kachel- und Bildschirmgröße), das Layout des Sprite-Sheets oder Atlas und die Reihenfolge der Bildkennungen fest. Bestimmen Sie Animations-FPS oder Dauer pro Einzelbild, Schleifen- oder einmalige Wiedergabe sowie relevante Zustandsübergänge; verwenden Sie die verstrichene Spielzeit statt der Anzahl gerenderter Bilder. Lassen Sie unentschiedene Werte offen.
+profile.sprite-animation.existing|Bestätigen Sie zuerst vorhandene Bildgeometrie, Animationsschlüssel und Zeitsteuerung; erhalten Sie nicht betroffene Grafiken und Animationszustände.
+profile.sprite-animation.frames_check|Prüfen Sie die betroffenen Einzelbilder in der vorgesehenen Darstellungsgröße: logische Geometrie und Ausrichtung, korrekte Bildreihenfolge und kein unbeabsichtigtes Abschneiden oder visuelles Zittern.
+profile.sprite-animation.timing_check|Prüfen Sie die Wiedergabe mit den gewählten Animations-FPS oder Einzelbilddauern bei verschiedenen Renderraten; überprüfen Sie relevante Schleifen, einmalige Animationsenden und Übergänge ohne Zurücksetzen anderer Spielzustände.
 """),
     "pt": _catalog("""
 step.new-game.core-loop|Escolha uma ação repetida do jogador, seu objetivo e a resposta imediata do jogo.
@@ -782,6 +838,13 @@ section.tile-grid|Grade de blocos
 section.genre|Gênero
 section.logical-canvas|Área lógica de renderização
 section.palette-budget|Limite da paleta
+md.profile|Perfil de projeto
+profile.sprite-animation.label|Animação de sprites
+section.sprite-animation|Animação de sprites
+profile.sprite-animation.decide|Para os sprites animados solicitados, indique a largura e a altura de cada quadro em pixels lógicos (independentes do tamanho dos blocos e da tela), a disposição da folha de sprites ou atlas e a ordem dos identificadores dos quadros. Decida os FPS da animação ou a duração de cada quadro, a reprodução em loop ou uma única vez e as transições de estado relevantes; use o tempo de jogo decorrido, não o número de quadros renderizados. Deixe em aberto os valores ainda não decididos.
+profile.sprite-animation.existing|Confirme primeiro a geometria dos quadros, as chaves de animação e os tempos existentes; preserve a arte e os estados de animação não relacionados à alteração.
+profile.sprite-animation.frames_check|Verifique os quadros afetados no tamanho de visualização previsto: geometria lógica e alinhamento, ordem correta dos quadros e ausência de recortes ou tremores visuais indesejados.
+profile.sprite-animation.timing_check|Verifique a reprodução com os FPS de animação ou as durações por quadro escolhidos a diferentes frequências de renderização; confirme cada loop, término de reprodução única e transição relevantes sem reiniciar outros estados do jogo.
 """),
 }
 

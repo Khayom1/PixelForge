@@ -11,6 +11,7 @@ general-purpose AI studio are not shipped.
 - [x] Guarded workspace listing, text reads and writes, static verification, and Phaser scaffolding.
 - [x] Phaser 3 / Vite starter with keyboard and touch controls.
 - [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and nine human-facing brief languages.
+- [x] Explicit offline `sprite-animation` planning profile in all nine brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
 - [x] `init`, `inspect`, `verify`, and offline `check-config`.
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
@@ -25,7 +26,7 @@ read when instructed. It is not automatic persistent agent memory.
 ## Near-term milestones
 
 - [ ] Phaser scene and asset inspection without executing project code.
-- [ ] Reusable, tested game-development skill recipes for movement, UI, state, audio and saves.
+- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation planning profile.
 - [ ] Safe opt-in build verification adapters; report actual build results, not static inference.
 - [ ] Better project review and repair workflows, with explicit acceptance checks.
 

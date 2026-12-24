@@ -236,6 +236,49 @@ For an existing game, confirm its current palette and preserve unrelated
 artwork before approving changes. The draft does not count, create, or
 recolor assets.
 
+### Plan a sprite animation
+
+When your installed `pixelforge brief --help` lists `--profile`, opt into
+a sprite-animation checklist for work that actually needs animation. For a
+localized feature draft about an existing character's walk cycle:
+
+```sh
+pixelforge brief --lang tg --kind feature --controls both --profile sprite-animation --format markdown --prompt "Барои қаҳрамон аниматсияи роҳгардӣ илова кун."
+```
+
+The Tajik Markdown section **Аниматсияи спрайтҳо** asks you to confirm the
+existing frame geometry, animation keys and timing first. The profile adds
+exactly one design step and two unchecked acceptance items: check frame
+geometry/alignment/order at the intended viewport, and check animation
+timing, relevant loops, one-shot completion and state transitions across
+render rates. It works in all nine brief languages. The original prompt
+stays unchanged, and the default JSON version (omit `--format markdown`)
+records `"profile": "sprite-animation"` and a design step with
+`"section": "sprite-animation"`.
+
+Decide only what your game needs. A typical walk-cycle plan might specify
+the existing sheet or atlas, frame dimensions in logical pixels, ordered
+frame names or indices, a chosen animation FPS, looping while moving,
+and returning to idle when movement stops. Confirm the current character
+assets and keep unrelated animation states and game logic unchanged. Frame
+dimensions are not the tile size, logical canvas size or phone resolution.
+Animation FPS and the game's rendering FPS are separate; test the intended
+playback by elapsed game time rather than counting rendered frames.
+
+Phaser 3's version-specific [AnimationManager reference](https://docs.phaser.io/api-documentation/3.90.0/class/animations-animationmanager)
+describes creating ordered animation frames, and its
+[AnimationState reference](https://docs.phaser.io/api-documentation/3.90.0/class/animations-animationstate)
+describes playback state on sprites. Use documentation appropriate to the
+engine version declared in your project. The profile does not read the
+manifest, inspect the sprite sheet, choose frame numbers or timings, or
+implement any Phaser APIs for you.
+
+Leave undecided quantities open. Omit `--profile` when animation planning
+isn't in scope; it is not inferred from the request text. This offline
+command makes no model/provider call, creates no images, files or assets,
+and does not play or test a game. Keep both acceptance items unchecked
+until the approved animation has actually been implemented and verified.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:

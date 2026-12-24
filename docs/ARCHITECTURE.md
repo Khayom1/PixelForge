@@ -6,7 +6,7 @@ application-owned.
 
 ## Command paths
 
-- **Offline:** `brief` produces a deterministic design checklist with an optional human-facing language; `init`
+- **Offline:** `brief` produces a deterministic design checklist with an optional human-facing language and explicit sprite-animation planning profile; `init`
   generates a Phaser starter; `inspect` and `verify` are bounded, read-only
   project checks. `check-config` validates local model settings without
   verifying credentials or availability. None contacts a model.
@@ -43,7 +43,8 @@ correctly. Use the separate verification and local build steps.
 
 | Component | Responsibility |
 |---|---|
-| `brief.py` | Offline planning/checklist generation |
+| `brief.py` | Offline planning/checklist generation, including explicitly selected planning profiles |
+| `brief_i18n.py` | Human-facing localized brief text; canonical fields and request preserved |
 | `provider.py` | Chat-completions transport and response parsing; compatible tool-capable model required for agent tooling |
 | `prompts.py` | Specialized 2D-game and review system prompts |
 | `runtime.py` | Bounded agent loop, tool dispatch and normal-run tracing |
