@@ -17,10 +17,20 @@ from pixelforge.command_guide import render_command_guide
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "FIRST_STEPS.md"
-LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az")
+LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az", "zh", "hi", "ja")
 CORPUS = json.loads(
     (ROOT / "tests" / "fixtures" / "prompt-acceptance-corpus.json").read_text(encoding="utf-8")
 )
+# Each independent installed surface has a strict fifteen-language
+# expectation. An older revision, or an isolated sibling update, must
+# explicitly select its known twelve-language registry.
+EXPECTED_LANGUAGES = {}
+for command in ("brief", "guide"):
+    expected = os.environ.get(f"PIXELFORGE_FIRST_STEPS_EXPECT_{command.upper()}_LOCALES", "15")
+    if expected not in {"12", "15"}:
+        raise ValueError(f"Expected {command} locale count must be 12 (older baseline) or 15")
+    EXPECTED_LANGUAGES[command] = LANGUAGES[:int(expected)]
+
 PUZZLE = next(case for case in CORPUS["scenarios"] if case["id"] == "seed-route")
 EXPECT_PREVIEW = os.environ.get("PIXELFORGE_FIRST_STEPS_EXPECT_PREVIEW", "1")
 if EXPECT_PREVIEW not in {"0", "1"}:
@@ -125,7 +135,7 @@ def offline_cli(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
     monkeypatch.setattr(socket, "getaddrinfo", forbidden)
 
-    def run(args, text=None, help_command=False):
+    def run(args, text=None, help_command=False, expect_rejection=False):
         monkeypatch.setattr(sys, "argv", ["pixelforge", *args])
         if text is not None:
             monkeypatch.setattr(
@@ -135,6 +145,10 @@ def offline_cli(monkeypatch, capsys, tmp_path):
             with pytest.raises(SystemExit) as result:
                 main()
             assert result.value.code == 0
+        elif expect_rejection:
+            with pytest.raises(SystemExit) as result:
+                main()
+            assert result.value.code == 2
         else:
             main()
         output = capsys.readouterr()
@@ -152,7 +166,7 @@ def test_documented_command_help_matches_explicit_preview_expectation(offline_cl
     for command in ("guide", "brief"):
         result = offline_cli([command, "--help"], help_command=True)
         assert result.err == ""
-        choices = "{" + ",".join(LANGUAGES) + "}"
+        choices = "{" + ",".join(EXPECTED_LANGUAGES[command]) + "}"
         assert choices in result.out.replace(" ", "").replace("\n", "")
     brief = offline_cli(["brief", "--help"], help_command=True)
     require_expected_neutral_help(brief.out)
@@ -173,13 +187,24 @@ def test_documented_offline_first_step_example(language, offline_cli):
     _, sections = localized_examples()
     prompt = re.search(r"```text\n([\s\S]*?)\n```", sections[language]).group(1)
     assert prompt == PUZZLE["prompts"][language]
-    guide = offline_cli(["guide", "--lang", language])
-    assert guide.err == "" and guide.out == render_command_guide(language) + "\n"
-    brief = offline_cli(brief_args(language), text=prompt)
-    assert brief.err == ""
-    assert f"```text\n{prompt}\n```" in brief.out
-    assert brief.out.count("- [ ] ") == PUZZLE["check_count"] == 8
-    assert "- [x]" not in brief.out
+    for command, flags in (
+        ("guide", ["guide", "--lang", language]),
+        ("brief", brief_args(language)),
+    ):
+        unsupported = language not in EXPECTED_LANGUAGES[command]
+        result = offline_cli(
+            flags, text=prompt if command == "brief" else None,
+            expect_rejection=unsupported,
+        )
+        if unsupported:
+            assert result.out == "" and "invalid choice" in result.err
+        elif command == "guide":
+            assert result.err == "" and result.out == render_command_guide(language) + "\n"
+        else:
+            assert result.err == ""
+            assert f"```text\n{prompt}\n```" in result.out
+            assert result.out.count("- [ ] ") == PUZZLE["check_count"] == 8
+            assert "- [x]" not in result.out
 
     # The optional example is invoked only after actual installed help proves
     # the flag exists. The explicit expectation is what makes this a gate,
@@ -208,6 +233,11 @@ def test_documented_optional_neutral_example_keeps_human_choices_open(language, 
     if EXPECT_NEUTRAL == "0":
         return
 
+    if language not in EXPECTED_LANGUAGES["brief"]:
+        # Even an older registry must reject rather than silently fallback.
+        rejected = offline_cli(neutral_args(language), text=prompt, expect_rejection=True)
+        assert rejected.out == "" and "invalid choice" in rejected.err
+        return
     markdown = offline_cli(neutral_args(language), text=prompt)
     assert markdown.err == ""
     assert f"```text\n{prompt}\n```" in markdown.out

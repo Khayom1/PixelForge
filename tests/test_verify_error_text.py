@@ -21,6 +21,9 @@ _MARKERS = {
     "it": "Non è stato possibile completare la verifica statica; non è stato prodotto alcun risultato.",
     "id": "Verifikasi statis tidak dapat diselesaikan; tidak ada hasil pemeriksaan.",
     "az": "Statik yoxlamanı tamamlamaq mümkün olmadı; nəticə əldə edilmədi.",
+    "zh": "静态验证未能完成；未生成结果。",
+    "hi": "स्थैतिक सत्यापन पूरा नहीं हो सका; कोई परिणाम तैयार नहीं हुआ।",
+    "ja": "静的検証を完了できませんでした。結果は生成されていません。",
 }
 _EXISTING_ERRORS = (ValueError, RuntimeError, OSError, PermissionError)
 

@@ -74,7 +74,7 @@ def test_both_undecided_preserve_request_and_show_localized_questions(language, 
         brief_text(language, "check.undecided.second"),
         brief_text(language, "control.undecided.check"),
     ]
-    assert all("?" in step["decide"] for step in brief["design_steps"])
+    assert all("?" in step["decide"] or "？" in step["decide"] for step in brief["design_steps"])
     if language != "en":
         assert brief["design_steps"] != json.loads(offline_cli(
             "--kind", "undecided", "--controls", "undecided",

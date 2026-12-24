@@ -7,7 +7,7 @@ sends a reviewed idea to your configured model, even before a project exists. Us
 
 ## Choose a command guide in your language
 
-Start with the [12-language first-step walkthrough](FIRST_STEPS.md) for an
+Start with the [15-language first-step walkthrough](FIRST_STEPS.md) for an
 ordinary prompt, an offline brief and optional offline request preview,
 with clearly separated model-assisted planning and read-only review.
 The walkthrough explains how to check installed help on older revisions;
@@ -65,7 +65,7 @@ reflect only the flags you supplied; existing-project advice is conditional
 when the work type is undecided. The command does not infer a task, device
 support or model-generated design. The same two canonical JSON fields can
 now carry the opt-in string value `undecided`; consumers with an enum
-validator should allow it. All twelve brief languages include the new
+validator should allow it. All fifteen brief languages include the neutral
 questions and labels.
 
 ### Keep an editable Markdown checklist

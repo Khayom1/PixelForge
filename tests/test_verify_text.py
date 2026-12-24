@@ -24,6 +24,9 @@ _TITLES = {
     "it": "verifica statica del progetto",
     "id": "verifikasi statis proyek",
     "az": "layihənin statik yoxlanışı",
+    "zh": "项目静态验证",
+    "hi": "प्रोजेक्ट का स्थैतिक सत्यापन",
+    "ja": "プロジェクトの静的検証",
 }
 _LABELS = {
     "en": ("PASS", "FAIL", "ADVISORY"),
@@ -38,6 +41,9 @@ _LABELS = {
     "it": ("SUPERATO", "NON SUPERATO", "RACCOMANDAZIONE"),
     "id": ("LULUS", "GAGAL", "REKOMENDASI"),
     "az": ("KEÇDİ", "KEÇMƏDİ", "TÖVSİYƏ"),
+    "zh": ("通过", "未通过", "建议"),
+    "hi": ("पास", "विफल", "सलाह"),
+    "ja": ("合格", "不合格", "推奨事項"),
 }
 _CASES = ("healthy", "advisory", "blocked", "unknown", "invalid-json", "javascript")
 

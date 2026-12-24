@@ -72,7 +72,7 @@ The versioned [prompt acceptance corpus](../tests/fixtures/prompt-acceptance-cor
 provides three ordinary 2D pixel-art planning scenarios, each with a
 localized natural-language request in English, Tajik, Russian, Uzbek Latin,
 Turkish, Spanish, French, German, Portuguese, Italian, Indonesian and
-Azerbaijani Latin (36 prompts total):
+Azerbaijani Latin, Simplified Chinese, Hindi and Japanese (45 prompts total):
 
 | Scenario | Explicit work type / controls | Acceptance focus |
 |---|---|---|
@@ -86,16 +86,20 @@ Run from a source checkout with the development test dependencies installed:
 python -m pytest tests/test_prompt_acceptance_corpus.py
 ```
 
-The 74 cases consist of one corpus integrity test, one explicit installed
-brief-locale and help-coverage test, 36 deterministic `brief` cases and 36
-scripted read-only `ask` cases. Full coverage requires all 12 brief locales,
-so accidentally losing an installed locale fails the test. When validating
-only an older nine-locale source baseline, explicitly set
-`PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES=9` before running pytest:
-27 brief cases check successful output and nine check exit 2 for
-unsupported locale choices, without making project files. All 36 wire
-cases still run. This checks compatibility; it does not certify that
-the older revision has 12 localized brief languages.
+The 92 cases consist of one corpus integrity test, one explicit installed
+brief-locale and help-coverage test, 45 deterministic `brief` cases and 45
+scripted read-only `ask` cases. Strict coverage requires all 15 brief
+locales. To validate an explicitly older source baseline, set
+`PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES=9` or `=12` before running pytest.
+The selected baseline checks successful briefs in its exact supported
+languages (27 or 36 prompts), and rejects unsupported locale choices
+with exit 2 for the remaining cases, without making project files.
+All 45 wire cases still run. This does not certify support for the
+new locales in an older revision.
+
+Separate complete 123-key catalog and option-matrix tests in
+`tests/test_brief_asian_locales.py` cover the three new brief languages,
+including all four profiles and both neutral choices.
 
 The full corpus declares
 canonical human-selected options, section IDs and expected acceptance-item
@@ -119,7 +123,7 @@ game-quality score.
 Use a source checkout for the fixture and tests; they are not installed
 as runtime commands or game data. When adding a scenario, keep its
 explicit options and expected fields separate from the original request,
-leave undecided quantities open, and provide all 12 localized prompts.
+leave undecided quantities open, and provide all 15 localized prompts.
 Keep the checks unchecked: an acceptable planning draft is not implemented
 gameplay.
 
@@ -127,14 +131,14 @@ gameplay.
 
 The current source includes `plan`. This separate acceptance suite
 checks its actual CLI and existing adapter with scripted replies.
-It reuses all 36 benign prompts in the 12-language versioned corpus; the
+It reuses all 45 benign prompts in the 15-language versioned corpus; the
 responses are fixtures, **not** generated model replies.
 
 ```bash
 python -m pytest tests/test_plan_acceptance_corpus.py
 ```
 
-The 42 cases cover one explicit command-capability check, 36 requests
+The 51 cases cover one explicit command-capability check, 45 requests
 through both inline and UTF-8 stdin with an optional BOM, the scripted
 Tajik Android example through both routes, and four adverse reply cases.
 Successful routes check the literal user message and byte-identical
@@ -164,8 +168,8 @@ for the output contract.
 
 ## Multilingual first-step walkthrough acceptance
 
-The [12-language first-step documentation](FIRST_STEPS.md) reuses one
-benign scenario from the 36-prompt corpus. It includes a deterministic
+The [15-language first-step documentation](FIRST_STEPS.md) reuses one
+benign scenario from the 45-prompt corpus. It includes a deterministic
 offline brief, an optional preview, and explicitly separate model-assisted
 planning and workspace-review instructions. These are onboarding examples,
 not AI answers or generated games.
@@ -177,20 +181,29 @@ python -m pytest tests/test_first_steps_docs.py
 This suite checks local documentation links and exact frozen prompt/command
 examples, confirms the installed guide/brief/plan/ask help, and performs
 the actual offline guide, explicit-choice brief, optional neutral brief
-and (when supported) preview invocations for all 12 languages. Only fixed offline argument lists are executed;
+and (when supported) preview invocations for all 15 languages. Only fixed offline argument lists are executed;
 the documented model-request commands are never run. The fixture prevents
 workspace/model initialization and network calls, checks the original request
 and eight still-unchecked acceptance items, and requires no generated files.
 It does not assess model understanding or native translation quality.
 
+The strict default independently requires all 15 installed brief and guide
+locales. To check an explicitly older 12-locale surface, set
+`PIXELFORGE_FIRST_STEPS_EXPECT_BRIEF_LOCALES=12` and/or
+`PIXELFORGE_FIRST_STEPS_EXPECT_GUIDE_LOCALES=12` for that surface only.
+The test checks the exact help choices and explicitly rejects the three
+unsupported codes for that surface, rather than skipping cases or accepting
+English fallback. Preview still preserves the exact prompt in all 15
+languages, independent of the locale catalogs.
+
 The default requires the installed `plan --preview` feature. For an
 explicitly older revision that has `plan` but predates the preview option,
 set `PIXELFORGE_FIRST_STEPS_EXPECT_PREVIEW=0`: the help test then requires
-the option to be absent and the 12 guide/brief examples still run. It does
+the option to be absent and the guide/brief examples for supported locales still run. It does
 not claim that preview ran on that baseline. Use the default for a source
 version with preview; losing the option must fail the strict test.
 
-The subsequent 12 neutral-example cases (26 first-step tests in total)
+The 15 neutral-example cases (32 first-step tests in total)
 reuse the same documentation prompt as the explicit puzzle example.
 They require the actual installed help to list `undecided` separately for
 both work type and controls by default. They verify the canonical

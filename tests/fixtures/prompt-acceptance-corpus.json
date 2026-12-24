@@ -26,7 +26,10 @@
         "pt": "Planeje um pequeno quebra-cabeça em pixel art na vertical: toque nas peças para levar uma semente ao vaso. Grade 16×16, tela lógica 192×320 e até 12 cores opacas.\nDeixe o limite de movimentos em aberto. Botões: «Começar» e «Tentar de novo».",
         "it": "Prepara il piano di un piccolo rompicapo in pixel art, in verticale: tocca le tessere per guidare un seme al suo vaso. Usa una griglia di tessere 16×16, una tela logica di 192×320 e al massimo 12 colori opachi.\nLascia ancora da decidere il limite di mosse. Pulsanti: «Inizia» e «Riprova».",
         "id": "Rencanakan teka-teki pixel art kecil dengan layar potret: sentuh petak untuk mengarahkan benih ke potnya. Gunakan kisi petak 16×16, kanvas logis 192×320, dan paling banyak 12 warna opak.\nBiarkan batas langkah belum ditentukan. Tombol: “Mulai” dan “Coba lagi”.",
-        "az": "Şaquli ekran üçün kiçik piksel üslublu tapmaca planlaşdır: xanalara toxunaraq toxumu dibçəyə çatdır. 16×16 ölçülü xanalar, 192×320 məntiqi kətan və ən çox 12 qeyri-şəffaf rəng istifadə et.\nGedişlərin say həddini hələ müəyyən etmə. Düymələr: «Başla» və «Yenidən cəhd et»."
+        "az": "Şaquli ekran üçün kiçik piksel üslublu tapmaca planlaşdır: xanalara toxunaraq toxumu dibçəyə çatdır. 16×16 ölçülü xanalar, 192×320 məntiqi kətan və ən çox 12 qeyri-şəffaf rəng istifadə et.\nGedişlərin say həddini hələ müəyyən etmə. Düymələr: «Başla» və «Yenidən cəhd et».",
+        "zh": "为竖屏设计一个小型像素风解谜游戏：点击格子，把种子引到花盆里。使用 16×16 的格子、192×320 的逻辑画布，最多 12 种不透明颜色。\n先不决定步数上限。按钮文字：“开始”和“再试一次”。",
+        "hi": "पोर्ट्रेट स्क्रीन के लिए एक छोटी पिक्सेल-आर्ट पहेली की योजना बनाओ: टाइलों पर टैप करके बीज को गमले तक पहुँचाओ। 16×16 की टाइल ग्रिड, 192×320 का लॉजिकल कैनवास और अधिकतम 12 अपारदर्शी रंग रखो।\nचालों की सीमा अभी तय मत करो। बटन के नाम: “शुरू करें” और “फिर कोशिश करें”।",
+        "ja": "縦画面向けの小さなピクセルアートのパズルを計画して。タイルをタップして種を植木鉢まで導く。16×16のタイル、192×320の論理キャンバス、不透明色は最大12色。\n手数制限はまだ決めないで。ボタンの表示は「スタート」と「もう一度」。"
       }
     },
     {
@@ -52,7 +55,10 @@
         "pt": "Prepare um plano de animação de caminhada para o jogo de plataforma lateral existente: use a folha de sprites atual e retorne ao estado `idle` quando parar. Preserve o teclado e os controles por toque. Deixe os quadros e FPS da animação indefinidos; não crie recursos.",
         "it": "Prepara il piano di un'animazione di camminata per il platform a scorrimento laterale esistente: usa l'attuale sprite sheet e torna allo stato `idle` quando il movimento si ferma. Mantieni i comandi da tastiera e touch. Lascia da decidere i numeri dei fotogrammi e gli FPS dell'animazione; non creare asset.",
         "id": "Susun rencana animasi berjalan untuk game platformer gulir samping yang sudah ada: gunakan sprite sheet saat ini dan kembali ke status `idle` saat gerakan berhenti. Pertahankan kontrol papan ketik dan sentuh. Jangan tentukan dahulu nomor bingkai dan FPS animasi; jangan buat aset.",
-        "az": "Mövcud yan tərəfə sürüşən platformer üçün yerimə animasiyasının planını hazırla: hazırkı spraýt vərəqindən istifadə et və hərəkət dayananda `idle` vəziyyətinə qayıt. Klaviatura və toxunma idarəetməsini saxla. Kadr nömrələrini və animasiya FPS-ni hələ müəyyən etmə; yeni resurs yaratma."
+        "az": "Mövcud yan tərəfə sürüşən platformer üçün yerimə animasiyasının planını hazırla: hazırkı spraýt vərəqindən istifadə et və hərəkət dayananda `idle` vəziyyətinə qayıt. Klaviatura və toxunma idarəetməsini saxla. Kadr nömrələrini və animasiya FPS-ni hələ müəyyən etmə; yeni resurs yaratma.",
+        "zh": "为现有的横向卷轴平台游戏规划行走动画：沿用当前的精灵图集，停止移动时回到 `idle` 状态。保留键盘和触屏操作。帧编号和动画帧率暂不确定；不要生成素材。",
+        "hi": "मौजूदा साइड-स्क्रॉलिंग प्लेटफ़ॉर्मर के लिए चलने के ऐनिमेशन की योजना बनाओ: वर्तमान स्प्राइट शीट इस्तेमाल करो और रुकते ही `idle` स्थिति में लौटो। कीबोर्ड और टच, दोनों नियंत्रण बनाए रखो। फ़्रेम नंबर और ऐनिमेशन FPS अभी तय मत करो; कोई नया एसेट मत बनाओ।",
+        "ja": "既存の横スクロールアクションゲームの歩行アニメーションを計画して。現在のスプライトシートを使い、移動が止まったら `idle` 状態に戻す。キーボードとタッチ操作は維持する。フレーム番号とアニメーションのFPSは未定のままにし、新しい素材は作らないで。"
       }
     },
     {
@@ -78,7 +84,10 @@
         "pt": "No mapa existente do jardim visto de cima, o personagem atravessa uma cerca ao se aproximar de um canto com as setas. Planeje a menor correção do mapa de ladrilhos e verificações de limites. Preserve o caminho e as decorações; não suponha o tamanho do ladrilho nem a largura do mapa.",
         "it": "Nella mappa del giardino esistente, vista dall'alto, il personaggio attraversa una recinzione quando si avvicina a un angolo con i tasti freccia. Pianifica la correzione minima della mappa a tessere e i controlli dei confini. Mantieni il sentiero e le decorazioni; non presumere la dimensione delle tessere né la larghezza della mappa.",
         "id": "Pada peta kebun tampak atas yang sudah ada, pemain dapat menembus pagar ketika mendekati sudut dengan tombol panah. Rencanakan perbaikan peta petak sekecil mungkin dan pemeriksaan batasnya. Pertahankan jalan setapak dan dekorasi; jangan berasumsi tentang ukuran petak atau lebar peta.",
-        "az": "Mövcud yuxarıdan görünüşlü bağ xəritəsində oyunçu ox düymələri ilə küncə yaxınlaşanda hasardan keçir. Xanalı xəritədə ən kiçik düzəlişi və sərhəd yoxlamalarını planlaşdır. Cığırı və bəzəkləri saxla; xananın ölçüsünü və ya xəritənin enini təxmin etmə."
+        "az": "Mövcud yuxarıdan görünüşlü bağ xəritəsində oyunçu ox düymələri ilə küncə yaxınlaşanda hasardan keçir. Xanalı xəritədə ən kiçik düzəlişi və sərhəd yoxlamalarını planlaşdır. Cığırı və bəzəkləri saxla; xananın ölçüsünü və ya xəritənin enini təxmin etmə.",
+        "zh": "在现有的俯视花园地图中，玩家按方向键接近拐角时能穿过围栏。请规划最小范围的瓦片地图修正和边界检查。保留小路和装饰；不要假定瓦片尺寸或地图宽度。",
+        "hi": "मौजूदा ऊपर से दिखने वाले बगीचे के नक्शे में खिलाड़ी तीर वाली कुंजियों से कोने तक पहुँचने पर बाड़ पार कर जाता है। टाइलमैप में सबसे छोटा सुधार और सीमा की जाँच करने की योजना बनाओ। रास्ता और सजावट बनाए रखो; टाइल का आकार या नक्शे की चौड़ाई मत मान लो।",
+        "ja": "既存の見下ろし型の庭マップでは、矢印キーで角に近づくとキャラクターが柵をすり抜けてしまう。タイルマップの最小限の修正と境界チェックを計画して。小道と装飾は残し、タイルサイズやマップの幅は推測しないで。"
       }
     }
   ]

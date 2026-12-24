@@ -23,6 +23,9 @@ _TITLES = {
     "it": "impostazioni locali del modello",
     "id": "pengaturan model lokal",
     "az": "yerli model sazlamaları",
+    "zh": "本地模型设置",
+    "hi": "स्थानीय मॉडल सेटिंग",
+    "ja": "ローカルモデル設定",
 }
 _NOTES = {
     "en": "The provider was not contacted; credentials and model availability were not checked.",
@@ -37,6 +40,9 @@ _NOTES = {
     "it": "Il fornitore non è stato contattato; le credenziali e la disponibilità del modello non sono state verificate.",
     "id": "Penyedia tidak dihubungi; kredensial dan ketersediaan model tidak diperiksa.",
     "az": "Təchizatçı ilə əlaqə saxlanılmadı; giriş məlumatları və modelin əlçatanlığı yoxlanılmadı.",
+    "zh": "未联系提供商；未验证凭据及模型可用性。",
+    "hi": "प्रदाता से संपर्क नहीं किया गया; क्रेडेंशियल और मॉडल की उपलब्धता की जाँच नहीं की गई।",
+    "ja": "プロバイダーへの接続は行っていません。認証情報やモデルの利用可否は確認していません。",
 }
 _SETTINGS = ("PIXELFORGE_BASE_URL", "PIXELFORGE_MODEL", "PIXELFORGE_TIMEOUT", "PIXELFORGE_MAX_STEPS")
 _CASES = {

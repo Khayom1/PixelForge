@@ -13,7 +13,7 @@ or replacement for testing your game.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 **Python 3.11+ · Phaser 3 / Vite · v0.2.0**
 
-[Quick start](#quick-start) · [First steps in 12 languages](docs/FIRST_STEPS.md) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+[Quick start](#quick-start) · [First steps in 15 languages](docs/FIRST_STEPS.md) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 ## What you can do today
 
@@ -94,13 +94,24 @@ Use `--lang` (or `--language`) to choose human-facing brief messages:
 pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
 ```
 
-This source revision supports 12 languages for the static guide, deterministic
-briefs (including all four planning profiles), and opt-in human-readable
-configuration and static verification summaries: English (`en`), Tajik (`tg`),
-Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French
-(`fr`), German (`de`), Portuguese (`pt`), Italian (`it`), Indonesian (`id`)
-and Azerbaijani Latin (`az`). Check the installed command's `--help` if
-using an older revision. For example, draft an Italian brief:
+The deterministic brief (including all four planning profiles and neutral
+choices), static guide, and opt-in human-readable configuration and
+static verification summaries support 15 languages: English (`en`),
+Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`),
+Spanish (`es`), French (`fr`), German (`de`), Portuguese (`pt`),
+Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`),
+Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`).
+This is local deterministic text, not model-response translation.
+Check each installed command's `--help` for its own available languages.
+For example, draft a Japanese brief with work type and input left open:
+
+```bash
+pixelforge brief --lang ja --kind undecided --controls undecided --format markdown --prompt "小さな庭のピクセルパズルを作る。"
+```
+
+It prints three unchecked acceptance items without deciding requirements,
+generating game assets or sending the request. To record explicitly agreed
+choices, for example, draft an Italian brief:
 
 ```bash
 pixelforge brief --lang it --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown --prompt "Pianifica un piccolo rompicapo in pixel art: porta il seme al vaso."
@@ -484,12 +495,13 @@ python scripts/smoke_no_model.py
 ```
 
 The [multilingual prompt acceptance corpus](tests/fixtures/prompt-acceptance-corpus.json)
-contains 36 benign planning requests (three scenarios in 12 languages).
+contains 45 benign planning requests (three scenarios in 15 languages).
 Its offline tests check literal prompt preservation, explicitly chosen
 machine fields, deterministic Markdown/JSON checklists and the scripted
-read-only request wire. The full test matrix requires all 12 brief locales;
-the documented older nine-locale baseline mode explicitly checks rejection
-of unsupported extra brief languages while retaining all 36 wire cases. These
+read-only request wire. The strict full test matrix requires all 15 brief locales. Explicit older
+9- or 12-locale baseline modes check rejection of unavailable choices
+while retaining all 45 mock wire cases. The first-step guide covers 15
+languages; use only language choices supported by each installed command's help. These
 tests are not a benchmark of model understanding, asset quality or gameplay
 performance. See
 [how to run the corpus](docs/DEVELOPMENT.md#multilingual-prompt-acceptance).
