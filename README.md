@@ -79,7 +79,7 @@ Use `--lang` (or `--language`) to choose human-facing brief messages:
 pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
 ```
 
-Supported guide and brief languages: English (`en`, default), Tajik (`tg`), Russian
+Supported guide, brief and local configuration-check languages: English (`en`, default), Tajik (`tg`), Russian
 (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`),
 German (`de`), and Portuguese (`pt`). The original request is preserved, as
 are canonical machine-readable JSON fields. CLI help, flags and errors stay
@@ -107,6 +107,18 @@ It adds decisions for logical grid, tileset IDs, layer order and collision
 rules, plus two unchecked grid/import-alignment and collision/boundary
 checks. No map is generated or imported. See
 [planning tilemaps](docs/AGENT_WORKFLOW.md#plan-a-tilemap).
+
+For a scene transition or restart problem, choose the scene lifecycle profile:
+
+```bash
+pixelforge brief --lang tg --kind fix --controls both --profile scene-flow --format markdown --prompt "Пас аз бозоғозӣ хол бояд сифр шавад; саҳнаҳои дигар ва идоракунӣ бетағйир монанд."
+```
+
+It adds one localized scene lifecycle section and two unchecked acceptance
+items: transition/active-scene input behavior and correct reset or persistence
+of state. Only plan scene roles and pause/resume when in scope; no scenes
+or code are created. See
+[planning scene flow](docs/AGENT_WORKFLOW.md#plan-scene-flow).
 
 ### 1. Generate, check, and play a game
 
@@ -154,7 +166,12 @@ pixelforge check-config
 For a hosted endpoint, set the appropriate HTTPS URL and provide credentials
 privately in the environment if your provider requires them. Do not put API keys
 in generated games or committed files. `check-config` checks local settings only;
-it does not validate credentials or model availability. Optional
+it does not validate credentials or model availability. It keeps JSON output
+by default; use `pixelforge check-config --lang tg` (or `--language tg`)
+for a readable status in any of the nine languages above. The localized view
+does not expose raw model names, endpoint values or credentials. Exit statuses
+and validation remain unchanged: 0 if settings pass local checks, 2 if they
+need changes. Optional
 `pixelforge diagnose` makes real requests to your configured endpoint and may
 incur provider usage or cost. Neither command is needed for offline planning or
 scaffolding.
@@ -213,7 +230,7 @@ offline brief or guarantee that the code builds.
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
 | `pixelforge verify --workspace ./my-game` | Read-only static project verification | None |
-| `pixelforge check-config` | Check model settings locally; exit 2 if they need changes | None |
+| `pixelforge check-config` | Check model settings locally; default JSON or nine-language text with `--lang`; exit 2 if settings need changes | None |
 | `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
 | `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
 | `pixelforge ask --read-only --review-evidence --workspace ./my-game --prompt "..."` | Same review, with fixed aggregate JSON evidence on stderr | Yes |
@@ -311,6 +328,14 @@ pytest
 ruff check src tests
 python scripts/smoke_no_model.py
 ```
+
+The [multilingual prompt acceptance corpus](tests/fixtures/prompt-acceptance-corpus.json)
+contains 27 benign planning requests (three scenarios in nine languages).
+Its offline tests check literal prompt preservation, explicitly chosen
+machine fields, deterministic Markdown/JSON checklists and the scripted
+read-only request wire. They are not a benchmark of model understanding,
+asset quality or gameplay performance. See
+[how to run the corpus](docs/DEVELOPMENT.md#multilingual-prompt-acceptance).
 
 The no-model smoke uses the installed CLI to generate, inspect and verify a
 disposable Phaser starter. Its optional npm-cache mode checks an offline

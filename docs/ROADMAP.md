@@ -13,8 +13,9 @@ general-purpose AI studio are not shipped.
 - [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and nine human-facing brief languages.
 - [x] Explicit offline `sprite-animation` planning profile in all nine brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
 - [x] Explicit offline `tilemap` planning profile in all nine brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
+- [x] Explicit offline `scene-flow` planning profile in all nine brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
 - [x] Static `guide --lang` command in nine languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
-- [x] `init`, `inspect`, `verify`, and offline `check-config`.
+- [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in human-readable status in nine languages; unchanged validation and no provider check).
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
 - [x] Compact normal-run metadata trace; no trace in read-only review.
@@ -22,6 +23,7 @@ general-purpose AI studio are not shipped.
 - [x] Bounded static project verification checks, with no installs, builds or code execution.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
+- [x] Versioned multilingual prompt acceptance corpus (27 natural-language requests in nine languages; deterministic brief and scripted read-only wire checks, not actual model or game-quality benchmarking).
 
 A user-maintained `PROJECT_NOTES.md` can document decisions for the agent to
 read when instructed. It is not automatic persistent agent memory.
@@ -29,7 +31,7 @@ read when instructed. It is not automatic persistent agent memory.
 ## Near-term milestones
 
 - [ ] Phaser scene and asset inspection without executing project code.
-- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation and tilemap planning profiles.
+- [ ] Additional reusable, tested game-development skill recipes for movement, UI, state, audio and saves beyond the delivered sprite-animation, tilemap and scene-flow planning profiles.
 - [ ] Safe opt-in build verification adapters; report actual build results, not static inference.
 - [ ] Better project review and repair workflows, with explicit acceptance checks.
 

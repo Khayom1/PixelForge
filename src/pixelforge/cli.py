@@ -22,6 +22,7 @@ from pixelforge.brief import (
 from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
+from pixelforge.config_text import CONFIG_TEXT_LANGUAGES, render_config_text
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.review_evidence import ReviewEvidence
@@ -160,11 +161,17 @@ def build_parser() -> argparse.ArgumentParser:
         help='Output the same bounded project-relative paths as a JSON object with a "files" array.',
     )
 
-    sub.add_parser(
+    check_config = sub.add_parser(
         "check-config",
         help="Check local model settings without contacting a provider.",
-        description="Check model, endpoint and agent settings offline. Reports JSON and exits "
-        "with code 2 if settings need changes. Does not check credentials or model availability.",
+        description="Check model, endpoint and agent settings offline. Reports JSON by default "
+        "or localized text with --lang, and exits with code 2 if settings need changes. "
+        "Does not check credentials or model availability.",
+    )
+    check_config.add_argument(
+        "--language", "--lang", choices=CONFIG_TEXT_LANGUAGES,
+        help="Opt in to human-readable text: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese. Omit for unchanged JSON.",
     )
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser(
@@ -301,7 +308,15 @@ def main() -> None:
 
         if args.command == "check-config":
             result = check_model_setup()
-            print(json.dumps(result, indent=2))
+            if args.language is None:
+                print(json.dumps(result, indent=2))
+            else:
+                try:
+                    print(render_config_text(result, args.language))
+                except UnicodeEncodeError:
+                    print("PixelForge check-config: use a UTF-8 terminal or omit --lang for JSON.",
+                          file=sys.stderr)
+                    raise SystemExit(2) from None
             if not result["ok"]:
                 raise SystemExit(2)
             return

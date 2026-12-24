@@ -47,6 +47,7 @@ def test_guide_commands_stay_valid_and_deterministic(language, capsys):
     assert parsed[0].format == "markdown"
     assert parsed[1].output == "./my-game"
     assert parsed[2].workspace == parsed[3].workspace == "./my-game"
+    assert parsed[4].language == language
     assert parsed[5].read_only and parsed[5].review_evidence
     assert not parsed[6].read_only and not parsed[6].review_evidence
     with pytest.raises(SystemExit) as help_exit:

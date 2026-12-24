@@ -276,7 +276,7 @@ def render_command_guide(language: str = "en") -> str:
         ('pixelforge init --name "Garden Puzzle" --output ./my-game', copy.init),
         ("pixelforge inspect --workspace ./my-game", copy.inspect),
         ("pixelforge verify --workspace ./my-game", copy.verify),
-        ("pixelforge check-config", copy.config),
+        (f"pixelforge check-config --lang {language}", copy.config),
     )
     assisted = (
         (('pixelforge ask --workspace ./my-game --prompt "Review the controls" '

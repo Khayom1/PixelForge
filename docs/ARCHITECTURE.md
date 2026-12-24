@@ -9,10 +9,12 @@ application-owned.
 - **Offline:** `guide` prints static example commands in nine languages
   without executing them or reading project/model settings. `brief` produces
   a deterministic design checklist with an optional human-facing language
-  and explicit sprite-animation or tilemap planning profile; `init`
+  and explicit sprite-animation, tilemap or scene-flow planning profile; `init`
   generates a Phaser starter; `inspect` and `verify` are bounded, read-only
   project checks. `check-config` validates local model settings without
-  verifying credentials or availability. None contacts a model.
+  verifying credentials or availability. Its default JSON is unchanged;
+  explicit `--lang` presents the same four recognized checks in nine
+  languages, without echoing raw setting values. None contacts a model.
 - **Provider diagnostics:** `diagnose` makes bounded capability requests to
   the configured endpoint. It does not run the agent loop; it does not prove
   that a particular model can reliably use tools.
@@ -81,6 +83,7 @@ correctly. Use the separate verification and local build steps.
 | `verify.py` | Bounded static JavaScript/Phaser structure checks |
 | `cli.py` | User entry point and command routing |
 | `config.py` | Environment settings and offline config check |
+| `config_text.py` | Localized presentation of the four recognized configuration checks; no credential or provider access |
 
 ## Design principles
 

@@ -317,6 +317,33 @@ map or assets are created/imported, and no model or project is used.
 Omit `--profile` when map planning is not needed; keep the acceptance
 items open until actual game behavior is tested.
 
+### Plan scene flow
+
+Choose `--profile scene-flow` for an existing lifecycle problem or an
+explicitly requested scene plan. For example:
+
+```sh
+pixelforge brief --lang tg --kind fix --controls both --profile scene-flow --format markdown --prompt "Пас аз бозоғозӣ хол бояд сифр шавад; саҳнаҳои дигар ва идоракунӣ бетағйир монанд."
+```
+
+The Tajik **Давраи кори саҳнаҳо** section asks which scene roles and
+keys are relevant, what triggers entry, exit or restart, which state
+belongs to a scene or the session, and when input handlers are cleaned
+up. Keep undecided scenes open. Consider pause/resume only when supported
+and menu/play/pause/result roles only when requested. In a feature or fix,
+first confirm the existing scene keys and lifecycle hooks; preserve
+unrelated scenes, art and controls.
+
+The profile adds two unchecked acceptance items: test the active scene
+and its input behavior across transitions without unintended overlap
+or duplicate handlers; check the intended round reset and session
+persistence without stale input or loss or duplication, and supported
+resume behavior. In JSON the canonical `profile` is `scene-flow` and
+the added section is `scene-lifecycle`, distinct from the generic
+new-game design section. This works in all nine brief languages. The
+offline command does not implement, inspect or test a scene, create
+assets or infer actual state values.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
@@ -353,7 +380,18 @@ pixelforge check-config
 
 Exit `0` means the settings passed local checks; exit `2` means the JSON report
 lists fields that need attention. The check does not read your key, contact the
-provider, or prove that a model is available. Unlike `brief` and `check-config`,
+provider, or prove that a model is available. Keep the default JSON for
+scripts. For readable status messages instead, choose one of the nine brief
+languages, for example:
+
+```sh
+pixelforge check-config --lang tg
+```
+
+This changes presentation only; the same four setting names, underlying
+checks and exit status apply, and raw setting values are not printed.
+Use a UTF-8 terminal, or omit the option for JSON. CLI flags and parser
+errors remain English. Unlike `brief` and `check-config`,
 `ask` does contact your selected model. Do not put credentials in the prompt.
 
 Point the agent at the project context and ask for a specific deliverable:
