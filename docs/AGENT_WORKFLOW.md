@@ -1,8 +1,9 @@
 # From an idea to a pixel-art game brief
 
 PixelForge is the development agent; the Phaser starter is a project scaffold,
-not PixelForge itself. Draft and review an idea offline first. Use `ask` when
-you're ready to send that idea to your own local model or configured provider.
+not PixelForge itself. Draft and review an idea offline first. When the installed CLI supports it,
+`plan` can explicitly send a reviewed idea to your configured model before a
+project exists. Use `ask` for later, deliberate workspace-based review or edits.
 
 ## Choose a command guide in your language
 
@@ -18,7 +19,7 @@ The current source supports `en`, `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`,
 `pt`, `it` (Italian), `id` (Indonesian) and `az` (Azerbaijani Latin) on both
 surfaces, as well as opt-in `check-config` and `verify` summaries. English is
 the default for guide and brief; the summary commands default to full JSON.
-Command names, flags, argparse help and errors remain English. Localized text
+Command names, flags, argparse help and usage errors remain English. Localized text
 does not translate the original request, model replies or generated game text.
 
 ## 1. Draft without a project or model
@@ -398,6 +399,80 @@ text file on builds that support `ask --stdin`. `ask` does not load the
 `brief` JSON or Markdown automatically. On builds without `brief`, make
 this checklist by hand and use the same review step.
 
+
+### Optional: ask a model for a draft before creating a workspace
+
+Choose the next step according to what you actually need:
+
+| Goal | Command | Does the selected provider receive data? |
+|---|---|---|
+| Organize an idea without a model | `brief` | No; deterministic local checklist |
+| Interpret an idea before a project exists | `plan`, if listed in installed help | Yes; the explicitly supplied text and specialized planning instruction |
+| Review an existing project | `ask --read-only --workspace ...` | Yes; the prompt and any permitted text reads |
+| Apply an approved change | Normal `ask --workspace ...` | Yes; guarded model-directed operations |
+
+Check `pixelforge --help` and `pixelforge plan --help` first. Older source
+revisions may not include this command; use `brief` instead on those builds.
+When `plan` is available, set up your own chosen compatible text-chat
+endpoint and model, then use `pixelforge check-config` for the existing
+local settings check. It does not contact the model or prove that the
+provider will respond. Do not configure or share a credential for this
+documentation or its tests.
+
+The following is an example **only for a user who intentionally chooses to
+send the reviewed prompt to their configured provider**. The provider may
+charge for that request, even though no game is built. No real provider was
+contacted to create this documentation example.
+
+```sh
+pixelforge plan --prompt "Барои Android бозии хурди пикселӣ бисоз: бо ламс тухмро ба гулдон расон. Шумораи сатҳҳо ва рангҳо ҳанӯз муайян нашудаанд."
+```
+
+**Scripted example — no real model was contacted.** The integration fixture
+below returns fixed Tajik text through the existing mocked adapter. It
+demonstrates the actual draft notice and output placement, not what any
+real model understands or would answer:
+
+```text
+Model-generated planning draft; no project inspected or changed, no checks run.
+
+Ҷавоби санҷишии сохта — ин натиҷаи модели воқеӣ нест.
+Талабот: бозии муаммоии пикселӣ барои Android, бо ламс тухмро ба гулдон расондан.
+Пешниҳод: ламс → ҳаракати тухм → расидан ба гулдон → бозоғозӣ.
+Қарорҳои боз: шумораи сатҳҳо, палитра, андоза ва муҳаррик.
+- [ ] Пас аз сохтани бозӣ ламс, расидан ба гулдон ва бозоғозиро санҷед.
+- [ ] Хондашавии интерфейсро дар дастгоҳи воқеӣ санҷед.
+```
+
+Here, the only agreed platform/interaction requirements are Android and
+touch input. The round behavior is a proposal. The level count, palette,
+dimensions and engine are still decisions for the user, and the tests
+are deliberately unchecked. Review the result for assumptions, omissions
+and any unrelated suggestions. A real provider's language and response
+quality depend on that provider; a successful completion does not establish
+that it understood the request.
+
+For longer text, `plan --stdin` consumes only explicitly piped or redirected
+UTF-8 input (maximum 64 KiB including one optional leading BOM). Review the
+text before sending it. Choose either one inline prompt or stdin; the
+command does not load a brief, project notes, current files or a workspace
+by itself.
+
+The planning command makes one application-level call through the configured
+adapter. It sends no tool schemas or tool-choice instruction, does not
+construct an agent or read/write project files, and creates no trace,
+assets, build or test results. It treats returned text as an untrusted
+draft and never applies it automatically. If the adapter reports a parsed
+tool call, an empty reply, unsafe terminal control characters or an oversized
+planning reply, the command stops without printing a draft; there is no
+application-level retry or follow-on action. Check stderr and the actual
+exit status; malformed input or a provider error is not a completed plan.
+
+Carry only the decisions you approve into the next local setup or explicit
+workspace request. Do not automatically feed the entire model reply back to
+a model as instructions. For a separate text-only, mock-only regression of
+this route, see [the multilingual plan acceptance test](DEVELOPMENT.md#model-assisted-planning-acceptance).
+
 ## 3. Ask for a written brief before implementation
 
 Create a clean project or use a copy of an existing one. For example:
@@ -651,7 +726,12 @@ pixelforge verify --workspace ./seed-catcher
 Omitting `--lang` preserves the full default JSON with its original
 fields and details, which may include local project information. Explicit
 `--lang en` also selects text; `--language tg` is the same as `--lang tg`.
-Check `verify --help` for the available text languages; help and errors stay English.
+Check `verify --help` for the available text languages; argparse help and usage errors stay English.
+On revisions whose verify help says exceptional failures omit raw diagnostic
+details, an exceptional failure with explicit `--lang` exits 1, emits a
+fixed localized stderr explanation and no result on stdout. It is distinct
+from a recorded failed check (exit 2); the default JSON/error behavior is
+unchanged without the language option.
 The text option omits raw paths, filenames, detailed messages and
 diagnostics, but a summary is still project information to review before
 sharing. It does not change files, execute the build, play a game,
