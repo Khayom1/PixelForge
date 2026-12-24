@@ -192,6 +192,11 @@ def build_parser() -> argparse.ArgumentParser:
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
         "id Indonesian, az Azerbaijani. Omit for unchanged JSON.",
     )
+    check_config.add_argument(
+        "--utf8", action="store_true",
+        help="With --lang, write UTF-8 bytes to stdout for a UTF-8-aware reader or redirected file. "
+        "Does not change the terminal encoding. Omit to use the existing text stream.",
+    )
     sub.add_parser("diagnose", help="Probe provider capabilities without running the agent loop.")
     verify = sub.add_parser(
         "verify",
@@ -359,9 +364,28 @@ def main() -> None:
             return
 
         if args.command == "check-config":
+            binary_stdout = None
+            if args.utf8:
+                if args.language is None:
+                    print("PixelForge check-config: --utf8 requires --lang.", file=sys.stderr)
+                    raise SystemExit(2)
+                binary_stdout = getattr(sys.stdout, "buffer", None)
+                if (binary_stdout is None or getattr(binary_stdout, "closed", False)
+                        or not callable(getattr(binary_stdout, "write", None))
+                        or not callable(getattr(binary_stdout, "flush", None))):
+                    print("PixelForge check-config: --utf8 requires an open binary stdout stream; "
+                          "omit --utf8 to use the existing text stream.", file=sys.stderr)
+                    raise SystemExit(2)
             result = check_model_setup()
             if args.language is None:
                 print(json.dumps(result, indent=2))
+            elif binary_stdout is not None:
+                # Explicitly select UTF-8 for the existing stdout stream, not
+                # a new file and not a global terminal/stream reconfiguration.
+                payload = (render_config_text(result, args.language) + "\n").encode("utf-8")
+                if binary_stdout.write(payload) != len(payload):
+                    raise OSError("Could not write the complete UTF-8 setup report.")
+                binary_stdout.flush()
             else:
                 try:
                     print(render_config_text(result, args.language))
