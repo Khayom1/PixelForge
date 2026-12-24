@@ -946,7 +946,9 @@ def test_cli_brief_rejects_invalid_palette_sizes(tmp_path, monkeypatch, capsys, 
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("language", ["tg", "ru", "uz", "tr", "es", "fr", "de", "pt"])
+@pytest.mark.parametrize(
+    "language", ["tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az"],
+)
 def test_cli_brief_localizes_all_human_draft_content_without_mutating_machine_fields(
     tmp_path, monkeypatch, capsys, malformed_provider_settings, language
 ) -> None:

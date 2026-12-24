@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from pixelforge import cli
-from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 
 _TITLES = {
@@ -23,8 +22,8 @@ _TITLES = {
 }
 
 
-def test_guide_supports_same_nine_explicit_languages_as_brief():
-    assert GUIDE_LANGUAGES == tuple(BRIEF_LANGUAGES) == tuple(_TITLES)
+def test_guide_supports_its_explicit_languages():
+    assert GUIDE_LANGUAGES == tuple(_TITLES)
     assert render_command_guide() == render_command_guide("en")
 
 

@@ -6,6 +6,8 @@ stay unchanged. The catalog never contacts a model or a translation service.
 
 from __future__ import annotations
 
+from pixelforge.brief_i18n_extra import ADDITIONAL_CATALOG_SOURCES
+
 
 def _catalog(source: str) -> dict[str, str]:
     result: dict[str, str] = {}
@@ -1009,6 +1011,9 @@ profile.input-accessibility.binding_check|Experimente cada mapeamento aprovado, 
 profile.input-accessibility.usability_check|Na menor área de visualização prevista e escala escolhida, verifique os rótulos ou ícones reconhecíveis dos controles relevantes, o retorno legível que não dependa somente da cor, o foco visível quando pertinente, áreas de toque alcançáveis e separadas quando no escopo e nenhuma ação cortada. Não considere confirmados os testes de dispositivos e tecnologias assistivas antes de realizá-los.
 """),
 }
+
+# Keep each surface's available locales independent; every brief locale has a full catalog.
+_CATALOGS.update({code: _catalog(source) for code, source in ADDITIONAL_CATALOG_SOURCES.items()})
 
 BRIEF_LANGUAGES = tuple(_CATALOGS)
 

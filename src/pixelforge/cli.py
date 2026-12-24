@@ -143,7 +143,8 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument(
         "--language", "--lang", choices=BRIEF_LANGUAGES, default="en",
         help="Brief content language: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
-        "tr Turkish, es Spanish, fr French, de German, pt Portuguese (default: en). "
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
+        "id Indonesian, az Azerbaijani Latin (default: en). "
         "CLI arguments and errors stay English.",
     )
 
