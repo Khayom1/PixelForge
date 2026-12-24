@@ -1,0 +1,293 @@
+"""Static, localized command orientation. Rendering does not run any example."""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+
+class _Copy(NamedTuple):
+    title: str
+    intro: str
+    offline: str
+    brief: str
+    init: str
+    inspect: str
+    verify: str
+    config: str
+    model: str
+    review: str
+    edit: str
+    diagnose: str
+    more: str
+    help: str
+
+
+_COPY = {
+    "en": _Copy(
+        "PixelForge - local command guide",
+        "These are examples only; no command has been run. Replace the example project path "
+        "and prompt with your own. Commands and argument names stay English. The guide and "
+        "brief support languages explicitly; CLI errors and --help remain English.",
+        "Offline - no model required",
+        "Draft an editable 2D pixel-art game brief; no files or model requests.",
+        "Write a new local Phaser starter, not a finished game. Does not install dependencies "
+        "or run a build.",
+        "List up to 200 files in an existing game project; not a build or a game test.",
+        "Run bounded static checks on a local project; does not build or play the game.",
+        "Check local model settings without contacting a provider; does not check credentials "
+        "or model availability.",
+        "Model-assisted - sends requests to your configured provider",
+        "Review an existing project using guarded listing and text reads only, without edits or "
+        "trace. Your prompt and read results may be sent to the model. Evidence is fixed result "
+        "counts and completion status in stderr JSON, not proof of verification, build, "
+        "gameplay or device testing.",
+        "Request a project change from the configured model. It can write project files and "
+        "save a trace. Review changes; model responses do not guarantee successful tests.",
+        "Contact the configured provider to check supported capabilities; may send a chat "
+        "request if a model name is set. Provider charges may apply.",
+        "More details",
+        "See options for a command. This guide itself reads no project or model settings and "
+        "makes no model requests.",
+    ),
+    "tg": _Copy(
+        "PixelForge — роҳнамои маҳаллии фармонҳо",
+        "Инҳо танҳо мисоланд; ягон фармони мисол иҷро нашудааст. Роҳи намунавии лоиҳа ва "
+        "дархостро бо маълумоти худ иваз кунед. Номҳои фармонҳо ва аргументҳо англисӣ "
+        "мемонанд. Забони роҳнамо ва brief-ро интихоб кардан мумкин аст; хатоҳо ва --help "
+        "ба англисӣ мемонанд.",
+        "Маҳаллӣ — модел лозим нест",
+        "Нақшаи таҳриршавандаи бозии пикселии 2D таҳия кунед; файлҳо ва дархост ба модел нестанд.",
+        "Лоиҳаи ибтидоии Phaser-ро дар компютер месозад, на бозии тайёрро. Вобастагиҳоро "
+        "насб намекунад ва сохти барномаро иҷро намекунад.",
+        "То 200 файли лоиҳаи мавҷударо рӯйхат мекунад; бозиро намесозад ва намесанҷад.",
+        "Лоиҳаи маҳаллиро бо санҷишҳои маҳдуди статикӣ месанҷад; бозиро намесозад ва иҷро намекунад.",
+        "Танзимоти маҳаллии моделро бе тамос бо провайдер месанҷад; калидҳо ва дастрасии "
+        "моделро тасдиқ намекунад.",
+        "Бо ёрии модел — дархостҳо ба провайдери танзимшуда фиристода мешаванд",
+        "Лоиҳаи мавҷударо танҳо бо рӯйхатсозӣ ва хондани матни маҳдуд баррасӣ мекунад, бе "
+        "таҳрир ё сабти пайгирӣ. Дархост ва натиҷаҳои хондан метавонанд ба модел фиристода "
+        "шаванд. Далел танҳо шумораи натиҷаҳо ва ҳолати анҷом дар JSON-и stderr аст, на "
+        "исботи санҷиши статикӣ, сохт, бозӣ ё озмоиш дар дастгоҳ.",
+        "Аз модели танзимшуда тағйири лоиҳаро дархост кунед. Он метавонад файлҳои лоиҳаро "
+        "тағйир диҳад ва сабти пайгирӣ гузорад. Тағйиротро баррасӣ кунед; ҷавоби модел "
+        "муваффақияти санҷишҳоро кафолат намедиҳад.",
+        "Имкониятҳои провайдери танзимшударо бо тамос месанҷад; агар номи модел таъин "
+        "шуда бошад, метавонад дархости чат фиристад. Хароҷоти провайдер имкон дорад.",
+        "Маълумоти бештар",
+        "Имконоти фармонро бинед. Худи ин роҳнамо лоиҳа ва танзимоти моделро намехонад "
+        "ва ба модел дархост намефиристад.",
+    ),
+    "ru": _Copy(
+        "PixelForge — локальный справочник команд",
+        "Это только примеры; ни одна команда из них не запускалась. Замените пример пути "
+        "к проекту и запрос своими. Имена команд и аргументов остаются английскими. Язык "
+        "справочника и brief выбирается явно; ошибки CLI и --help остаются английскими.",
+        "Локально — модель не требуется",
+        "Создать редактируемый план 2D-игры с пиксельной графикой; без файлов и запросов к модели.",
+        "Записать новый локальный стартовый проект Phaser, а не готовую игру. Зависимости "
+        "не устанавливаются, сборка не запускается.",
+        "Перечислить до 200 файлов существующего проекта; это не сборка и не тест игры.",
+        "Выполнить ограниченные статические проверки локального проекта без сборки или запуска игры.",
+        "Проверить локальные настройки модели без обращения к провайдеру; учётные данные "
+        "и доступность модели не проверяются.",
+        "С моделью — запросы отправляются настроенному провайдеру",
+        "Проверить существующий проект только через ограниченные операции списка и чтения "
+        "текста, без правок и журнала. Запрос и прочитанные данные могут отправляться модели. "
+        "Свидетельство — лишь фиксированные счётчики результатов и статус завершения в JSON "
+        "в stderr, не доказательство статической проверки, сборки, игры или теста на устройстве.",
+        "Запросить изменение проекта у настроенной модели. Она может записывать файлы проекта "
+        "и сохранять журнал. Проверьте изменения; ответ модели не гарантирует прохождение тестов.",
+        "Связаться с настроенным провайдером для проверки возможностей; при заданном имени "
+        "модели возможен чат-запрос. Провайдер может взимать плату.",
+        "Подробнее",
+        "Посмотреть параметры команды. Сам справочник не читает проект или настройки модели "
+        "и не отправляет запросы к модели.",
+    ),
+    "uz": _Copy(
+        "PixelForge — mahalliy buyruqlar qo‘llanmasi",
+        "Bular faqat misollar; hech bir misol buyrug‘i bajarilmadi. Namuna loyiha yo‘li va "
+        "so‘rovini o‘zingiznikiga almashtiring. Buyruq va argument nomlari inglizcha qoladi. "
+        "Qo‘llanma hamda brief tili tanlanadi; CLI xatolari va --help inglizcha qoladi.",
+        "Mahalliy — model kerak emas",
+        "Tahrirlanadigan 2D piksel grafikasi o‘yin rejasini tuzing; fayllar yoki model so‘rovlari yo‘q.",
+        "Yangi mahalliy Phaser boshlang‘ich loyihasini yozadi, tayyor o‘yin emas. Bog‘liqliklarni "
+        "o‘rnatmaydi va yig‘ishni bajarmaydi.",
+        "Mavjud o‘yin loyihasining 200 tagacha faylini ro‘yxatlaydi; bu yig‘ish yoki o‘yin testi emas.",
+        "Mahalliy loyihada chegaralangan statik tekshiruvlarni bajaradi; o‘yinni yig‘maydi va ishga tushirmaydi.",
+        "Mahalliy model sozlamalarini provayderga murojaat qilmasdan tekshiradi; hisob ma’lumotlari "
+        "yoki model mavjudligini tekshirmaydi.",
+        "Model yordamida — so‘rovlar sozlangan provayderga yuboriladi",
+        "Mavjud loyihani faqat himoyalangan ro‘yxatlash va matnni o‘qish orqali, tahrir yoki jurnal "
+        "yozuvisiz ko‘rib chiqadi. So‘rov va o‘qilgan natijalar modelga yuborilishi mumkin. Dalil — "
+        "stderr dagi JSON natija sonlari va yakun holati; statik tekshiruv, yig‘ish, o‘yin yoki "
+        "qurilma sinovi isboti emas.",
+        "Sozlangan modeldan loyiha o‘zgarishini so‘rang. U loyiha fayllarini yozishi va jurnal "
+        "saqlashi mumkin. O‘zgarishlarni ko‘rib chiqing; model javobi sinov muvaffaqiyatini kafolatlamaydi.",
+        "Sozlangan provayder bilan bog‘lanib, imkoniyatlarini tekshiradi; model nomi o‘rnatilgan "
+        "bo‘lsa, chat so‘rovini yuborishi mumkin. Provayder haq olishi mumkin.",
+        "Batafsil ma’lumot",
+        "Buyruq parametrlarini ko‘ring. Qo‘llanmaning o‘zi loyiha yoki model sozlamalarini "
+        "o‘qimaydi va modelga so‘rov yubormaydi.",
+    ),
+    "tr": _Copy(
+        "PixelForge — yerel komut kılavuzu",
+        "Bunlar yalnızca örnektir; hiçbir örnek komut çalıştırılmadı. Örnek proje yolunu ve "
+        "istemi kendi bilgilerinizle değiştirin. Komut ve argüman adları İngilizce kalır. "
+        "Kılavuz ve brief dili seçilebilir; CLI hataları ve --help İngilizce kalır.",
+        "Çevrimdışı — model gerekmez",
+        "Düzenlenebilir bir 2D piksel sanatlı oyun taslağı hazırlayın; dosya veya model isteği yoktur.",
+        "Tamamlanmış oyun değil, yeni yerel Phaser başlangıç projesi yazar. Bağımlılıkları "
+        "kurmaz ve derleme yapmaz.",
+        "Mevcut oyun projesinde en fazla 200 dosyayı listeler; derleme veya oyun testi değildir.",
+        "Yerel projede sınırlandırılmış statik kontroller yapar; oyunu derlemez veya çalıştırmaz.",
+        "Sağlayıcıya bağlanmadan yerel model ayarlarını denetler; kimlik bilgilerini veya "
+        "modelin kullanılabilirliğini doğrulamaz.",
+        "Model destekli — istekler yapılandırılmış sağlayıcınıza gönderilir",
+        "Mevcut projeyi yalnızca korumalı listeleme ve metin okuma ile, düzenleme veya iz kaydı "
+        "olmadan inceler. İstem ve okunan sonuçlar modele gönderilebilir. Kanıt, stderr üzerindeki "
+        "JSON sonuç sayıları ve tamamlanma durumudur; statik doğrulama, derleme, oyun ya da cihaz "
+        "testinin kanıtı değildir.",
+        "Yapılandırılmış modelden proje değişikliği isteyin. Proje dosyalarını yazabilir ve "
+        "iz kaydı tutabilir. Değişiklikleri inceleyin; model yanıtı testlerin başarısını garanti etmez.",
+        "Desteklenen yetenekleri denetlemek için yapılandırılmış sağlayıcıya bağlanır; model adı "
+        "ayarlanmışsa sohbet isteği gönderebilir. Sağlayıcı ücretleri uygulanabilir.",
+        "Daha fazla bilgi",
+        "Komut seçeneklerine bakın. Kılavuzun kendisi proje veya model ayarlarını okumaz ve modele "
+        "istek göndermez.",
+    ),
+    "es": _Copy(
+        "PixelForge — guía local de comandos",
+        "Estos son solo ejemplos; no se ha ejecutado ningún comando de ejemplo. Sustituya la ruta "
+        "del proyecto y la petición por las suyas. Los nombres de comandos y argumentos siguen en "
+        "inglés. El idioma de la guía y de brief es explícito; los errores de CLI y --help siguen en inglés.",
+        "Sin conexión — no requiere modelo",
+        "Redacte un plan editable de juego 2D con arte pixelado; sin archivos ni peticiones al modelo.",
+        "Escribe un nuevo proyecto inicial de Phaser en local, no un juego terminado. No instala "
+        "dependencias ni ejecuta una compilación.",
+        "Enumera hasta 200 archivos de un proyecto existente; no compila ni prueba el juego.",
+        "Realiza comprobaciones estáticas limitadas del proyecto local; no compila ni ejecuta el juego.",
+        "Comprueba los ajustes locales del modelo sin contactar con el proveedor; no verifica "
+        "credenciales ni disponibilidad del modelo.",
+        "Asistencia del modelo — envía peticiones al proveedor configurado",
+        "Revisa un proyecto existente solo mediante listados y lecturas de texto controlados, sin "
+        "ediciones ni registro de trazas. La petición y los resultados leídos pueden enviarse al "
+        "modelo. La evidencia son recuentos fijos de resultados y estado de finalización en JSON por "
+        "stderr, no una prueba de verificación estática, compilación, juego o pruebas en dispositivos.",
+        "Solicite un cambio del proyecto al modelo configurado. Puede escribir archivos del "
+        "proyecto y guardar una traza. Revise los cambios; la respuesta no garantiza pruebas superadas.",
+        "Contacta con el proveedor configurado para comprobar sus capacidades; puede enviar una "
+        "petición de chat si se ha configurado un modelo. El proveedor puede cobrar por ello.",
+        "Más detalles",
+        "Consulte las opciones de un comando. La propia guía no lee el proyecto ni los ajustes "
+        "del modelo, y no envía peticiones al modelo.",
+    ),
+    "fr": _Copy(
+        "PixelForge — guide local des commandes",
+        "Ce ne sont que des exemples ; aucune commande d’exemple n’a été exécutée. Remplacez le "
+        "chemin du projet et la demande par les vôtres. Les noms des commandes et arguments restent "
+        "en anglais. La langue du guide et de brief est choisie explicitement ; les erreurs et --help "
+        "restent en anglais.",
+        "Hors ligne — aucun modèle requis",
+        "Rédigez un plan de jeu 2D en pixel art modifiable, sans fichiers ni requêtes au modèle.",
+        "Écrit un nouveau projet de départ Phaser en local, pas un jeu fini. N’installe pas les "
+        "dépendances et ne lance pas la compilation.",
+        "Liste jusqu’à 200 fichiers d’un projet existant ; ce n’est ni une compilation ni un test du jeu.",
+        "Effectue des vérifications statiques limitées du projet local ; ne compile ni ne lance le jeu.",
+        "Vérifie les réglages locaux du modèle sans contacter le fournisseur ; ne vérifie pas les "
+        "identifiants ni la disponibilité du modèle.",
+        "Avec le modèle — les requêtes sont envoyées au fournisseur configuré",
+        "Examine un projet existant uniquement par listage et lecture de texte encadrés, sans "
+        "modification ni trace. La demande et les données lues peuvent être envoyées au modèle. "
+        "Les preuves sont des décomptes fixes de résultats et un état d’achèvement en JSON sur stderr, "
+        "pas une preuve de vérification statique, compilation, jeu ou test sur appareil.",
+        "Demandez une modification du projet au modèle configuré. Il peut écrire des fichiers du "
+        "projet et enregistrer une trace. Vérifiez les changements ; sa réponse ne garantit pas "
+        "la réussite des tests.",
+        "Contacte le fournisseur configuré pour vérifier ses capacités ; peut envoyer une requête "
+        "de discussion si un modèle est configuré. Des frais peuvent être facturés.",
+        "Plus de détails",
+        "Consultez les options d’une commande. Le guide lui-même ne lit ni projet ni réglages du "
+        "modèle et n’envoie aucune requête au modèle.",
+    ),
+    "de": _Copy(
+        "PixelForge — lokaler Befehlsleitfaden",
+        "Dies sind nur Beispiele; kein Beispielbefehl wurde ausgeführt. Ersetzen Sie Projektpfad "
+        "und Anfrage durch Ihre eigenen Angaben. Befehls- und Argumentnamen bleiben Englisch. "
+        "Die Sprache des Leitfadens und von brief wird ausdrücklich gewählt; CLI-Fehler und --help "
+        "bleiben englisch.",
+        "Offline — kein Modell erforderlich",
+        "Entwerfen Sie einen bearbeitbaren Plan für ein 2D-Pixel-Art-Spiel, ohne Dateien oder Modellanfragen.",
+        "Schreibt ein neues lokales Phaser-Startprojekt, kein fertiges Spiel. Installiert keine "
+        "Abhängigkeiten und startet keinen Build.",
+        "Listet bis zu 200 Dateien eines bestehenden Spielprojekts auf; kein Build oder Spieletest.",
+        "Führt begrenzte statische Prüfungen am lokalen Projekt durch; erstellt oder startet das Spiel nicht.",
+        "Prüft lokale Modelleinstellungen ohne Anbieteranfrage; Zugangsdaten und Verfügbarkeit des "
+        "Modells werden nicht überprüft.",
+        "Modellgestützt — Anfragen gehen an Ihren konfigurierten Anbieter",
+        "Prüft ein bestehendes Projekt nur durch geschütztes Auflisten und Lesen von Text, ohne "
+        "Änderungen oder Ablaufprotokoll. Anfrage und gelesene Ergebnisse können an das Modell gehen. "
+        "Der Nachweis besteht aus festen Ergebniszahlen und Abschlussstatus als JSON auf stderr, "
+        "kein Beleg für statische Prüfung, Build, Spiel oder Gerätetests.",
+        "Bitten Sie das konfigurierte Modell um eine Projektänderung. Es kann Projektdateien schreiben "
+        "und ein Protokoll speichern. Prüfen Sie Änderungen; Modellantworten garantieren keine erfolgreichen Tests.",
+        "Kontaktiert den konfigurierten Anbieter, um unterstützte Fähigkeiten zu prüfen; bei einem "
+        "eingestellten Modellnamen ist eine Chat-Anfrage möglich. Es können Kosten entstehen.",
+        "Weitere Informationen",
+        "Zeigen Sie die Optionen eines Befehls an. Der Leitfaden selbst liest weder Projekt noch "
+        "Modelleinstellungen und sendet keine Modellanfragen.",
+    ),
+    "pt": _Copy(
+        "PixelForge — guia local de comandos",
+        "Estes são apenas exemplos; nenhum comando de exemplo foi executado. Substitua o caminho "
+        "do projeto e o pedido pelos seus. Os nomes dos comandos e argumentos continuam em inglês. "
+        "O idioma do guia e de brief é escolhido explicitamente; os erros da CLI e --help continuam "
+        "em inglês.",
+        "Sem ligação — não requer modelo",
+        "Elabore um plano editável de jogo 2D em pixel art, sem ficheiros nem pedidos ao modelo.",
+        "Escreve um novo projeto inicial Phaser local, não um jogo acabado. Não instala dependências "
+        "nem executa a compilação.",
+        "Lista até 200 ficheiros de um projeto existente; não compila nem testa o jogo.",
+        "Executa verificações estáticas limitadas no projeto local; não compila nem inicia o jogo.",
+        "Verifica as definições locais do modelo sem contactar o fornecedor; não verifica credenciais "
+        "nem a disponibilidade do modelo.",
+        "Com o modelo — os pedidos são enviados ao fornecedor configurado",
+        "Revê um projeto existente apenas através de listagem e leitura de texto controladas, sem "
+        "alterações nem registo de rastreio. O pedido e os resultados lidos podem ser enviados ao "
+        "modelo. A evidência consiste em contagens fixas de resultados e estado de conclusão em JSON "
+        "no stderr, não em prova de verificação estática, compilação, jogo ou teste em dispositivo.",
+        "Peça uma alteração ao modelo configurado. Pode escrever ficheiros do projeto e guardar um "
+        "registo de rastreio. Reveja as alterações; a resposta do modelo não garante testes bem-sucedidos.",
+        "Contacta o fornecedor configurado para verificar as capacidades disponíveis; pode enviar "
+        "um pedido de chat se estiver definido um modelo. O fornecedor pode cobrar por isso.",
+        "Mais detalhes",
+        "Consulte as opções de um comando. O guia em si não lê o projeto nem as definições do "
+        "modelo e não envia pedidos ao modelo.",
+    ),
+}
+
+GUIDE_LANGUAGES = tuple(_COPY)
+
+
+def render_command_guide(language: str = "en") -> str:
+    """Return static text; command examples are literal, not interpreted."""
+    copy = _COPY[language]
+    offline = (
+        (f'pixelforge brief --prompt "A 2D garden puzzle" --lang {language} --format markdown', copy.brief),
+        ('pixelforge init --name "Garden Puzzle" --output ./my-game', copy.init),
+        ("pixelforge inspect --workspace ./my-game", copy.inspect),
+        ("pixelforge verify --workspace ./my-game", copy.verify),
+        ("pixelforge check-config", copy.config),
+    )
+    assisted = (
+        (('pixelforge ask --workspace ./my-game --prompt "Review the controls" '
+          '--read-only --review-evidence'), copy.review),
+        ('pixelforge ask --workspace ./my-game --prompt "Improve the pause menu"', copy.edit),
+        ("pixelforge diagnose", copy.diagnose),
+    )
+    lines = [copy.title, "", copy.intro]
+    for heading, examples in ((copy.offline, offline), (copy.model, assisted)):
+        lines += ["", heading]
+        for command, description in examples:
+            lines += [f"  {command}", f"    {description}"]
+    lines += ["", copy.more, "  pixelforge brief --help", f"    {copy.help}"]
+    return "\n".join(lines)
