@@ -22,7 +22,8 @@ contact your configured model. It does not run the examples or read
 project/model settings. Both `guide` and `brief` accept `--lang` (alias
 `--language`) with a locale listed by the corresponding command’s `--help`.
 The current source supports `en`, `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`,
-`pt`, `it` (Italian), `id` (Indonesian) and `az` (Azerbaijani Latin) on both
+`pt`, `it` (Italian), `id` (Indonesian), `az` (Azerbaijani Latin),
+`zh` (Simplified Chinese), `hi` (Hindi) and `ja` (Japanese) on both
 surfaces, as well as opt-in `check-config` and `verify` summaries. English is
 the default for guide and brief; the summary commands default to full JSON.
 Command names, flags, argparse help and usage errors remain English. Localized text
@@ -67,6 +68,37 @@ support or model-generated design. The same two canonical JSON fields can
 now carry the opt-in string value `undecided`; consumers with an enum
 validator should allow it. All fifteen brief languages include the neutral
 questions and labels.
+
+### Additional localized brief examples
+
+The README uses English examples. The following original localized examples
+remain here, along with [first steps in all 15 languages](FIRST_STEPS.md).
+They demonstrate deterministic brief presentation, not inferred requirements
+or model translation.
+
+A Tajik brief with the work type and touch input explicitly selected:
+
+```sh
+pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
+```
+
+A Japanese draft with both choices deliberately open:
+
+```sh
+pixelforge brief --lang ja --kind undecided --controls undecided --format markdown --prompt "小さな庭のピクセルパズルを作る。"
+```
+
+It contains three unchecked acceptance items. An Italian draft with
+explicitly agreed layout, geometry and palette choices:
+
+```sh
+pixelforge brief --lang it --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown --prompt "Pianifica un piccolo rompicapo in pixel art: porta il seme al vaso."
+```
+
+This is an editable draft with eight unchecked acceptance items, not a
+generated or tested game. The planning and acceptance items use the
+selected language, while the literal request and canonical JSON fields
+remain unchanged. Neither example contacts a model.
 
 ### Keep an editable Markdown checklist
 
