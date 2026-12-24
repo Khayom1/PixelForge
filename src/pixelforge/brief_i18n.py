@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pixelforge.brief_i18n_asia import ASIA_CATALOG_SOURCES
 from pixelforge.brief_i18n_assets import ASSET_CATALOG_SOURCES
+from pixelforge.brief_i18n_camera import CAMERA_CATALOG_SOURCES
 from pixelforge.brief_i18n_extra import ADDITIONAL_CATALOG_SOURCES
 from pixelforge.brief_i18n_undecided import UNDECIDED_CATALOG_SOURCES
 
@@ -1038,6 +1039,15 @@ for _code, _source in ASSET_CATALOG_SOURCES.items():
     _extra = _catalog(_source)
     if _CATALOGS[_code].keys() & _extra.keys():
         raise ValueError("Asset source catalog must not replace existing messages.")
+    _CATALOGS[_code].update(_extra)
+
+# The camera profile only adds localized planning questions and checks.
+if CAMERA_CATALOG_SOURCES.keys() != _CATALOGS.keys():
+    raise ValueError("Camera profile catalog must cover every brief locale.")
+for _code, _source in CAMERA_CATALOG_SOURCES.items():
+    _extra = _catalog(_source)
+    if _CATALOGS[_code].keys() & _extra.keys():
+        raise ValueError("Camera profile catalog must not replace existing messages.")
     _CATALOGS[_code].update(_extra)
 
 BRIEF_LANGUAGES = tuple(_CATALOGS)

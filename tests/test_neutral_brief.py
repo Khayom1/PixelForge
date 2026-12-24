@@ -110,7 +110,7 @@ def test_choices_are_independent_and_omitted_flags_retain_defaults(
 
 @pytest.mark.parametrize("language", BRIEF_LANGUAGES)
 @pytest.mark.parametrize("profile", [
-    "sprite-animation", "tilemap", "scene-flow", "input-accessibility",
+    "sprite-animation", "tilemap", "scene-flow", "input-accessibility", "camera-scaling",
 ])
 def test_neutral_kind_preserves_explicit_options_and_conditions_existing_guidance(
     language, profile, offline_cli,

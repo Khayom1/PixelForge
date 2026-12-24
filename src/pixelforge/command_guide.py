@@ -410,6 +410,118 @@ _COPY = {
 
 GUIDE_LANGUAGES = tuple(_COPY)
 
+# These are descriptions of existing explicit commands, not another planning
+# implementation. The preview stays in the offline section; the actual model
+# request stays in the provider section and is never executed by the guide.
+class _PlanCopy(NamedTuple):
+    preview: str
+    model: str
+
+
+_PLAN_COPY = {
+    "en": _PlanCopy(
+        "Preview the two request messages as local JSON. No model call or access to settings, credentials or a "
+        "workspace; this is not an AI-generated plan.",
+        "Only if you choose to make a model request: send your prompt to the configured provider for "
+        "one text-only planning reply. No tools, workspace, project files, edits or tests. Provider charges may apply.",
+    ),
+    "tg": _PlanCopy(
+        "Ду паёми дархостро ҳамчун JSON пешакӣ дар маҳал бубинед. Ба модел дархост фиристода "
+        "намешавад, танзимот ё калидҳо хонда намешаванд ва ҷузвдони лоиҳа кушода намешавад; ин нақшаи тавлидкардаи зеҳни сунъӣ нест.",
+        "Танҳо агар худатон хоҳед, ки ба модел дархост фиристед: матни дархост ба провайдери "
+        "танзимшуда барои як ҷавоби матнии банақшагирӣ фиристода мешавад. Абзор, ҷузвдон, файлҳои "
+        "лоиҳа, таҳрир ё санҷиш истифода намешаванд. Провайдер метавонад маблағ гирад.",
+    ),
+    "ru": _PlanCopy(
+        "Посмотрите два сообщения запроса локально в JSON. Без обращения к модели, настроек, "
+        "учётных данных или рабочего каталога; это не план, созданный ИИ.",
+        "Только если вы сами решите обратиться к модели: отправьте запрос настроенному провайдеру "
+        "для одного текстового ответа с планом. Без инструментов, рабочего каталога, файлов проекта, "
+        "правок или тестов. Провайдер может взимать плату.",
+    ),
+    "uz": _PlanCopy(
+        "Ikkita so‘rov xabarini mahalliy JSON ko‘rinishida oldindan ko‘ring. Modelga so‘rov yo‘q, "
+        "sozlamalar, hisob ma’lumotlari yoki loyiha papkasiga kirilmaydi; bu SI yaratgan reja emas.",
+        "Faqat o‘zingiz modelga so‘rov yuborishni tanlasangiz: so‘rovingizni bir marta matnli rejalash "
+        "javobi olish uchun sozlangan provayderga yuboring. Vositalar, loyiha papkasi, loyiha fayllari, "
+        "tahrir yoki sinovlar ishlatilmaydi. Provayder haq olishi mumkin.",
+    ),
+    "tr": _PlanCopy(
+        "İki istek iletisini yerel JSON olarak önizleyin. Model isteği, ayarlara, kimlik bilgilerine "
+        "veya çalışma alanına erişim yoktur; bu, yapay zekânın oluşturduğu bir plan değildir.",
+        "Yalnızca kendiniz model isteği yapmayı seçerseniz: isteminizi tek bir metin tabanlı planlama "
+        "yanıtı için yapılandırılmış sağlayıcıya gönderin. Araç, çalışma alanı, proje dosyası, düzenleme "
+        "veya test yoktur. Sağlayıcı ücretleri uygulanabilir.",
+    ),
+    "es": _PlanCopy(
+        "Previsualice los dos mensajes de la petición como JSON local. Sin peticiones al modelo ni acceso "
+        "a ajustes, credenciales o espacio de trabajo; no es un plan generado por IA.",
+        "Solo si decide realizar una petición al modelo: envíe su solicitud al proveedor configurado para "
+        "obtener una única respuesta de planificación en texto. Sin herramientas, espacio de trabajo, archivos "
+        "del proyecto, ediciones ni pruebas. El proveedor puede cobrar por ello.",
+    ),
+    "fr": _PlanCopy(
+        "Prévisualisez les deux messages de requête sous forme de JSON local. Aucun appel au modèle, "
+        "ni accès aux réglages, aux identifiants ou à l’espace de travail ; ce n’est pas un plan généré par IA.",
+        "Uniquement si vous choisissez d’interroger le modèle : envoyez votre demande au fournisseur "
+        "configuré pour une seule réponse de planification en texte. Aucun outil, espace de travail, "
+        "fichier du projet, modification ou test. Des frais peuvent être facturés.",
+    ),
+    "de": _PlanCopy(
+        "Zeigen Sie die beiden Anfragenachrichten als lokales JSON an. Keine Modellanfrage, kein Zugriff "
+        "auf Einstellungen, Zugangsdaten oder Arbeitsbereich; dies ist kein KI-generierter Plan.",
+        "Nur wenn Sie selbst eine Modellanfrage wünschen: Senden Sie Ihre Anfrage an den konfigurierten "
+        "Anbieter für eine einzige textbasierte Planungsantwort. Keine Werkzeuge, kein Arbeitsbereich, "
+        "keine Projektdateien, Änderungen oder Tests. Es können Anbietergebühren anfallen.",
+    ),
+    "pt": _PlanCopy(
+        "Pré-visualize as duas mensagens do pedido em JSON local. Sem pedidos ao modelo nem acesso às "
+        "definições, credenciais ou área de trabalho; não é um plano gerado por IA.",
+        "Apenas se escolher fazer um pedido ao modelo: envie o seu pedido ao fornecedor configurado para "
+        "uma única resposta de planeamento em texto. Sem ferramentas, área de trabalho, ficheiros do projeto, "
+        "alterações ou testes. O fornecedor pode cobrar por isso.",
+    ),
+    "it": _PlanCopy(
+        "Visualizza in anteprima i due messaggi della richiesta come JSON locale. Nessuna richiesta al "
+        "modello né accesso a impostazioni, credenziali o area di lavoro; non è un piano generato dall’IA.",
+        "Solo se scegli di inviare una richiesta al modello: invia la tua richiesta al fornitore configurato "
+        "per un’unica risposta di pianificazione testuale. Nessuno strumento, area di lavoro, file del progetto, "
+        "modifica o test. Il fornitore potrebbe addebitare costi.",
+    ),
+    "id": _PlanCopy(
+        "Pratinjau dua pesan permintaan sebagai JSON lokal. Tidak ada permintaan model atau akses ke "
+        "pengaturan, kredensial, maupun ruang kerja; ini bukan rencana yang dihasilkan AI.",
+        "Hanya jika Anda memilih untuk meminta model: kirim permintaan Anda ke penyedia yang dikonfigurasi "
+        "untuk satu jawaban perencanaan berbentuk teks. Tidak ada alat, ruang kerja, berkas proyek, perubahan "
+        "atau pengujian. Penyedia dapat mengenakan biaya.",
+    ),
+    "az": _PlanCopy(
+        "İki sorğu mesajına yerli JSON şəklində əvvəlcədən baxın. Model sorğusu, sazlamalara, giriş "
+        "məlumatlarına və ya iş sahəsinə giriş yoxdur; bu, süni intellektin yaratdığı plan deyil.",
+        "Yalnız özünüz model sorğusu etməyi seçsəniz: sorğunuzu bir mətn əsaslı planlaşdırma cavabı üçün "
+        "sazlanmış təchizatçıya göndərin. Alətlər, iş sahəsi, layihə faylları, redaktə və ya sınaqlar yoxdur. "
+        "Təchizatçı ödəniş tələb edə bilər.",
+    ),
+    "zh": _PlanCopy(
+        "以本地 JSON 形式预览两条请求消息。不调用模型，也不访问设置、凭据或工作区；这不是 AI 生成的计划。",
+        "仅在您主动选择发起模型请求时：将提示词发送给已配置的提供商，获取一次纯文本规划回复。"
+        "不使用工具、工作区或项目文件，不进行编辑或测试。提供商可能收费。",
+    ),
+    "hi": _PlanCopy(
+        "दो अनुरोध संदेशों को स्थानीय JSON में पहले से देखें। कोई मॉडल अनुरोध नहीं होता और सेटिंग, क्रेडेंशियल "
+        "या वर्कस्पेस तक पहुँच नहीं होती; यह AI से तैयार योजना नहीं है।",
+        "केवल यदि आप स्वयं मॉडल अनुरोध करने का निर्णय लें: एक टेक्स्ट-आधारित योजना उत्तर के लिए अपना प्रॉम्प्ट "
+        "कॉन्फ़िगर किए गए प्रदाता को भेजें। कोई टूल, वर्कस्पेस, प्रोजेक्ट फ़ाइल, संपादन या परीक्षण नहीं होता। प्रदाता शुल्क ले सकता है।",
+    ),
+    "ja": _PlanCopy(
+        "2 件のリクエストメッセージをローカルの JSON としてプレビューします。モデルへのリクエストや設定、認証情報、"
+        "ワークスペースへのアクセスは行いません。AI が生成した計画ではありません。",
+        "自分でモデルへのリクエストを行うことを選んだ場合にのみ、設定したプロバイダーにプロンプトを送信し、"
+        "テキストのみの計画応答を 1 回取得します。ツール、ワークスペース、プロジェクトファイル、編集、テストは使用しません。"
+        "プロバイダーの利用料金が発生する場合があります。",
+    ),
+}
+
 # A guide language never implies the planning brief accepts the same locale.
 # During an independently released locale update, keep the example runnable.
 _BRIEF_FALLBACK = {
@@ -425,6 +537,7 @@ _BRIEF_FALLBACK = {
 def render_command_guide(language: str = "en") -> str:
     """Return static text; command examples are literal, not interpreted."""
     copy = _COPY[language]
+    preview_description, plan_description = _PLAN_COPY[language]
     brief_language = language if language in BRIEF_LANGUAGES else "en"
     brief_description = copy.brief
     if brief_language != language:
@@ -432,12 +545,14 @@ def render_command_guide(language: str = "en") -> str:
     offline = (
         (f'pixelforge brief --prompt "A 2D garden puzzle" --lang {brief_language} --format markdown',
          brief_description),
+        ('pixelforge plan --preview --prompt "A 2D garden puzzle"', preview_description),
         ('pixelforge init --name "Garden Puzzle" --output ./my-game', copy.init),
         ("pixelforge inspect --workspace ./my-game", copy.inspect),
         (f"pixelforge verify --workspace ./my-game --lang {language}", copy.verify),
         (f"pixelforge check-config --lang {language}", copy.config),
     )
     assisted = (
+        ('pixelforge plan --prompt "A 2D garden puzzle"', plan_description),
         (('pixelforge ask --workspace ./my-game --prompt "Review the controls" '
           '--read-only --review-evidence'), copy.review),
         ('pixelforge ask --workspace ./my-game --prompt "Improve the pause menu"', copy.edit),
