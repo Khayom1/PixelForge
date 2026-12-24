@@ -9,9 +9,13 @@ application-owned.
 - **Offline:** `guide` prints static example commands in nine languages
   without executing them or reading project/model settings. `brief` produces
   a deterministic design checklist with an optional human-facing language
-  and explicit sprite-animation, tilemap or scene-flow planning profile; `init`
-  generates a Phaser starter; `inspect` and `verify` are bounded, read-only
-  project checks. `check-config` validates local model settings without
+  and explicit sprite-animation, tilemap, scene-flow or input-accessibility
+  planning profile; `init` generates a Phaser starter; `inspect` and `verify`
+  are bounded, read-only project checks. The verifier defaults to full JSON.
+  An explicit `verify --lang` projects the same recorded outcome into one
+  of nine human languages with known-check passes, failures and advisories.
+  It does not run additional checks, re-evaluate the gate, print raw details
+  or read model settings. Early-exit checks remain unrun. `check-config` validates local model settings without
   verifying credentials or availability. Its default JSON is unchanged;
   explicit `--lang` presents the same four recognized checks in nine
   languages, without echoing raw setting values. None contacts a model.
@@ -81,6 +85,7 @@ correctly. Use the separate verification and local build steps.
 | `tools.py` | Explicit normal and read-only capability registries |
 | `workspace.py` | Workspace filesystem boundary and guarded text policy |
 | `verify.py` | Bounded static JavaScript/Phaser structure checks |
+| `verify_text.py` | Fixed localized view of the existing static result and reported check counts; no additional inspection or change to the gate |
 | `cli.py` | User entry point and command routing |
 | `config.py` | Environment settings and offline config check |
 | `config_text.py` | Localized presentation of the four recognized configuration checks; no credential or provider access |
@@ -95,8 +100,10 @@ correctly. Use the separate verification and local build steps.
   playable project fixture after dependency installation and build.
 - **Bounded operations.** File, byte, step and tool-call limits and guarded
   workspace operations reduce risk; they are not OS-level isolation.
-- **Honest verification.** Static checks, actual build results, and gameplay
-  evidence are different.
+- **Honest verification.** Static checks (including a localized summary),
+  actual build results, gameplay, control/accessibility checks and physical
+  device evidence are different. Planning profile items are unchecked until
+  the intended behavior has actually been tested.
 
 ## Future engine adapters
 

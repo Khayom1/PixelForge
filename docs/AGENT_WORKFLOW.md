@@ -344,6 +344,40 @@ new-game design section. This works in all nine brief languages. The
 offline command does not implement, inspect or test a scene, create
 assets or infer actual state values.
 
+### Plan input and accessibility
+
+Select `--profile input-accessibility` only for a relevant input or
+usability change, on a build whose `brief --help` lists the profile:
+
+```sh
+pixelforge brief --lang tg --kind fix --controls both --profile input-accessibility --format markdown --prompt "Ҳангоми раҳо кардани тугма ҳаракат қатъ шавад; идоракунии боқимонда бетағйир монад."
+```
+
+The Tajik section **Идоракунӣ ва дастрасӣ** adds one design decision and
+two unchecked acceptance items. Confirm the existing bindings, relevant
+action conflicts, one-shot/held/simultaneous input, release and cancellation,
+focus loss and resume. For touch controls, when in scope, decide reachable
+and separated target sizes/spacing, readable labels/icons, visible focus
+and feedback not conveyed by color alone. Preserve unrelated input modes
+and layout rather than inventing a new control scheme.
+
+The acceptance items ask you to verify each relevant action without
+duplicate or stuck input, and to check controls/readability at the
+smallest intended viewport without clipping. The example has five
+unchecked items in total (three baseline and two profile-specific).
+In JSON, both the canonical `profile` and added `section` are
+`input-accessibility`; all nine brief languages are available.
+
+The `--controls` options remain `keyboard`, `touch`, and `both`.
+A requested gamepad can be discussed in a plan, but `--controls gamepad`
+is not a valid option and the profile does not add controller support.
+Leave undecided bindings, target sizes and device details open. This
+offline brief reads no project, invokes no model or accessibility checker,
+creates no assets or code, and tests no control, physical device or
+assistive technology. Keep the checklist open until actual tests on the
+intended game and devices support it; a plan is not an accessibility
+compliance certificate.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
@@ -575,6 +609,51 @@ edit, use a clean copy or version control, inspect the actual diff, run
 actual dependencies, then play the relevant acceptance scenarios on the
 intended controls/device. Static, build, gameplay and physical-device
 results remain distinct even if the model says all tests passed.
+
+### Read a localized static verification
+
+After an approved edit (or before dependencies are installed in a fresh
+starter), choose the static verifier. If its installed help lists
+`--lang` or `--language`, you can read the result in a preferred language:
+
+```sh
+pixelforge verify --workspace ./seed-catcher --lang tg
+```
+
+For an ordinary fresh Phaser starter with no dependency lockfile, the
+localized result should say **Санҷиши статикӣ гузашт** with a
+**ТАВСИЯ** for the lockfile check. Missing or empty lockfiles are advisories;
+a missing game entry point or invalid manifest can be blocking failures.
+The recognized categories and their statuses are summaries of existing
+static checks, not a new set of checks. The summary distinguishes passed,
+failed and advisory counts and does not infer passes for checks that never
+ran (for example, when the manifest could not be read). Early failures
+may produce only one reported check. Any unrecognized records are omitted
+with a count rather than echoed as arbitrary text.
+
+The same underlying verification decision and exit codes apply to full
+JSON and text: exit 0 indicates a passing static result, including possible
+advisories; exit 2 indicates a failed static result, invalid arguments or
+a localized output encoding problem. Check stderr and the recorded
+result, not just a count of the displayed rows. Use a UTF-8 terminal or
+omit the language option if the localized text cannot be printed.
+
+To diagnose a blocking static problem locally or automate a script,
+use the original full structured output:
+
+```sh
+pixelforge verify --workspace ./seed-catcher
+```
+
+Omitting `--lang` preserves the full default JSON with its original
+fields and details, which may include local project information. Explicit
+`--lang en` also selects text; `--language tg` is the same as `--lang tg`.
+There are nine available text languages; help and errors stay English.
+The text option omits raw paths, filenames, detailed messages and
+diagnostics, but a summary is still project information to review before
+sharing. It does not change files, execute the build, play a game,
+measure accessibility, test devices or evaluate a model. Verify the
+actual build and relevant acceptance scenarios separately.
 
 ## Test the route without a model
 

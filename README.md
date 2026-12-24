@@ -79,11 +79,13 @@ Use `--lang` (or `--language`) to choose human-facing brief messages:
 pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
 ```
 
-Supported guide, brief and local configuration-check languages: English (`en`, default), Tajik (`tg`), Russian
-(`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`),
-German (`de`), and Portuguese (`pt`). The original request is preserved, as
-are canonical machine-readable JSON fields. CLI help, flags and errors stay
-in English; this does not translate model replies or generated game text.
+Supported guide, brief and opt-in configuration/static-verification text
+languages: English (`en`), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`),
+Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese
+(`pt`). Guide/brief default to English; `check-config` and `verify` default
+to full JSON, not localized text. Briefs preserve the original request and
+canonical machine-readable fields. CLI help, flags and errors stay English;
+this does not translate model replies or generated game text.
 
 For a sprite animation change, choose its planning profile explicitly if
 `pixelforge brief --help` lists `--profile`:
@@ -119,6 +121,20 @@ items: transition/active-scene input behavior and correct reset or persistence
 of state. Only plan scene roles and pause/resume when in scope; no scenes
 or code are created. See
 [planning scene flow](docs/AGENT_WORKFLOW.md#plan-scene-flow).
+
+For a stuck-input or control usability problem, choose the input-accessibility
+profile explicitly when `brief --help` lists it:
+
+```bash
+pixelforge brief --lang tg --kind fix --controls both --profile input-accessibility --format markdown --prompt "Ҳангоми раҳо кардани тугма ҳаракат қатъ шавад; идоракунии боқимонда бетағйир монад."
+```
+
+It adds one localized design section and two unchecked acceptance items:
+input binding/release/cancel/recovery and usability at the smallest intended
+viewport. Plan only the selected keyboard/touch modes; gamepad is a design
+consideration only when explicitly requested, not a new `--controls`
+option or verified device support. No code, assets or controls are generated
+or tested. See [planning controls and accessibility](docs/AGENT_WORKFLOW.md#plan-input-and-accessibility).
 
 ### 1. Generate, check, and play a game
 
@@ -229,7 +245,7 @@ offline brief or guarantee that the code builds.
 | `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
-| `pixelforge verify --workspace ./my-game` | Read-only static project verification | None |
+| `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or nine-language text with `--lang` | None |
 | `pixelforge check-config` | Check model settings locally; default JSON or nine-language text with `--lang`; exit 2 if settings need changes | None |
 | `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
 | `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
@@ -260,7 +276,26 @@ build or validity check.
 
 ### Read a verification report
 
-Run `pixelforge verify --workspace ./star-runner` before installing dependencies. It prints JSON with an overall `ok` value and individual `checks`, each with a name, result and detail.
+Run `pixelforge verify --workspace ./star-runner` before installing dependencies. By default it prints full JSON with an overall `ok` value and individual `checks`, each with a name, result and detail.
+
+If `pixelforge verify --help` lists `--lang`, choose a compact human-readable
+summary in any of the nine supported languages:
+
+```bash
+pixelforge verify --workspace ./star-runner --lang tg
+```
+
+This displays the same recorded static-check outcome, recognized check
+categories and counts of passes, blocking failures and advisories. A
+missing/empty lockfile is advisory, not a blocking failure. The check
+may stop early, so unreported checks are not passes. Text omits filesystem
+paths, filenames and detailed diagnostics; omit `--lang` for unchanged
+full JSON (including details for local troubleshooting). Even explicit
+`--lang en` selects text. The usual verification exit codes stay 0 or 2;
+invalid arguments or an unsupported terminal encoding can also return 2.
+Use a UTF-8 terminal for localized text. No provider request, build,
+gameplay or physical-device/accessibility test is performed. See
+[reading localized verification](docs/AGENT_WORKFLOW.md#read-a-localized-static-verification).
 
 | Workspace | Exit code | What the JSON reports |
 |---|---:|---|
