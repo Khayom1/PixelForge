@@ -176,8 +176,8 @@ python -m pytest tests/test_first_steps_docs.py
 
 This suite checks local documentation links and exact frozen prompt/command
 examples, confirms the installed guide/brief/plan/ask help, and performs
-the actual offline guide, brief and (when supported) preview invocations
-for all 12 languages. Only fixed offline argument lists are executed;
+the actual offline guide, explicit-choice brief, optional neutral brief
+and (when supported) preview invocations for all 12 languages. Only fixed offline argument lists are executed;
 the documented model-request commands are never run. The fixture prevents
 workspace/model initialization and network calls, checks the original request
 and eight still-unchecked acceptance items, and requires no generated files.
@@ -189,6 +189,20 @@ set `PIXELFORGE_FIRST_STEPS_EXPECT_PREVIEW=0`: the help test then requires
 the option to be absent and the 12 guide/brief examples still run. It does
 not claim that preview ran on that baseline. Use the default for a source
 version with preview; losing the option must fail the strict test.
+
+The subsequent 12 neutral-example cases (26 first-step tests in total)
+reuse the same documentation prompt as the explicit puzzle example.
+They require the actual installed help to list `undecided` separately for
+both work type and controls by default. They verify the canonical
+`kind/controls` string values, the preserved literal request, the absence
+of inferred optional fields and undisclosed defaults, and the three
+unchecked acceptance items in the documented Markdown. The explicit
+eight-item example is unchanged. To check only a prior revision that
+supports planning preview but predates the neutral options, set
+`PIXELFORGE_FIRST_STEPS_EXPECT_NEUTRAL=0`: the help must prove both
+options are absent, and no neutral command is invoked. This does not
+claim the old package supports neutral planning. Use the strict default
+when testing a revision that includes the new options.
 
 Execute the test from the source checkout (or point it at that checkout's
 documentation when testing a separately installed local wheel). Actual provider
