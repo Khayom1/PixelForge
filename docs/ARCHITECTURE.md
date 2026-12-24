@@ -6,19 +6,20 @@ application-owned.
 
 ## Command paths
 
-- **Offline:** `guide` prints static example commands in nine languages
+- **Offline:** `guide` prints static example commands in supported guide languages
   without executing them or reading project/model settings. `brief` produces
   a deterministic design checklist with an optional human-facing language
   and explicit sprite-animation, tilemap, scene-flow or input-accessibility
   planning profile; `init` generates a Phaser starter; `inspect` and `verify`
   are bounded, read-only project checks. The verifier defaults to full JSON.
   An explicit `verify --lang` projects the same recorded outcome into one
-  of nine human languages with known-check passes, failures and advisories.
+  of the supported verification-text languages with known-check passes,
+  failures and advisories.
   It does not run additional checks, re-evaluate the gate, print raw details
   or read model settings. Early-exit checks remain unrun. `check-config` validates local model settings without
   verifying credentials or availability. Its default JSON is unchanged;
-  explicit `--lang` presents the same four recognized checks in nine
-  languages, without echoing raw setting values. None contacts a model.
+  explicit `--lang` presents the same four recognized checks in supported
+  configuration-text languages, without echoing raw setting values. None contacts a model.
 - **Provider diagnostics:** `diagnose` makes bounded capability requests to
   the configured endpoint. It does not run the agent loop; it does not prove
   that a particular model can reliably use tools.

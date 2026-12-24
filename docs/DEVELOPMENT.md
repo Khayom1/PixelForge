@@ -71,7 +71,8 @@ CI tests Python 3.11–3.13 and builds a real Phaser project.
 The versioned [prompt acceptance corpus](../tests/fixtures/prompt-acceptance-corpus.json)
 provides three ordinary 2D pixel-art planning scenarios, each with a
 localized natural-language request in English, Tajik, Russian, Uzbek Latin,
-Turkish, Spanish, French, German and Portuguese (27 prompts total):
+Turkish, Spanish, French, German, Portuguese, Italian, Indonesian and
+Azerbaijani Latin (36 prompts total):
 
 | Scenario | Explicit work type / controls | Acceptance focus |
 |---|---|---|
@@ -85,8 +86,18 @@ Run from a source checkout with the development test dependencies installed:
 python -m pytest tests/test_prompt_acceptance_corpus.py
 ```
 
-The 55 cases consist of one corpus integrity test, 27 deterministic
-`brief` cases and 27 scripted read-only `ask` cases. The corpus declares
+The 74 cases consist of one corpus integrity test, one explicit installed
+brief-locale and help-coverage test, 36 deterministic `brief` cases and 36
+scripted read-only `ask` cases. Full coverage requires all 12 brief locales,
+so accidentally losing an installed locale fails the test. When validating
+only an older nine-locale source baseline, explicitly set
+`PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES=9` before running pytest:
+27 brief cases check successful output and nine check exit 2 for
+unsupported locale choices, without making project files. All 36 wire
+cases still run. This checks compatibility; it does not certify that
+the older revision has 12 localized brief languages.
+
+The full corpus declares
 canonical human-selected options, section IDs and expected acceptance-item
 counts. Tests compare those against the real CLI result, verify unchanged
 Unicode request text through inline input and UTF-8 stdin (including an
@@ -108,7 +119,7 @@ game-quality score.
 Use a source checkout for the fixture and tests; they are not installed
 as runtime commands or game data. When adding a scenario, keep its
 explicit options and expected fields separate from the original request,
-leave undecided quantities open, and provide all nine localized prompts.
+leave undecided quantities open, and provide all 12 localized prompts.
 Keep the checks unchecked: an acceptable planning draft is not implemented
 gameplay.
 

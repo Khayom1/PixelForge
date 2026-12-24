@@ -13,9 +13,10 @@ pixelforge guide --lang tg
 The static guide describes which example commands are offline and which
 contact your configured model. It does not run the examples or read
 project/model settings. Both `guide` and `brief` accept `--lang` (alias
-`--language`) with `en`, `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de` or
-`pt`. English is the default. The command names, flags, argparse help
-and errors remain English; the guide and brief language do not translate
+`--language`) with a locale listed by the corresponding command’s `--help`.
+The original nine are `en`, `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`, `pt`;
+newer revisions also list `it`, `id` and `az`. English is the default. The
+command names, flags, argparse help and errors remain English; the guide and brief language do not translate
 the original request, model replies or generated game text.
 
 ## 1. Draft without a project or model
@@ -265,7 +266,7 @@ existing frame geometry, animation keys and timing first. The profile adds
 exactly one design step and two unchecked acceptance items: check frame
 geometry/alignment/order at the intended viewport, and check animation
 timing, relevant loops, one-shot completion and state transitions across
-render rates. It works in all nine brief languages. The original prompt
+render rates. It works in all supported brief languages. The original prompt
 stays unchanged, and the default JSON version (omit `--format markdown`)
 records `"profile": "sprite-animation"` and a design step with
 `"section": "sprite-animation"`.
@@ -312,7 +313,7 @@ check neighboring tile edges, layer/tileset alignment and any intended
 import; test relevant allowed/blocked cells and boundaries without
 unintended collisions from decorative layers. In JSON the canonical
 `profile` and new step's `section` are both `tilemap`. This works in all
-nine brief languages. No dimensions or tile values are inferred, no
+supported brief languages. No dimensions or tile values are inferred, no
 map or assets are created/imported, and no model or project is used.
 Omit `--profile` when map planning is not needed; keep the acceptance
 items open until actual game behavior is tested.
@@ -340,7 +341,7 @@ or duplicate handlers; check the intended round reset and session
 persistence without stale input or loss or duplication, and supported
 resume behavior. In JSON the canonical `profile` is `scene-flow` and
 the added section is `scene-lifecycle`, distinct from the generic
-new-game design section. This works in all nine brief languages. The
+new-game design section. This works in all supported brief languages. The
 offline command does not implement, inspect or test a scene, create
 assets or infer actual state values.
 
@@ -366,7 +367,7 @@ duplicate or stuck input, and to check controls/readability at the
 smallest intended viewport without clipping. The example has five
 unchecked items in total (three baseline and two profile-specific).
 In JSON, both the canonical `profile` and added `section` are
-`input-accessibility`; all nine brief languages are available.
+`input-accessibility`; all supported brief languages are available.
 
 The `--controls` options remain `keyboard`, `touch`, and `both`.
 A requested gamepad can be discussed in a plan, but `--controls gamepad`
@@ -415,8 +416,8 @@ pixelforge check-config
 Exit `0` means the settings passed local checks; exit `2` means the JSON report
 lists fields that need attention. The check does not read your key, contact the
 provider, or prove that a model is available. Keep the default JSON for
-scripts. For readable status messages instead, choose one of the nine brief
-languages, for example:
+scripts. For readable status messages instead, choose a supported configuration
+text language, for example:
 
 ```sh
 pixelforge check-config --lang tg
@@ -648,7 +649,7 @@ pixelforge verify --workspace ./seed-catcher
 Omitting `--lang` preserves the full default JSON with its original
 fields and details, which may include local project information. Explicit
 `--lang en` also selects text; `--language tg` is the same as `--lang tg`.
-There are nine available text languages; help and errors stay English.
+Check `verify --help` for the available text languages; help and errors stay English.
 The text option omits raw paths, filenames, detailed messages and
 diagnostics, but a summary is still project information to review before
 sharing. It does not change files, execute the build, play a game,

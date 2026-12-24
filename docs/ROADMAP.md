@@ -10,21 +10,21 @@ general-purpose AI studio are not shipped.
 - [x] Specialized 2D-game system prompt, declared-engine compatibility guidance, and bounded model/tool runtime.
 - [x] Guarded workspace listing, text reads and writes, static verification, and Phaser scaffolding.
 - [x] Phaser 3 / Vite starter with keyboard and touch controls.
-- [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and nine human-facing brief languages.
-- [x] Explicit offline `sprite-animation` planning profile in all nine brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
-- [x] Explicit offline `tilemap` planning profile in all nine brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
-- [x] Explicit offline `scene-flow` planning profile in all nine brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
-- [x] Explicit offline `input-accessibility` planning profile in all nine brief languages, with binding/release/recovery decisions and two unchecked input/usability acceptance items. No new input-device support, game changes or accessibility testing.
-- [x] Static `guide --lang` command in nine languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
-- [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in human-readable status in nine languages; unchanged validation and no provider check).
+- [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and localized human-facing brief text. The original nine locales are supported; check installed help for more.
+- [x] Explicit offline `sprite-animation` planning profile in all supported brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
+- [x] Explicit offline `tilemap` planning profile in all supported brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
+- [x] Explicit offline `scene-flow` planning profile in all supported brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
+- [x] Explicit offline `input-accessibility` planning profile in all supported brief languages, with binding/release/recovery decisions and two unchecked input/usability acceptance items. No new input-device support, game changes or accessibility testing.
+- [x] Static `guide --lang` command in supported guide languages, with example commands and offline/model-assisted distinctions. No example execution or project/model access; argparse help and errors remain English.
+- [x] `init`, `inspect`, `verify`, and offline `check-config` (default JSON or opt-in localized human-readable status; unchanged validation and no provider check).
 - [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
 - [x] Compact normal-run metadata trace; no trace in read-only review.
 - [x] Opt-in read-only review evidence: fixed stderr JSON counts of prepared results and final-reply status, explicitly separating unrun static, build, gameplay and device tests. No new tools or trace.
-- [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in nine-language human-readable summary of the same gate and recorded pass/fail/advisory counts.
+- [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in localized human-readable summary of the same gate and recorded pass/fail/advisory counts.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
-- [x] Versioned multilingual prompt acceptance corpus (27 natural-language requests in nine languages; deterministic brief and scripted read-only wire checks, not actual model or game-quality benchmarking).
+- [x] Versioned multilingual prompt acceptance corpus (36 natural-language requests in 12 languages; full deterministic brief matrix, explicit older nine-locale baseline rejection mode, and scripted read-only wire checks, not actual model or game-quality benchmarking).
 
 A user-maintained `PROJECT_NOTES.md` can document decisions for the agent to
 read when instructed. It is not automatic persistent agent memory.

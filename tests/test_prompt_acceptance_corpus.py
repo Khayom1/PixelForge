@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import socket
 import sys
 import urllib.request
@@ -9,9 +10,17 @@ from pathlib import Path
 
 import pytest
 
+from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.cli import main
 
-LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt")
+LANGUAGES = ("en", "tg", "ru", "uz", "tr", "es", "fr", "de", "pt", "it", "id", "az")
+# The default is the complete twelve-language product. Older nine-language
+# baselines can explicitly prove their rejection of the three new brief
+# locale codes without reducing corpus or wire coverage silently.
+EXPECTED_BRIEF_COUNT = os.environ.get("PIXELFORGE_CORPUS_EXPECT_BRIEF_LOCALES", "12")
+if EXPECTED_BRIEF_COUNT not in {"9", "12"}:
+    raise ValueError("Expected brief locale count must be 9 (older baseline) or 12")
+EXPECTED_BRIEF_LANGUAGES = LANGUAGES[:int(EXPECTED_BRIEF_COUNT)]
 CORPUS = json.loads(
     (Path(__file__).parent / "fixtures" / "prompt-acceptance-corpus.json").read_text(
         encoding="utf-8"
@@ -24,15 +33,31 @@ CASES = [
 ]
 
 
-def test_corpus_contains_three_explicit_work_types_in_all_nine_languages():
+def test_corpus_contains_three_explicit_work_types_in_all_twelve_languages():
     assert CORPUS["schema_version"] == 1
     assert len(SCENARIOS) == 3
     assert {case["expected"]["kind"] for case in SCENARIOS} == {"new-game", "feature", "fix"}
     assert len({case["id"] for case in SCENARIOS}) == len(SCENARIOS)
     assert all(tuple(case["prompts"]) == LANGUAGES for case in SCENARIOS)
     prompts = [case["prompts"][locale] for case in SCENARIOS for locale in LANGUAGES]
-    assert len(set(prompts)) == len(prompts) == 27
+    assert len(set(prompts)) == len(prompts) == 36
     assert all(text.strip() and "\ufffd" not in text and "\x00" not in text for text in prompts)
+    assert all(not text.isascii() for case in SCENARIOS
+               for locale, text in case["prompts"].items()
+               if locale == "az")
+
+
+def test_brief_locale_coverage_matches_explicit_test_matrix(monkeypatch, capsys):
+    forbid_network(monkeypatch)
+    assert BRIEF_LANGUAGES == EXPECTED_BRIEF_LANGUAGES
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--help"])
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+    assert exit_info.value.code == 0
+    result = capsys.readouterr()
+    assert result.err == ""
+    choices = "{" + ",".join(EXPECTED_BRIEF_LANGUAGES) + "}"
+    assert choices in result.out.replace("\n", "").replace(" ", "")
 
 
 def explicit_flags(scenario):
@@ -70,6 +95,18 @@ def test_offline_brief_preserves_real_prompt_and_selected_machine_fields(
     monkeypatch.setattr(urllib.request, "urlopen", forbidden)
     prompt = scenario["prompts"][language]
     args = ["pixelforge", "brief", "--lang", language, *explicit_flags(scenario)]
+    if language not in EXPECTED_BRIEF_LANGUAGES:
+        # This branch is reachable only by explicitly selecting an older
+        # nine-locale baseline. Unsupported locale choices must be rejected,
+        # not silently rendered in English or treated as successful tests.
+        monkeypatch.setattr(sys, "argv", [*args, "--prompt", prompt])
+        with pytest.raises(SystemExit) as exit_info:
+            main()
+        assert exit_info.value.code == 2
+        out = capsys.readouterr()
+        assert out.out == "" and "invalid choice" in out.err
+        assert not list(tmp_path.iterdir())
+        return
 
     def run(argv, stdin=None):
         if stdin is not None:
