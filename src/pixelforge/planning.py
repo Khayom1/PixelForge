@@ -6,6 +6,9 @@ from pixelforge.provider import ProviderError
 from pixelforge.runtime import MAX_MODEL_CONTENT_BYTES, Provider, validate_user_prompt
 
 PLAN_NOTICE = "Model-generated planning draft; no project inspected or changed, no checks run."
+PLAN_PREVIEW_NOTICE = (
+    "PixelForge plan preview: no provider contacted; request messages, not an AI-generated plan."
+)
 
 PLAN_SYSTEM_PROMPT = """You are PixelForge, a specialist in benign 2D pixel-art game development.
 This is a text-only planning request, not a request to implement or run a game.
@@ -39,16 +42,18 @@ def validate_plan_prompt(prompt: str) -> None:
         raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
 
 
+def build_plan_messages(prompt: str) -> list[dict[str, str]]:
+    """The public product planning template and explicitly supplied literal text."""
+    validate_plan_prompt(prompt)
+    return [
+        {"role": "system", "content": PLAN_SYSTEM_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
+
+
 def generate_game_plan(provider: Provider, prompt: str) -> str:
     """One completion, no tools, no workspace, no retries, no execution of response text."""
-    validate_plan_prompt(prompt)
-    reply = provider.complete(
-        [
-            {"role": "system", "content": PLAN_SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
-        [],
-    )
+    reply = provider.complete(build_plan_messages(prompt), [])
     # The existing adapter exposes parsed tool_calls. No returned metadata,
     # content, or tooling is ever dispatched by this command.
     if reply.tool_calls:

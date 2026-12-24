@@ -238,6 +238,26 @@ credentials or sensitive project data in the request.
 
 To send text that you have explicitly reviewed, `plan --stdin` accepts
 piped UTF-8 input (up to 64 KiB including an optional leading BOM).
+
+To examine the exact request messages before deciding whether to send them,
+use an offline preview:
+
+```bash
+pixelforge plan --preview --prompt "Барои Android як муаммои пикселӣ ба нақша гир."
+```
+
+The preview prints an ASCII-safe JSON array with only the public PixelForge
+planning instruction and your literal supplied user text on stdout; stderr
+states that no provider was contacted. The same validated message builder
+is used when `plan` actually sends a request. No model settings, endpoint,
+credentials, tool schemas, project files or model replies are included.
+This is not an AI-generated plan or a provider availability check. You may
+also explicitly pipe the reviewed text to `plan --preview --stdin` under
+the same input limit. Your prompt itself may contain sensitive text;
+review the JSON locally before sharing or redirecting it. Remove
+`--preview` only when you intentionally want to send the prompt to your
+configured model, which may charge.
+
 For deterministic planning with no provider request, use `brief` instead;
 for review of an actual existing workspace, use `ask --read-only`.
 Nothing in a `plan` reply is automatically applied to a project. See
@@ -297,6 +317,7 @@ offline brief or guarantee that the code builds.
 | `pixelforge guide --lang tg` | Static localized example commands and model/offline distinctions | None |
 | `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
 | `pixelforge plan --prompt "..."` | Specialized text-only planning draft; no workspace or tools | Explicit model request; possible provider cost |
+| `pixelforge plan --preview --prompt "..."` | Examine only the public planning instruction and supplied user text as JSON; no model reply | None |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
 | `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or localized text with `--lang` | None |

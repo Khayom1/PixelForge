@@ -23,7 +23,13 @@ from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.config_text import CONFIG_TEXT_LANGUAGES, render_config_text
-from pixelforge.planning import PLAN_NOTICE, generate_game_plan, validate_plan_prompt
+from pixelforge.planning import (
+    PLAN_NOTICE,
+    PLAN_PREVIEW_NOTICE,
+    build_plan_messages,
+    generate_game_plan,
+    validate_plan_prompt,
+)
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.review_evidence import ReviewEvidence
@@ -104,14 +110,18 @@ def build_parser() -> argparse.ArgumentParser:
         "plan", help="Ask your configured model for a text-only 2D pixel-art game plan.",
         description="Send your explicitly supplied prompt to your configured model for one "
         "text-only planning reply; no workspace, no tools, no project file access, no edits "
-        "or tests. Provider requests may incur provider charges. Use brief for offline "
-        "deterministic planning instead.",
+        "or tests. Provider requests may incur provider charges. Use --preview to examine "
+        "request messages without a provider call, or brief for offline deterministic planning.",
     )
     plan_input = plan.add_mutually_exclusive_group(required=True)
     plan_input.add_argument("--prompt", help="Describe the 2D game, feature, or fix inline")
     plan_input.add_argument(
         "--stdin", action="store_true",
-        help="Send piped UTF-8 prompt text to the model (optional BOM; up to 64 KiB including the marker)",
+        help="Accept piped UTF-8 prompt text (optional BOM; up to 64 KiB including the marker)",
+    )
+    plan.add_argument(
+        "--preview", action="store_true",
+        help="Print only the two request messages as JSON with no provider contacted; not a model answer",
     )
 
     brief = sub.add_parser(
@@ -382,6 +392,12 @@ def main() -> None:
                         "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
                     )
                 prompt = read_brief_input(sys.stdin.buffer)
+            if args.preview:
+                # Share the exact validated message builder with actual planning.
+                # Escape control text using ASCII-safe JSON; never inspect model settings.
+                print(json.dumps(build_plan_messages(prompt), indent=2))
+                print(PLAN_PREVIEW_NOTICE, file=sys.stderr)
+                return
             validate_plan_prompt(prompt)
             settings = Settings.from_env()
             settings.validate_for_model_use()
