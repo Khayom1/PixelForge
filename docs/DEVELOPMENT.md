@@ -97,9 +97,11 @@ with exit 2 for the remaining cases, without making project files.
 All 45 wire cases still run. This does not certify support for the
 new locales in an older revision.
 
-Separate complete 123-key catalog and option-matrix tests in
+Separate complete 135-key catalog and option-matrix tests in
 `tests/test_brief_asian_locales.py` cover the three new brief languages,
-including all four profiles and both neutral choices.
+including all four profiles and both neutral choices. The explicit visual-asset
+provenance tests in `tests/test_asset_source_brief.py` exercise all 15
+locales, the three source choices and all work types without obtaining assets.
 
 The full corpus declares
 canonical human-selected options, section IDs and expected acceptance-item

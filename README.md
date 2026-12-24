@@ -249,6 +249,7 @@ does not infer game mechanics, geometry, devices, or assets from your text.
 | `--tile-size` | 1-256 logical pixels per square tile |
 | `--canvas-size` | Logical width and height, 1-4096 pixels per axis |
 | `--palette-size` | 1-256 opaque colors; transparency is separate |
+| `--asset-source` | `original`, `authorized`, or `undecided` (visual asset provenance planning only) |
 | `--profile` | One optional design profile from the table below |
 | `--format` | `json` (default) or `markdown` |
 
@@ -267,6 +268,21 @@ For example, plan a feature without creating animation assets:
 ```bash
 pixelforge brief --kind feature --controls both --profile sprite-animation --format markdown --prompt "Plan a walking animation for the player. Preserve the existing sprite scale and unrelated animations."
 ```
+
+Record the intended source of visual assets separately, only when it is
+an explicit design decision:
+
+```bash
+pixelforge brief --kind feature --controls both --asset-source authorized --format markdown --prompt "Plan garden sprites using existing artwork only after checking its license."
+```
+
+This adds one visual-asset provenance section and one unchecked acceptance
+item. The `authorized` choice means permission must be verified for the
+intended use; it is not proof of permission or a license finding. Choose
+`original` to plan original art or `undecided` to leave the source open.
+Omission produces the original brief without an `asset_source` field.
+No assets are acquired, generated, opened or certified. See
+[planning visual asset provenance](docs/AGENT_WORKFLOW.md#plan-visual-asset-provenance).
 
 Unknown values remain open. Existing-project checks are conditional when
 the work type is undecided. Gamepad support is not a new concrete
@@ -425,7 +441,7 @@ contains 45 ordinary planning requests across 15 languages and three game
 development scenarios. Its deterministic brief and scripted request tests
 verify literal prompt preservation, canonical fields, UTF-8 input,
 acceptance items and model-request structure. Each brief locale has a
-complete 123-message catalog. Explicit older 9- and 12-locale baseline
+complete 135-message catalog. Explicit older 9- and 12-locale baseline
 modes test unsupported options without silently omitting mock wire cases.
 
 The verified runtime baseline `1a9524b` passed 1,287 installed Python tests,

@@ -20,6 +20,7 @@ BRIEF_KINDS = tuple(_KIND_STEPS)
 BRIEF_CONTROLS = ("keyboard", "touch", "both", "undecided")
 BRIEF_LAYOUTS = ("portrait", "landscape", "auto")
 BRIEF_GENRES = ("platformer", "top-down", "puzzle")
+BRIEF_ASSET_SOURCES = ("original", "authorized", "undecided")
 _PROFILE_STEPS = {
     "sprite-animation": ("sprite-animation", "frames_check", "timing_check"),
     "tilemap": ("tilemap", "grid_check", "collision_check"),
@@ -50,6 +51,7 @@ class GameBrief(TypedDict):
     genre: NotRequired[str]
     canvas_size: NotRequired[CanvasSize]
     palette_size: NotRequired[int]
+    asset_source: NotRequired[str]
     profile: NotRequired[str]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
@@ -92,6 +94,7 @@ def build_game_brief(
     genre: str | None = None,
     canvas_size: str | None = None,
     palette_size: int | None = None,
+    asset_source: str | None = None,
     profile: str | None = None,
     language: str = "en",
 ) -> GameBrief:
@@ -106,6 +109,8 @@ def build_game_brief(
         raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
     if palette_size is not None and not 1 <= palette_size <= 256:
         raise ValueError("Palette size must be a whole number between 1 and 256 opaque colors.")
+    if asset_source is not None and asset_source not in BRIEF_ASSET_SOURCES:
+        raise ValueError("Unknown asset source.")
     if profile is not None and profile not in BRIEF_PROFILES:
         raise ValueError("Unknown design profile.")
     t = partial(brief_text, language)
@@ -187,6 +192,13 @@ def build_game_brief(
             decision += " " + existing_only(t("palette.existing"))
         brief["design_steps"].append({"section": "palette-budget", "decide": decision})
         brief["acceptance_checks"].append(t("palette.check", size=palette_size))
+    if asset_source is not None:
+        brief["asset_source"] = asset_source
+        decision = t(f"asset.{asset_source}.decide")
+        if kind != "new-game":
+            decision += " " + existing_only(t("asset.existing"))
+        brief["design_steps"].append({"section": "asset-source", "decide": decision})
+        brief["acceptance_checks"].append(t(f"asset.{asset_source}.check"))
     if profile is not None:
         brief["profile"] = profile
         prefix = f"profile.{profile}"
@@ -233,6 +245,9 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     if "palette_size" in brief:
         value = t("md.palette_value", size=brief["palette_size"])
         lines.append(f"- **{t('md.palette_budget')}:** {value}")
+    if "asset_source" in brief:
+        label = t(f"asset.{brief['asset_source']}.label")
+        lines.append(f"- **{t('md.asset_source')}:** {label}")
     if "profile" in brief:
         label = t(f"profile.{brief['profile']}.label")
         lines.append(f"- **{t('md.profile')}:** {label}")

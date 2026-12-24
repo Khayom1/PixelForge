@@ -10,6 +10,7 @@ from pathlib import Path, PurePath, PureWindowsPath
 
 from pixelforge import __version__
 from pixelforge.brief import (
+    BRIEF_ASSET_SOURCES,
     BRIEF_CONTROLS,
     BRIEF_GENRES,
     BRIEF_KINDS,
@@ -163,6 +164,10 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument(
         "--palette-size", type=int,
         help="Proposed opaque-color budget (1-256; default: unspecified; excludes transparency)",
+    )
+    brief.add_argument(
+        "--asset-source", choices=BRIEF_ASSET_SOURCES,
+        help="Optional visual asset provenance decision; authorized requires verified permission (default: unspecified)",
     )
     brief.add_argument(
         "--format", choices=["json", "markdown"], default="json",
@@ -427,7 +432,7 @@ def main() -> None:
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
                     tile_size=args.tile_size, genre=args.genre,
                     canvas_size=args.canvas_size, palette_size=args.palette_size,
-                    profile=args.profile, language=args.language,
+                    asset_source=args.asset_source, profile=args.profile, language=args.language,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)

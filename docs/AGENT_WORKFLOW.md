@@ -316,6 +316,35 @@ For an existing game, confirm its current palette and preserve unrelated
 artwork before approving changes. The draft does not count, create, or
 recolor assets.
 
+### Plan visual asset provenance
+
+If `brief --help` lists `--asset-source`, explicitly choose the intended
+source of visual assets: `original`, `authorized`, or `undecided`. This
+decision is independent of the palette, tile grid, controls, work type
+and planning profile.
+
+```sh
+pixelforge brief --lang tg --kind feature --controls both --asset-source authorized --format markdown --prompt "Барои бозии боғ тасвирҳои мавҷударо танҳо баъди санҷиши иҷозатнома ба нақша гир."
+```
+
+This option adds one design section and one unchecked acceptance item in
+all 15 brief languages. The JSON field is `asset_source`, and the new
+design section ID is `asset-source`. These fields appear only when the
+option is supplied. Selecting `authorized` is not evidence that any
+asset is authorized: verify the actual source, license or permission,
+intended use, restrictions and required credit before including it.
+`original` asks for documentation of original authorship and source
+material. `undecided` leaves the source and rights decisions open
+rather than choosing an asset. On a change to an existing project, keep
+unrelated artwork and credits unchanged. If work type is undecided,
+that existing-project advice is conditional.
+
+The command does not open, create, download, inspect, license-check,
+or certify assets; it asks the user to confirm those decisions before
+implementation. Keep unresolved resources out of the proposed project.
+In JSON and Markdown, omitting the option preserves the original brief
+output. No model, provider, workspace or network is involved.
+
 ### Plan a sprite animation
 
 When your installed `pixelforge brief --help` lists `--profile`, opt into

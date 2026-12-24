@@ -45,7 +45,7 @@ def test_catalog_is_complete_and_uses_the_expected_script(language):
     title, undecided, profiles, _, script = NEW[language]
     catalog = _CATALOGS[language]
     assert tuple(BRIEF_LANGUAGES[-3:]) == tuple(NEW)
-    assert len(catalog) == 123 and set(catalog) == set(_CATALOGS["en"])
+    assert len(catalog) == 135 and set(catalog) == set(_CATALOGS["en"])
     assert all(re.search(script, value) for value in catalog.values())
     assert all(value != _CATALOGS["en"][key] for key, value in catalog.items())
     assert catalog["md.title"] == title

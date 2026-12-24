@@ -7,6 +7,7 @@ stay unchanged. The catalog never contacts a model or a translation service.
 from __future__ import annotations
 
 from pixelforge.brief_i18n_asia import ASIA_CATALOG_SOURCES
+from pixelforge.brief_i18n_assets import ASSET_CATALOG_SOURCES
 from pixelforge.brief_i18n_extra import ADDITIONAL_CATALOG_SOURCES
 from pixelforge.brief_i18n_undecided import UNDECIDED_CATALOG_SOURCES
 
@@ -1029,6 +1030,15 @@ for _code, _source in ASIA_CATALOG_SOURCES.items():
     if _code in _CATALOGS:
         raise ValueError("Brief locale must not replace an existing catalog.")
     _CATALOGS[_code] = _catalog(_source)
+
+# Add only opt-in provenance text; never override existing brief wording.
+if ASSET_CATALOG_SOURCES.keys() != _CATALOGS.keys():
+    raise ValueError("Asset source catalog must cover every brief locale.")
+for _code, _source in ASSET_CATALOG_SOURCES.items():
+    _extra = _catalog(_source)
+    if _CATALOGS[_code].keys() & _extra.keys():
+        raise ValueError("Asset source catalog must not replace existing messages.")
+    _CATALOGS[_code].update(_extra)
 
 BRIEF_LANGUAGES = tuple(_CATALOGS)
 
