@@ -1,51 +1,68 @@
 # Roadmap
 
-An item is complete only when code, tests, and documentation demonstrate it.
+An item is delivered only when code, tests and documentation demonstrate it.
+The supported engine scaffold is Phaser 3. Other engine adapters and a
+general-purpose AI studio are not shipped.
 
-## Foundation (v0.2.0)
-- [x] OpenAI-compatible provider adapter for cloud or local endpoints
-- [x] Specialized 2D-game system prompt
-- [x] Bounded tool-calling runtime with hard budgets
-- [x] Workspace path boundary, symlink, and secret-path protection
-- [x] Phaser 3 playable starter generator (dynamic title, keyboard + touch)
-- [x] Project summary tool + improved tool descriptions
-- [x] Persistent project notes (PROJECT_NOTES.md)
-- [x] CLI (`init`, `ask`, `inspect`) with clear help
-- [x] Automated tests, Ruff, and GitHub Actions CI
+## Delivered foundation (v0.2.0)
 
-## Near-term
-- [x] Provider capability discovery and clearer error messages
-  - Detect model/list/health capabilities without leaking credentials; expose actionable CLI diagnostics. Implemented via bounded `/models` and `/chat/completions` probes plus `pixelforge diagnose` JSON output.
-- [ ] Phaser scene/asset inspection helpers
-  - Parse project metadata and scene entrypoints without executing untrusted project code.
-- [ ] Reusable game-development skill snippets
-  - Versioned, tested prompt/tool recipes for movement, UI, state, audio, and save systems.
-- [ ] Verification command for generated projects
-  - Add a bounded, opt-in verification workflow that reports missing dependencies, build failures, and generated-file invariants.
+- [x] OpenAI-compatible provider adapter; actual model/tool-call support depends on the endpoint.
+- [x] Specialized 2D-game system prompt, declared-engine compatibility guidance, and bounded model/tool runtime.
+- [x] Guarded workspace listing, text reads and writes, static verification, and Phaser scaffolding.
+- [x] Phaser 3 / Vite starter with keyboard and touch controls.
+- [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and nine human-facing brief languages.
+- [x] `init`, `inspect`, `verify`, and offline `check-config`.
+- [x] `ask` with inline or UTF-8 stdin prompts; separate existing-workspace read-only review.
+- [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
+- [x] Compact normal-run metadata trace; no trace in read-only review.
+- [x] Bounded static project verification checks, with no installs, builds or code execution.
+- [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
+- [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
+
+A user-maintained `PROJECT_NOTES.md` can document decisions for the agent to
+read when instructed. It is not automatic persistent agent memory.
+
+## Near-term milestones
+
+- [ ] Phaser scene and asset inspection without executing project code.
+- [ ] Reusable, tested game-development skill recipes for movement, UI, state, audio and saves.
+- [ ] Safe opt-in build verification adapters; report actual build results, not static inference.
+- [ ] Better project review and repair workflows, with explicit acceptance checks.
 
 ## Game engineering
-- [ ] Engine adapter protocol
-- [ ] Godot 4 adapter
-- [ ] Pygame adapter
-- [ ] Asset provenance and licensing metadata
+
+- [ ] Engine adapter protocol.
+- [ ] Godot 4 adapter.
+- [ ] Pygame adapter.
+- [ ] Asset provenance and licensing metadata.
 
 ## Verification
-- [ ] Engine-aware builds in isolated environments
-- [ ] Browser gameplay automation
-- [ ] Screenshot / visual regression
-- [ ] Structured game-state assertions
-- [ ] Repair loop that re-runs failed checks
+
+- [ ] Engine-aware builds in isolated environments.
+- [ ] General browser gameplay automation beyond the existing starter regression.
+- [ ] Screenshot / visual regression and game-state assertions.
+- [ ] Repair loop with actual re-execution of failed checks.
+- [ ] Physical-device validation on supported targets.
 
 ## Access and ecosystem
-- [ ] Responsive web client / PWA
-- [ ] Authenticated remote runtime
-- [ ] Desktop packaging
-- [ ] Plugin and adapter SDK
-- [ ] Public benchmark tasks
 
+- [ ] Cross-session project memory.
+- [ ] Responsive web client / PWA.
+- [ ] Authenticated remote runtime and desktop packaging.
+- [ ] Plugin and adapter SDK.
+- [ ] Public benchmark tasks.
 
-## Delivered 2026-12-02 evening
-- Added bounded read-only project verification in src/pixelforge/verify.py.
-- Exposed verify_project to the agent tool registry and pixelforge verify --workspace CLI.
-- Added regression coverage and documentation.
-- Next: add engine-specific inspectors and safe opt-in build adapters.
+See the [agent workflow](AGENT_WORKFLOW.md) for human-reviewed planning and
+[development guide](DEVELOPMENT.md) for what the current local fixtures verify.
+
+## Peer references and design direction
+
+PixelForge is a source-file development CLI, not an editor-integrated game
+engine or general coding assistant. These references inform the roadmap; no
+feature or quality parity is implied.
+
+| Reference | Lesson for PixelForge |
+|---|---|
+| [GDevelop AI documentation](https://wiki.gdevelop.io/gdevelop5/interface/ai/) | GDevelop's agent works with scenes, objects and events, and distinguishes planning from applying edits. PixelForge currently offers an offline brief and guarded text tools; a bounded read-only Phaser scene/asset inventory is a useful next step, not a shipped scene editor. |
+| [Phaser 4.3.0 release notes](https://phaser.io/download/release/v4.3.0/changelog) | Major/version-specific APIs and behavior matter; the release lists breaking changes. PixelForge's scaffold remains Phaser 3, and its prompts now request evidence of the declared engine range before making API recommendations. A future inspector should report actual available metadata, never assume the latest engine or silently upgrade. |
+| [Aider chat modes](https://aider.chat/docs/usage/modes.html) | Aider separates code discussion from editing. PixelForge distinguishes an offline brief, a tool-restricted read-only model review and a normal edit run. Improve the explicit review/acceptance workflow and actual build/play evidence rather than treating a model response as successful implementation. |

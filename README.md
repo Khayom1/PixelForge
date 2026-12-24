@@ -1,56 +1,79 @@
 # PixelForge
 
-**Open-source AI agent specialized for 2D game development.**
+![Illustrated PixelForge project banner (not a gameplay screenshot)](assets/pixelforge-banner.svg)
 
-Works with cloud APIs **and** local models. Turns natural-language ideas into real, editable, playable 2D game projects.
+**An open-source AI development agent for editable 2D game projects.**
+
+Plan a game, generate a working Phaser 3 starter, inspect an existing project,
+and use your chosen tool-capable model to review or make focused changes.
+PixelForge is a developer's CLI, not a general chatbot, hosted game maker,
+or replacement for testing your game.
 
 [![CI](https://github.com/Khayom1/PixelForge/actions/workflows/ci.yml/badge.svg)](https://github.com/Khayom1/PixelForge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+**Python 3.11+ · Phaser 3 / Vite · v0.2.0**
 
----
+[Quick start](#quick-start) · [Command reference](#command-reference) · [Agent workflow](docs/AGENT_WORKFLOW.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
-## What it is
+## What you can do today
 
-PixelForge is a focused AI game engineer. It is not a general chatbot.
+| Capability | Without a model | With a configured model |
+|---|---|---|
+| Plan a new game, feature or fix | Deterministic JSON or Markdown brief with design and acceptance checks | Ask for a project-specific plan |
+| Generate a game scaffold | Editable Phaser 3 / Vite platformer starter with keyboard and touch controls | Ask for changes or a new scaffold |
+| Inspect a project | Bounded file listing and static verification | Read-only review of existing project text |
+| Implement a focused change | Edit files yourself | Guarded model-directed text edits and scaffolding |
+| Validate the result | Static checks; separate local build and optional starter browser fixture | Agent can request static verification in normal mode |
 
-It can:
-
-- Create a complete playable Phaser 3 starter (Vite + keyboard + touch)
-- Inspect and modify real project files
-- Implement features, fix bugs, and improve game logic
-- Work with any OpenAI-compatible endpoint (OpenAI, Groq, Together, Ollama, LM Studio, vLLM, etc.)
-
-## Current status (v0.2.0)
-
-| Capability | Status |
-|---|---|
-| OpenAI-compatible provider (cloud + local) | Done |
-| Specialized 2D-game system prompt | Done |
-| Bounded tool-calling agent loop | Done |
-| Guarded workspace (path / symlink / secrets) | Done |
-| Phaser 3 playable starter generator | Done |
-| Project summary + file tools | Done |
-| CLI (`init`, `ask`, `inspect`, `diagnose`, `verify`) | Done |
-| Automated tests + CI | Done |
-| Godot / Pygame adapters | Planned |
-| Visual / browser testing | Planned |
-| Project memory across sessions | Planned |
-
-Honest note: this is a solid foundation, not a finished multi-engine studio.
-
----
+The starter is a small playable platformer example, not an engine for arbitrary
+genres and not a complete game produced from a one-sentence idea. Model behavior
+and resulting code quality depend on your selected model, project and review.
+You retain the source files and choose when to build, test and accept changes.
 
 ## Quick start
 
-Requires **Python 3.11+**.
+Install Python 3.11 or newer. The Python runtime has no third-party dependencies.
+For the Phaser build/play steps, install Node.js/npm; the checked-in CI uses
+Node.js 24.
 
 ```bash
 git clone https://github.com/Khayom1/PixelForge.git
 cd PixelForge
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -e .
+pixelforge --version
 ```
+
+Source acquisition and installation may need package downloads. Once installed,
+the planning, scaffold, inspection and static verification commands below do not
+use an AI model or contact a provider.
+
+### 0. Draft a plan offline
+
+Start with an editable, deterministic brief, not a model answer:
+
+```bash
+pixelforge brief --kind new-game --controls both --genre platformer --format markdown --prompt "Make a small game about collecting stars."
+```
+
+Review the suggested design steps, defaults and acceptance checks. Specify
+layout, tile size, logical canvas or palette budget only when those decisions
+are settled. For a longer UTF-8 request, `brief --stdin` accepts redirected text.
+This command creates no game files and does not infer or generate art.
+See [the game-brief walkthrough](docs/AGENT_WORKFLOW.md).
+
+Use `--lang` (or `--language`) to choose human-facing brief messages:
+
+```bash
+pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
+```
+
+Supported brief languages: English (`en`, default), Tajik (`tg`), Russian
+(`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`),
+German (`de`), and Portuguese (`pt`). The original request is preserved, as
+are canonical machine-readable JSON fields. CLI help, flags and errors stay
+in English; this does not translate model replies or generated game text.
 
 ### 1. Generate, check, and play a game
 
@@ -62,6 +85,10 @@ pixelforge verify --workspace ./star-runner
 npm --prefix ./star-runner install
 npm --prefix ./star-runner run build
 ```
+
+The final directory name in `--output` must use lowercase letters, digits, and
+internal hyphens (parent names can contain spaces). Invalid project directory names
+are rejected before any parent directories are created.
 
 Run `verify` before installing dependencies. It checks the project structure and does not install packages, run code, or write files. On a fresh starter, the missing-lockfile warning is expected and does not fail verification. A passing check is not a successful build: `npm run build` compiles the starter into `star-runner/dist/`. The install needs npm registry access or a populated cache; add `--offline` to the install command to use only the cache.
 
@@ -75,46 +102,75 @@ Open the local URL printed by Vite to play with keyboard or touch, then press Ct
 
 While editing the game, use `npm --prefix ./star-runner run dev` instead. It serves the source with live updates; rebuild before previewing those edits. Both commands can run from the PixelForge checkout, so `./star-runner` stays the right path for the next steps.
 
-### 2. Configure an AI model
+### 2. Connect a model when you need AI assistance
 
-**Cloud (example: OpenAI)**
+PixelForge uses a replaceable OpenAI-compatible chat-completions endpoint.
+Choose a server and model that support the supplied JSON tool schemas and tool
+calls; an OpenAI-compatible URL alone does not guarantee tool use. For example,
+your own local model server may expose an endpoint at `http://localhost:11434/v1`.
 
-```bash
-export PIXELFORGE_BASE_URL="https://api.openai.com/v1"
-export PIXELFORGE_MODEL="gpt-4o-mini"
-export PIXELFORGE_API_KEY="sk-..."
-```
-
-**Local (example: Ollama)**
+Set the endpoint and the actual model name available to you. These are example
+settings; substitute your own supported local or hosted values.
 
 ```bash
 export PIXELFORGE_BASE_URL="http://localhost:11434/v1"
-export PIXELFORGE_MODEL="qwen2.5-coder:14b"
-# API key not required for most local servers
+export PIXELFORGE_MODEL="your-tool-capable-model"
+pixelforge check-config
 ```
 
-**Other local options that work:** LM Studio, llama.cpp server, vLLM, text-generation-webui, any OpenAI-compatible endpoint.
+For a hosted endpoint, set the appropriate HTTPS URL and provide credentials
+privately in the environment if your provider requires them. Do not put API keys
+in generated games or committed files. `check-config` checks local settings only;
+it does not validate credentials or model availability. Optional
+`pixelforge diagnose` makes real requests to your configured endpoint and may
+incur provider usage or cost. Neither command is needed for offline planning or
+scaffolding.
 
-### 3. Ask the agent to modify the game
+### 3. Review first, then approve a focused change
+
+The read-only option uses your configured model but only exposes guarded
+listing and reading tools. It requires an existing project and writes no edits
+or local run trace.
 
 ```bash
-pixelforge ask --workspace ./star-runner --prompt "Add a restart button that appears when the player falls."
+pixelforge ask --read-only --workspace ./star-runner --prompt "Inspect the restart flow and propose a fix. Preserve controls and scoring."
 ```
 
-Want to plan before changing code? See [the pixel-art brief walkthrough](docs/AGENT_WORKFLOW.md).
-
----
-
-## CLI
+Once you review the proposal, run normal `ask` on a clean project copy or under
+version control to implement the specific change you approve.
 
 ```bash
-pixelforge --version
-pixelforge init --name "My Game" --output ./my-game
-pixelforge inspect --workspace ./my-game
-pixelforge diagnose
-pixelforge verify --workspace ./my-game
-pixelforge ask --workspace ./my-game --prompt "Make the player jump higher"
+pixelforge ask --workspace ./star-runner --prompt "Add a visible restart button that resets the game. Preserve controls and scoring."
 ```
+
+Use `--stdin` instead of `--prompt` to send a reviewed UTF-8 text prompt
+(up to 64 KiB; optional leading UTF-8 BOM). In a POSIX shell, for example:
+
+```bash
+pixelforge ask --read-only --workspace ./star-runner --stdin < reviewed-request.txt
+```
+
+The prompt and requested project text reach your configured model even in
+read-only mode. Select a project appropriate to share with that provider.
+Review the returned plan or diff, run `verify`, rebuild, and play the actual
+changed game before accepting a fix. `ask` does not automatically load an
+offline brief or guarantee that the code builds.
+
+## Command reference
+
+| Command | Purpose | Model / provider access |
+|---|---|---|
+| `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
+| `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
+| `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
+| `pixelforge verify --workspace ./my-game` | Read-only static project verification | None |
+| `pixelforge check-config` | Check model settings locally; exit 2 if they need changes | None |
+| `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
+| `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
+| `pixelforge ask --workspace ./my-game --prompt "..."` | Model-directed changes within a workspace | Yes |
+
+Use `pixelforge --help` or `pixelforge COMMAND --help` for exact options.
+Both `brief` and `ask` accept one of `--prompt` or `--stdin`.
 
 ### Read a file listing
 
@@ -145,114 +201,82 @@ Run `pixelforge verify --workspace ./star-runner` before installing dependencies
 | Path does not exist | `2` | `ok: false`; the `workspace` check explains the missing directory. |
 | More than 2,000 files | `2` | `ok: false`; the `file_count` check stops verification before deeper inspection. |
 
-The file count includes files under `node_modules` if already installed, so use a clean project copy if the count gets in the way. A passing report does not run the declared build script or test gameplay; use the build and play steps above for those checks.
+The file count skips directories named `node_modules` so already-installed npm dependencies do not count toward the limit. A passing report does not run the declared build script or test gameplay; use the build and play steps above for those checks.
+
+Verification checks the manifest shape, build script, entrypoint, Phaser detection, lockfile presence, and HTML module entrypoint. It accepts UTF-8 `package.json` files with or without an initial byte-order mark. Bare `NaN`, `Infinity`, and `-Infinity` are rejected as invalid JSON, just as in npm. A missing or zero-byte `src/main.js` fails verification without reading JavaScript. Missing or zero-byte lockfiles are reported as advisory; verification does not parse lockfile contents. It never installs packages, executes project code, or mutates the workspace.
 
 ### Environment variables
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `PIXELFORGE_BASE_URL` | OpenAI-compatible base URL | `https://api.openai.com/v1` |
-| `PIXELFORGE_MODEL` | Model name | *(required for ask)* |
-| `PIXELFORGE_API_KEY` | API key | optional (needed for most cloud providers) |
-| `PIXELFORGE_TIMEOUT` | Timeout in seconds (1–600) | `60` |
-| `PIXELFORGE_MAX_STEPS` | Max agent steps (1–32) | `8` |
+| `PIXELFORGE_BASE_URL` | Configured OpenAI-compatible base URL | `https://api.openai.com/v1` |
+| `PIXELFORGE_MODEL` | Actual model name | Required for `ask` |
+| `PIXELFORGE_API_KEY` | Provider credential | Optional; depends on provider |
+| `PIXELFORGE_TIMEOUT` | Request timeout in seconds (1–600) | `60` |
+| `PIXELFORGE_MAX_STEPS` | Target agent step limit (1–32) | `8` |
 
----
+Read-only and normal agent sessions both require suitable configured models;
+local versus hosted refers to the endpoint you choose, not to a built-in model.
 
-## How it works
+## Architecture and boundaries
 
-1. You give a natural-language instruction.
-2. The agent receives a specialized 2D-game system prompt.
-3. It inspects the project with tools (`list_project_files`, `get_project_summary`, `read_text_file`).
-4. It makes precise file changes with `write_text_file` or creates a new game with `create_phaser_game`.
-5. Every run is bounded (steps, tool calls, byte budgets) and leaves a compact JSONL trace.
+PixelForge keeps the model separate from project tools. Normal `ask` registers
+five explicit capabilities:
 
-The model never gets unrestricted shell access. All file operations stay inside the chosen workspace.
+| Tool | Available in read-only mode? |
+|---|---|
+| `list_project_files` — list bounded relative paths | Yes |
+| `read_text_file` — read guarded text | Yes |
+| `write_text_file` — write guarded text | No |
+| `verify_project` — static JavaScript/Phaser checks | No |
+| `create_phaser_game` — create a new starter directory | No |
 
----
+The specialized prompts ask the agent to respect an existing project's declared
+engine version, distinguish a dependency range from installed-version proof, and
+avoid silently mixing Phaser 3 and 4 APIs or migrating engines. This is guidance
+to the model, not automatic version certification.
 
-## Safety
+The runtime limits agent steps, tool calls and bytes. A normal run can record
+compact metadata in `.pixelforge/traces.jsonl` (not prompts, keys or full file
+contents); read-only review does not create a trace. Run the separate `verify`
+command for static checks in either workflow.
 
-- Path traversal and symlinks are rejected
-- Common secret/config paths are blocked
-- Tool arguments and results have hard size limits
-- Agent steps and tool calls are capped
-- API keys stay in environment variables and are never written to the workspace
+There is no unrestricted shell, subprocess, network-fetch or package-install
+tool available to the model. Workspace file operations guard against traversal,
+links and common secret/private metadata paths. These controls reduce risk,
+but a normal model run can still modify ordinary project files, and the local
+process is not an operating-system sandbox. Use a disposable copy or version
+control, and avoid exposing private files to a hosted model.
 
-See [docs/SECURITY.md](docs/SECURITY.md).
+Read the [architecture](docs/ARCHITECTURE.md) and [security notes](docs/SECURITY.md)
+for detailed boundaries and limitations.
 
----
-
-## Development
+## Development and verification
 
 ```bash
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 pytest
 ruff check src tests
-```
-
-Replay the no-model setup in a temporary workspace using the same Python virtual
-environment where you installed PixelForge:
-
-```bash
 python scripts/smoke_no_model.py
 ```
 
-The smoke check confirms that the installed `pixelforge` command is registered, then
-generates, inspects, and verifies a fresh Phaser starter. It checks that the
-expected verification checks pass individually and that its source stylesheet
-exists and is non-empty. It also confirms that removing its entry
-point fails verification with exit 2. It checks that inspection and verification do not
-change the game or leave new files beside it in the temporary workspace.
-It needs only the installed Python package, not a model, Node.js, or network access. By default it does not build
-or play the game. If the check says PixelForge is not installed, activate the intended
-virtual environment and run `python -m pip install -e .` from the checkout before retrying.
+The no-model smoke uses the installed CLI to generate, inspect and verify a
+disposable Phaser starter. Its optional npm-cache mode checks an offline
+production build; it does not play the game. The
+[local development guide](docs/DEVELOPMENT.md) provides exact cache, failure and
+timeout guidance. A separate [Chromium starter touch fixture](tests/phaser-touch.md)
+checks generated starter behavior in an emulated browser viewport, not general
+games, physical phones, or Safari.
 
-To also check the production build locally, use Node.js/npm and a cache already populated
-with the starter dependencies for this platform (for example, by the quick-start install above).
-The check verifies that npm locks both Phaser and Vite in the disposable starter before building:
-
-```bash
-python scripts/smoke_no_model.py --npm-cache "$(npm config get cache)"
-```
-
-This optional check creates a separate temporary starter, installs only from the supplied cache
-with package lifecycle scripts disabled, and checks that the generated HTML references non-empty
-local JavaScript and CSS build assets. Inactive references in HTML templates or
-JavaScript-disabled fallback content do not count. The module script also needs
-an explicit closing tag.
-The smoke check does not run gameplay or launch a server.
-
-Pass an existing cache directory. Quoted home-relative paths like `--npm-cache "~/.npm"`
-are supported. Empty values (such as an unset shell variable), missing paths,
-and regular files are rejected before npm runs. The optional build also checks that both
-`node` and `npm` are on your PATH before it creates a temporary project. If either is missing,
-install the missing tool or omit the flag to run the Python-only checks.
-
-If npm reports `ENOTCACHED`, the optional build check exits with code 1 without downloading.
-Retry with the cache used for a successful starter install on the same platform. If you don't
-have one, omit `--npm-cache` to run the Python-only checks, or run the quick-start install
-separately when network access is available.
-
-
-Each Python CLI step has a 15-second limit. The smoke check names the step if it
-times out; retry when the machine is less busy.
-
-The optional check allows up to 120 seconds each for npm install and build. A timeout names
-the stage and exits with code 1; retry when the machine is less busy, or omit `--npm-cache`
-for the Python-only checks.
-
-CI tests Python 3.11–3.13 and builds a real Phaser project.
-
----
+The repository's CI is configured for Python 3.11–3.13 tests and a generated
+Phaser build. It is not a certificate of the quality of an AI-generated game.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
-
-Next priorities: bounded project verification, Phaser scene/asset inspection, richer game skills, Godot/Pygame adapters, and safe verification loops.
-
----
+The current focus is a reliable Phaser workflow. Engine-specific scene/asset
+inspection, safe opt-in build adapters, general browser playtesting, Godot 4
+and Pygame adapters, and cross-session memory remain future work.
+See the [roadmap](docs/ROADMAP.md) for delivered work and planned milestones.
 
 ## License
 
