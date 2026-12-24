@@ -10,7 +10,7 @@ general-purpose AI studio are not shipped.
 - [x] Specialized 2D-game system prompt, declared-engine compatibility guidance, and bounded model/tool runtime.
 - [x] Guarded workspace listing, text reads and writes, static verification, and Phaser scaffolding.
 - [x] Phaser 3 / Vite starter with keyboard and touch controls.
-- [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and localized human-facing brief text in 12 languages (including Italian, Indonesian and Azerbaijani Latin).
+- [x] Offline `brief` (JSON/Markdown, inline or UTF-8 stdin) with explicit game-planning options and localized human-facing brief text in 12 languages (including Italian, Indonesian and Azerbaijani Latin). Opt-in `undecided` work type and input target ask neutral scope questions without inference; old omitted-choice defaults remain unchanged.
 - [x] Explicit offline `sprite-animation` planning profile in all 12 brief languages, with frame geometry/order and timing/transition acceptance items. Planning only; no sprite generation, automatic animation implementation or gameplay validation.
 - [x] Explicit offline `tilemap` planning profile in all 12 brief languages, with grid/layer alignment and walkable/collision acceptance items. No automatic map import, generation or validation.
 - [x] Explicit offline `scene-flow` planning profile in all 12 brief languages, with lifecycle triggers, state ownership and two unchecked transition/reset/persistence acceptance items. No scene creation or game-state testing.
@@ -23,7 +23,7 @@ general-purpose AI studio are not shipped.
 - [x] Explicit, bounded provider capability probes via `diagnose` (real provider requests).
 - [x] Compact normal-run metadata trace; no trace in read-only review.
 - [x] Opt-in read-only review evidence: fixed stderr JSON counts of prepared results and final-reply status, explicitly separating unrun static, build, gameplay and device tests. No new tools or trace.
-- [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in 12-language human-readable summary of the same gate and recorded pass/fail/advisory counts. Fixed localized exceptional no-result messages omit raw details without changing the existing exit code or default diagnostics.
+- [x] Bounded static project verification checks, with no installs, builds or code execution; default full JSON or opt-in 12-language human-readable summary of the same gate and recorded pass/fail/advisory counts. Fixed localized exceptional no-result messages omit raw details without changing the existing exit code or default diagnostics. Opt-in `--lang ... --utf8` writes UTF-8 to existing binary streams; no extra reads or checks, unchanged default JSON.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
 - [x] Versioned multilingual prompt acceptance corpus (36 natural-language requests in 12 languages; full deterministic brief matrix, explicit older nine-locale baseline rejection mode, and scripted read-only wire checks, not actual model or game-quality benchmarking).

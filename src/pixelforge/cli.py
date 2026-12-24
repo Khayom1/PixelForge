@@ -136,8 +136,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--stdin", action="store_true",
         help="Read piped UTF-8 text (optional BOM; up to 64 KiB including the marker)",
     )
-    brief.add_argument("--kind", choices=BRIEF_KINDS, help="Work type (default: feature)")
-    brief.add_argument("--controls", choices=BRIEF_CONTROLS, help="Input target (default: both)")
+    brief.add_argument(
+        "--kind", choices=BRIEF_KINDS,
+        help="Work type; undecided leaves the choice open (default: feature)",
+    )
+    brief.add_argument(
+        "--controls", choices=BRIEF_CONTROLS,
+        help="Input target; undecided leaves the choice open (default: both)",
+    )
     brief.add_argument(
         "--genre", choices=BRIEF_GENRES,
         help="Optional genre guidance for the requested mechanics (default: unspecified)",
@@ -225,6 +231,11 @@ def build_parser() -> argparse.ArgumentParser:
         "tr Turkish, es Spanish, fr French, de German, pt Portuguese, it Italian, "
         "id Indonesian, az Azerbaijani. Omit for unchanged full JSON.",
     )
+    verify.add_argument(
+        "--utf8", action="store_true",
+        help="With --lang, write UTF-8 bytes to stdout for a UTF-8-aware reader or redirected file; "
+        "localized exceptional errors use binary stderr when available. Does not change terminal encoding.",
+    )
     guide = sub.add_parser(
         "guide", help="Read a localized offline overview of existing commands.",
         description="Print command examples and explain which need a model. No example is executed.",
@@ -248,6 +259,41 @@ def _project_navigation_hint(output: PurePath) -> str:
     if isinstance(output, PureWindowsPath):
         return "Open a terminal in the project folder shown above, then run:"
     return f"cd {shlex.quote(str(output))}"
+
+
+def _open_verify_binary_stream(stream):
+    """Return an existing open binary buffer; never create or reconfigure a stream."""
+    try:
+        binary = getattr(stream, "buffer", None)
+        if (binary is not None and not getattr(binary, "closed", False)
+                and callable(getattr(binary, "write", None))
+                and callable(getattr(binary, "flush", None))):
+            return binary
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def _write_verify_utf8(binary, message: str) -> bool:
+    """Write a fixed presentation to an existing stream, detecting incomplete output."""
+    try:
+        payload = (message + "\n").encode("utf-8")
+        if binary.write(payload) != len(payload):
+            return False
+        binary.flush()
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        return False
+    return True
+
+
+def _verify_utf8_diagnostic(message: str) -> None:
+    """Best-effort fixed ASCII diagnostic, without leaking a sink exception."""
+    if sys.stderr is None:
+        return
+    try:
+        print(message, file=sys.stderr, flush=True)
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        pass  # A failed diagnostic sink does not change the nonzero exit status.
 
 
 def main() -> None:
@@ -294,12 +340,32 @@ def main() -> None:
             return
 
         if args.command == "verify":
+            binary_stdout = None
+            if args.utf8:
+                if args.language is None:
+                    _verify_utf8_diagnostic("PixelForge verify: --utf8 requires --lang.")
+                    raise SystemExit(2)
+                binary_stdout = _open_verify_binary_stream(sys.stdout)
+                if binary_stdout is None:
+                    _verify_utf8_diagnostic(
+                        "PixelForge verify: --utf8 requires an open binary stdout stream; "
+                        "omit --utf8 for the existing text stream."
+                    )
+                    raise SystemExit(2)
             try:
                 result = verify_project(Path(args.workspace)).as_dict()
             except (ValueError, RuntimeError, OSError):
                 if args.language is None:
                     raise  # Preserve the existing default error handler and exit.
                 message = render_verify_failure(args.language)
+                if args.utf8:
+                    binary_stderr = _open_verify_binary_stream(sys.stderr)
+                    if binary_stderr is None or not _write_verify_utf8(binary_stderr, message):
+                        _verify_utf8_diagnostic(
+                            "PixelForge verify: static verification failed; no result was produced. "
+                            "Could not write the localized UTF-8 error to stderr."
+                        )
+                    raise SystemExit(1) from None
                 try:
                     # stderr can use backslash replacement instead of failing on
                     # a legacy terminal. Prefer a readable fixed ASCII fallback.
@@ -313,6 +379,12 @@ def main() -> None:
                 raise SystemExit(1) from None
             if args.language is None:
                 print(json.dumps(result, indent=2))
+            elif binary_stdout is not None:
+                if not _write_verify_utf8(binary_stdout, render_verify_text(result, args.language)):
+                    _verify_utf8_diagnostic(
+                        "PixelForge verify: could not write the complete UTF-8 static verification summary to stdout."
+                    )
+                    raise SystemExit(1)
             else:
                 try:
                     print(render_verify_text(result, args.language))

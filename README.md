@@ -74,6 +74,20 @@ are settled. For a longer UTF-8 request, `brief --stdin` accepts redirected text
 This command creates no game files and does not infer or generate art.
 See [the game-brief walkthrough](docs/AGENT_WORKFLOW.md).
 
+If you have not decided the work type or input target, leave either choice
+open explicitly instead of accepting a default:
+
+```bash
+pixelforge brief --lang tg --kind undecided --controls undecided --format markdown --prompt "Бозии хурди пикселӣ барои ҷамъ кардани ситораҳо."
+```
+
+The opt-in `undecided` values ask localized scope, player-goal, constraint
+and input questions rather than inferring requirements from the prompt.
+Omitting the flags still selects `feature` and `both` with disclosed
+defaults. JSON consumers must allow the new string enum `undecided` for
+each of the existing `kind` and `controls` fields when explicitly selected.
+No model, project files or device tests are involved.
+
 Use `--lang` (or `--language`) to choose human-facing brief messages:
 
 ```bash
@@ -330,7 +344,7 @@ offline brief or guarantee that the code builds.
 | `pixelforge plan --preview --prompt "..."` | Examine only the public planning instruction and supplied user text as JSON; no model reply | None |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
-| `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or localized text with `--lang` | None |
+| `pixelforge verify --workspace ./my-game` | Read-only static verification; default JSON or localized text with `--lang`, optional explicit UTF-8 output with `--utf8` | None |
 | `pixelforge check-config` | Check model settings locally; default JSON or localized text with `--lang`, optional explicit UTF-8 stdout with `--utf8`; exit 2 if settings need changes | None |
 | `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
 | `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
@@ -383,9 +397,23 @@ failure before producing a result, exit 1 remains unchanged. With
 `--lang`, stderr gives a fixed localized no-result message without raw
 technical details. Omit the language option for the original diagnostic
 (which may contain a local path); use it only for local troubleshooting.
-Use a UTF-8 terminal for localized text; an exceptional failure uses a
-fixed English fallback if the terminal cannot encode its localized message. No provider request, build,
-gameplay or physical-device/accessibility test is performed. See
+Use a UTF-8 terminal for localized text. For a UTF-8-aware reader or
+redirected output with an incompatible text stream, explicit `--utf8`
+requires `--lang` and writes to the existing open binary stdout buffer:
+
+```bash
+pixelforge verify --workspace ./star-runner --lang tg --utf8
+```
+
+It also writes localized exceptional errors to an existing binary stderr
+buffer when available. No stream is created or reconfigured. Invalid flags
+or unavailable binary stdout fail before project inspection (exit 2).
+Exceptional verification failure still exits 1, as does failure to write
+the complete UTF-8 summary. Without `--utf8`, the original text behavior
+and fixed English fallback for unencodable exceptional messages remain.
+The default JSON, static check rules and their recorded results are unchanged.
+No provider request, build, gameplay or physical-device/accessibility test
+is performed. See
 [reading localized verification](docs/AGENT_WORKFLOW.md#read-a-localized-static-verification).
 
 | Workspace | Exit code | What the JSON reports |

@@ -10,7 +10,9 @@ application-owned.
   executing them or reading project/model settings. `brief` produces a
   deterministic design checklist in the same 12 languages with explicit
   sprite-animation, tilemap, scene-flow or input-accessibility planning profiles.
-  Each command has its own supported-locale registry; the guide's brief example
+  Either `kind` or `controls` can explicitly remain `undecided`; omission
+  retains the existing disclosed defaults. These neutral questions do not
+  classify the prompt, select devices or infer requirements. Each command has its own supported-locale registry; the guide's brief example
   follows actual brief availability. `init` generates a Phaser starter;
   `inspect` and `verify` are bounded, read-only project checks. The verifier
   defaults to full JSON. An explicit `verify --lang` projects the same recorded
@@ -20,7 +22,12 @@ application-owned.
   unrun. Existing exceptional failures still exit 1 without a result; the
   opt-in text path prints a fixed localized stderr message (English fallback
   for an incompatible terminal), rather than exception details. The original
-  default error path is unchanged. `check-config` validates local model settings without verifying
+  default error path is unchanged. Opt-in `verify --lang ... --utf8`
+  writes UTF-8 bytes to existing binary stdout and localized exceptional
+  errors to binary stderr when available. Missing language or unavailable
+  binary stdout fails before project inspection; output write failure
+  exits nonzero. It changes no stream encoding or verification rule.
+  `check-config` validates local model settings without verifying
   credentials or availability. Its default JSON is unchanged; explicit
   `--lang` presents the same four recognized checks in 12 languages, without
   echoing raw setting values. Explicit `check-config --lang ... --utf8`

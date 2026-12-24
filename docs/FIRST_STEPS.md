@@ -28,7 +28,23 @@ The 12 examples below use the same benign puzzle scenario in the
 [versioned acceptance corpus](../tests/fixtures/prompt-acceptance-corpus.json).
 The flags record explicit decisions, not model inference. On a revision
 that supports the listed locales and options, each Markdown brief has
-eight unchecked acceptance items. If an older release lacks a selected locale
+eight unchecked acceptance items in the **explicit-choice** example.
+
+If the work type or input target is not yet decided, newer revisions list
+`undecided` as a choice for each of `--kind` and `--controls` in
+`brief --help`. These are independent choices. Both explicitly undecided,
+without other options, yield questions about scope, player goal, constraints
+and input, and three unchecked acceptance items. The original prompt stays
+literal; the offline command does not classify it or infer options from
+words such as “tap” or “portrait.” Omitted flags still disclose the defaults
+`feature` and `both`, not undecided choices. A JSON consumer should allow the
+opt-in enum string `undecided` in the existing `kind` and `controls` fields.
+Use the same prompt with concrete flags when you have made the decisions.
+For interpretation by a model, only the separate, explicitly chosen
+[model-request step B](#optional-model-steps) sends text to a provider;
+the offline preview and brief cannot establish model understanding.
+
+If an older release lacks a selected locale
 or option, use a supported locale or skip the unavailable option and review
 the remaining checklist; do not infer support from this page.
 Command names and parser help stay English. These examples do not test
@@ -44,6 +60,14 @@ Start without an AI model. Save this example as a new UTF-8 text file named `ide
 Plan a tiny portrait pixel-art puzzle: tap tiles to guide a seed to its pot. Use a 16×16 grid, a 192×320 logical canvas and at most 12 opaque colors.
 Keep the move limit undecided. Button labels: “Start” and “Try again”.
 ```
+
+If the work type or input target is not settled, check that `brief --help` lists `undecided` for both. This optional offline draft keeps both open and has three unchecked acceptance items. It does not infer touch control even from the word “tap”; the request is unchanged. Omitting the flags instead uses `feature` and `both`. If the option is absent, keep your idea and skip this example; choose the known flags yourself.
+
+```sh
+pixelforge brief --lang en --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+When the explicit puzzle choices are agreed, run the two commands below. Step B is the separate model-assisted interpretation route, not an offline inference.
 
 ```sh
 pixelforge guide --lang en
@@ -69,6 +93,14 @@ Only when you choose to send the reviewed idea, configure your own compatible mo
 Ҳадди ҳаракатҳоро ҳоло муайян накунед. Тугмаҳо: «Оғоз» ва «Боз аз нав».
 ```
 
+Агар навъи кор ё идоракунӣ ҳанӯз муайян нашуда бошад, санҷед, ки `brief --help` барои ҳар ду имкони `undecided`-ро нишон медиҳад. Ин нақшаи ихтиёрии офлайн ҳар ду интихобро боз мегузорад ва се банди носанҷида дорад. Ҳатто аз калимаи «ламс» идоракуниро тахмин намекунад; матни дархост тағйир намеёбад. Агар параметрҳоро умуман нагузоред, `feature` ва `both` пешфарз мешаванд. Агар имконият набошад, идеяатонро нигоҳ доред, ин намунаро гузаред ва параметрҳои маълумро худатон интихоб кунед.
+
+```sh
+pixelforge brief --lang tg --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Вақте қарорҳои мушаххаси муамморо қабул кардед, ду фармони поёнро иҷро кунед. Қадами B роҳи ҷудогонаи фаҳмонидани идея бо модели интихобшуда аст, на хулосаи офлайн.
+
 ```sh
 pixelforge guide --lang tg
 pixelforge brief --lang tg --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
@@ -92,6 +124,14 @@ pixelforge brief --lang tg --stdin --kind new-game --controls touch --layout por
 Спланируй небольшую пиксельную головоломку для вертикального экрана: касанием плиток направляем семечко в горшок. Сетка 16×16, логический холст 192×320 и не более 12 непрозрачных цветов.
 Лимит ходов пока не определяй. Кнопки: «Начать» и «Ещё раз».
 ```
+
+Если тип работы или управление ещё не выбраны, убедитесь, что `brief --help` содержит `undecided` для обоих параметров. Этот необязательный офлайн-черновик оставляет оба решения открытыми и задаёт три непроверенных пункта. Он не определяет сенсорное управление даже по слову «касанием»; запрос остаётся дословным. Если параметры просто опустить, используются `feature` и `both`. Если опции нет, сохраните идею, пропустите этот пример и выберите известные параметры сами.
+
+```sh
+pixelforge brief --lang ru --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Когда конкретные параметры головоломки согласованы, выполните две команды ниже. Шаг B — отдельное обращение к модели за интерпретацией идеи, а не офлайн-вывод.
 
 ```sh
 pixelforge guide --lang ru
@@ -117,6 +157,14 @@ Portret ekran uchun kichik pikselli boshqotirma rejasini tuz: kataklarga tegib, 
 Yurishlar chegarasini hozircha belgilama. Tugmalar: «Boshlash» va «Qayta urinish».
 ```
 
+Ish turi yoki boshqaruv usuli hali tanlanmagan bo‘lsa, `brief --help` ikkala parametr uchun `undecided` ni ko‘rsatishini tekshiring. Bu ixtiyoriy oflayn reja ikkala tanlovni ochiq qoldiradi va uchta hali tekshirilmagan bandni beradi. Matndagi “tegib” so‘zidan boshqaruvni taxmin qilmaydi; so‘rov o‘zgarmaydi. Parametrlar berilmasa, `feature` va `both` ishlatiladi. Bu imkoniyat yo‘q bo‘lsa, g‘oyani saqlang, namunani o‘tkazing va ma’lum parametrlarni o‘zingiz tanlang.
+
+```sh
+pixelforge brief --lang uz --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Boshqotirmaning aniq qarorlari kelishilgach, quyidagi ikki buyruqni bajaring. B qadami — model orqali g‘oyani tushuntirishning alohida yo‘li, oflayn xulosa emas.
+
 ```sh
 pixelforge guide --lang uz
 pixelforge brief --lang uz --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
@@ -140,6 +188,14 @@ Yapay zekâ modeli olmadan başlayın. Örneği `idea.txt` adlı yeni bir UTF-8 
 Dikey ekrana uygun küçük bir piksel bulmacası planla: karolara dokunarak tohumu saksıya ulaştıralım. 16×16 karo ızgarası, 192×320 mantıksal tuval ve en fazla 12 opak renk.
 Hamle sınırı şimdilik belirsiz kalsın. Düğmeler: “Başla” ve “Tekrar dene”.
 ```
+
+İş türü veya giriş hedefi henüz belirlenmediyse, `brief --help` içinde her iki seçenek için `undecided` olup olmadığını kontrol edin. Bu isteğe bağlı çevrimdışı taslak iki seçimi açık bırakır ve üç işaretlenmemiş kontrol sunar. “Dokunarak” ifadesinden bile kontrol türü çıkarılmaz; istek aynen korunur. Seçenekleri hiç vermezseniz `feature` ve `both` varsayılanları kullanılır. Seçenek yoksa fikrinizi saklayın, bu örneği atlayın ve bilinen parametreleri kendiniz seçin.
+
+```sh
+pixelforge brief --lang tr --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Bulmacanın açık tasarım kararları üzerinde anlaştığınızda aşağıdaki iki komutu çalıştırın. B adımı, modelden yorum istemenin ayrı yoludur; çevrimdışı çıkarım değildir.
 
 ```sh
 pixelforge guide --lang tr
@@ -165,6 +221,14 @@ Planifica un pequeño puzle de píxeles en vertical: toca las casillas para llev
 Deja sin decidir el límite de movimientos. Botones: «Empezar» y «Reintentar».
 ```
 
+Si todavía no has elegido el tipo de trabajo o los controles, comprueba que `brief --help` incluye `undecided` para ambas opciones. Este borrador opcional sin conexión deja las dos decisiones abiertas y tres comprobaciones pendientes. No deduce controles táctiles ni siquiera de la palabra «toca»; conserva la solicitud literal. Si omites las opciones, se aplican `feature` y `both`. Si la opción no aparece, conserva tu idea, omite este ejemplo y elige tú los parámetros disponibles.
+
+```sh
+pixelforge brief --lang es --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Cuando hayas acordado las decisiones concretas del puzle, ejecuta los dos comandos de abajo. El paso B es la vía independiente para que un modelo interprete la idea, no una inferencia sin conexión.
+
 ```sh
 pixelforge guide --lang es
 pixelforge brief --lang es --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
@@ -188,6 +252,14 @@ Commencez sans modèle d’IA. Enregistrez cet exemple dans un nouveau fichier t
 Prépare le plan d'un petit puzzle en pixel art, en portrait : on touche les cases pour guider une graine vers son pot. Grille de 16×16, toile logique de 192×320 et au plus 12 couleurs opaques.
 Laisse la limite de coups à décider. Boutons : « Démarrer » et « Réessayer ».
 ```
+
+Si le type de travail ou les commandes ne sont pas encore décidés, vérifiez que `brief --help` présente `undecided` pour les deux options. Ce brouillon hors ligne facultatif laisse les deux décisions ouvertes et trois contrôles non cochés. Il ne déduit pas les commandes tactiles, même du mot « touche » ; la demande reste littérale. Omettre les options applique les valeurs `feature` et `both`. Si l’option est absente, gardez votre idée, passez cet exemple et choisissez vous-même les paramètres disponibles.
+
+```sh
+pixelforge brief --lang fr --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Une fois les choix concrets du puzzle approuvés, exécutez les deux commandes ci-dessous. L’étape B est le recours distinct à un modèle pour interpréter l’idée, non une inférence hors ligne.
 
 ```sh
 pixelforge guide --lang fr
@@ -213,6 +285,14 @@ Plane ein kleines Pixelrätsel im Hochformat: Durch Antippen der Kacheln gelangt
 Lass das Zuglimit offen. Schaltflächen: „Start“ und „Erneut versuchen“.
 ```
 
+Wenn Arbeitsart oder Eingabeziel noch offen sind, prüfe, ob `brief --help` für beide Optionen `undecided` anzeigt. Dieser optionale Offline-Entwurf lässt beide Entscheidungen offen und enthält drei noch offene Prüfpunkte. Er leitet auch aus „Antippen“ keine Touchsteuerung ab; die Anfrage bleibt wörtlich erhalten. Ohne diese Optionen gelten die Vorgaben `feature` und `both`. Fehlt die Option, behalte deine Idee, überspringe dieses Beispiel und wähle die verfügbaren Parameter selbst.
+
+```sh
+pixelforge brief --lang de --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Sobald die konkreten Entscheidungen für das Rätsel feststehen, führe die beiden Befehle unten aus. Schritt B ist der getrennte Weg zur Interpretation durch ein Modell, keine Offline-Schlussfolgerung.
+
 ```sh
 pixelforge guide --lang de
 pixelforge brief --lang de --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
@@ -236,6 +316,14 @@ Comece sem um modelo de IA. Salve este exemplo em um novo arquivo de texto UTF-8
 Planeje um pequeno quebra-cabeça em pixel art na vertical: toque nas peças para levar uma semente ao vaso. Grade 16×16, tela lógica 192×320 e até 12 cores opacas.
 Deixe o limite de movimentos em aberto. Botões: «Começar» e «Tentar de novo».
 ```
+
+Se o tipo de trabalho ou os controles ainda não foram decididos, confira se `brief --help` lista `undecided` para as duas opções. Esse rascunho opcional offline deixa ambas as decisões em aberto e três verificações pendentes. Ele não deduz controles por toque nem mesmo da palavra «toque»; o pedido permanece literal. Omitir as opções usa `feature` e `both` como padrões. Se a opção não estiver disponível, mantenha sua ideia, pule o exemplo e escolha os parâmetros disponíveis por conta própria.
+
+```sh
+pixelforge brief --lang pt --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Quando as escolhas concretas do quebra-cabeça estiverem definidas, execute os dois comandos abaixo. A etapa B é a via separada para interpretação pelo modelo, não uma inferência offline.
 
 ```sh
 pixelforge guide --lang pt
@@ -261,6 +349,14 @@ Prepara il piano di un piccolo rompicapo in pixel art, in verticale: tocca le te
 Lascia ancora da decidere il limite di mosse. Pulsanti: «Inizia» e «Riprova».
 ```
 
+Se il tipo di lavoro o i comandi non sono ancora decisi, verifica che `brief --help` elenchi `undecided` per entrambe le opzioni. Questa bozza offline facoltativa lascia aperte entrambe le scelte e tre controlli non spuntati. Non deduce i comandi touch neppure dalla parola «tocca»; la richiesta resta letterale. Omettere le opzioni usa i valori predefiniti `feature` e `both`. Se l’opzione manca, conserva la tua idea, salta l’esempio e scegli tu i parametri disponibili.
+
+```sh
+pixelforge brief --lang it --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Quando le scelte concrete del rompicapo sono concordate, esegui i due comandi qui sotto. Il passaggio B è il percorso separato per l’interpretazione da parte di un modello, non un’inferenza offline.
+
 ```sh
 pixelforge guide --lang it
 pixelforge brief --lang it --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
@@ -285,6 +381,14 @@ Rencanakan teka-teki pixel art kecil dengan layar potret: sentuh petak untuk men
 Biarkan batas langkah belum ditentukan. Tombol: “Mulai” dan “Coba lagi”.
 ```
 
+Jika jenis pekerjaan atau target kontrol belum dipilih, periksa apakah `brief --help` mencantumkan `undecided` untuk kedua opsi. Draf luring opsional ini membiarkan kedua pilihan terbuka dan memiliki tiga pemeriksaan belum dicentang. Draf tidak menyimpulkan kontrol sentuh dari kata “sentuh”; permintaan tetap persis sama. Jika opsi tidak diisi, nilai bawaan `feature` dan `both` digunakan. Jika opsi tidak tersedia, simpan ide, lewati contoh ini, dan pilih sendiri parameter yang tersedia.
+
+```sh
+pixelforge brief --lang id --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Setelah keputusan konkret teka-teki disepakati, jalankan dua perintah di bawah. Langkah B adalah jalur terpisah untuk penafsiran oleh model, bukan inferensi luring.
+
 ```sh
 pixelforge guide --lang id
 pixelforge brief --lang id --stdin --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown < idea.txt
@@ -308,6 +412,14 @@ Süni intellekt modeli olmadan başlayın. Bu nümunəni `idea.txt` adlı yeni U
 Şaquli ekran üçün kiçik piksel üslublu tapmaca planlaşdır: xanalara toxunaraq toxumu dibçəyə çatdır. 16×16 ölçülü xanalar, 192×320 məntiqi kətan və ən çox 12 qeyri-şəffaf rəng istifadə et.
 Gedişlərin say həddini hələ müəyyən etmə. Düymələr: «Başla» və «Yenidən cəhd et».
 ```
+
+İş növü və ya idarəetmə hələ seçilməyibsə, `brief --help` siyahısında hər iki seçim üçün `undecided` göstərildiyini yoxlayın. Bu istəyə bağlı oflayn qaralama hər iki qərarı açıq saxlayır və üç işarələnməmiş yoxlama bəndi göstərir. “Toxunaraq” sözündən belə toxunma idarəetməsini çıxarmır; sorğu olduğu kimi qalır. Seçimləri ümumiyyətlə göstərməsəniz, `feature` və `both` standartları tətbiq olunur. Bu seçim yoxdursa, ideyanızı saxlayın, nümunəni keçin və mövcud parametrləri özünüz seçin.
+
+```sh
+pixelforge brief --lang az --stdin --kind undecided --controls undecided --format markdown < idea.txt
+```
+
+Tapmacanın konkret qərarları razılaşdırıldıqdan sonra aşağıdakı iki əmri icra edin. B addımı ideyanın model tərəfindən şərh olunmasının ayrıca yoludur, oflayn nəticə çıxarılması deyil.
 
 ```sh
 pixelforge guide --lang az

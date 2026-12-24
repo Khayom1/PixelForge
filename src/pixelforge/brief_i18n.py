@@ -7,6 +7,7 @@ stay unchanged. The catalog never contacts a model or a translation service.
 from __future__ import annotations
 
 from pixelforge.brief_i18n_extra import ADDITIONAL_CATALOG_SOURCES
+from pixelforge.brief_i18n_undecided import UNDECIDED_CATALOG_SOURCES
 
 
 def _catalog(source: str) -> dict[str, str]:
@@ -1014,6 +1015,12 @@ profile.input-accessibility.usability_check|Na menor área de visualização pre
 
 # Keep each surface's available locales independent; every brief locale has a full catalog.
 _CATALOGS.update({code: _catalog(source) for code, source in ADDITIONAL_CATALOG_SOURCES.items()})
+
+for _code, _source in UNDECIDED_CATALOG_SOURCES.items():
+    _extra = _catalog(_source)
+    if _CATALOGS[_code].keys() & _extra.keys():
+        raise ValueError("Neutral brief catalog must not replace existing messages.")
+    _CATALOGS[_code].update(_extra)
 
 BRIEF_LANGUAGES = tuple(_CATALOGS)
 

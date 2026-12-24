@@ -5,6 +5,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -24,6 +25,9 @@ PUZZLE = next(case for case in CORPUS["scenarios"] if case["id"] == "seed-route"
 EXPECT_PREVIEW = os.environ.get("PIXELFORGE_FIRST_STEPS_EXPECT_PREVIEW", "1")
 if EXPECT_PREVIEW not in {"0", "1"}:
     raise ValueError("Expected preview capability must be 0 (older baseline) or 1")
+EXPECT_NEUTRAL = os.environ.get("PIXELFORGE_FIRST_STEPS_EXPECT_NEUTRAL", "1")
+if EXPECT_NEUTRAL not in {"0", "1"}:
+    raise ValueError("Expected neutral capability must be 0 (older baseline) or 1")
 
 
 def localized_examples():
@@ -45,20 +49,39 @@ def brief_args(language):
     ]
 
 
+def neutral_args(language, *, markdown=True):
+    flags = [
+        "brief", "--lang", language, "--stdin", "--kind", "undecided",
+        "--controls", "undecided",
+    ]
+    return [*flags, "--format", "markdown"] if markdown else flags
+
+
+def require_expected_neutral_help(text):
+    # Exact option lists, not an incidental occurrence of the word undecided
+    # elsewhere in a description. An older baseline must be explicit.
+    choices = text.replace(" ", "").replace("\n", "")
+    suffix = ",undecided" if EXPECT_NEUTRAL == "1" else ""
+    assert "{new-game,feature,fix" + suffix + "}" in choices
+    assert "{keyboard,touch,both" + suffix + "}" in choices
+
+
 def test_walkthrough_links_and_commands_match_the_existing_corpus():
     doc, sections = localized_examples()
     for language, section in sections.items():
         assert f"](#{language})" in doc.split("## Check installed features")[0]
         assert re.findall(r"```text\n([\s\S]*?)\n```", section) == [PUZZLE["prompts"][language]]
         commands = re.findall(r"```sh\n([\s\S]*?)\n```", section)
-        assert len(commands) == 1
-        assert commands[0].splitlines() == [
+        assert len(commands) == 2
+        assert commands[0] == "pixelforge " + " ".join(neutral_args(language)) + " < idea.txt"
+        assert commands[1].splitlines() == [
             f"pixelforge guide --lang {language}",
             "pixelforge " + " ".join(brief_args(language)) + " < idea.txt",
         ]
         for marker in (
             "`plan --help`", "`--preview`", "`approved-review.txt`",
             "[A · B · C](#optional-model-steps)", "`idea.txt`",
+            "`brief --help`", "`undecided`", "`feature`", "`both`",
         ):
             assert marker in section
     optional = doc.split("## Optional model steps", maxsplit=1)[1]
@@ -93,10 +116,11 @@ def offline_cli(monkeypatch, capsys, tmp_path):
     monkeypatch.chdir(tmp_path)
     for attribute in (
         "pixelforge.cli.Workspace", "pixelforge.cli.Settings.from_env",
-        "pixelforge.cli.OpenAICompatibleProvider",
+        "pixelforge.cli.OpenAICompatibleProvider", "pixelforge.cli.build_registry",
     ):
         monkeypatch.setattr(attribute, forbidden)
     monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    monkeypatch.setattr(subprocess, "Popen", forbidden)
     monkeypatch.setattr(socket.socket, "connect", forbidden)
     monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
     monkeypatch.setattr(socket, "getaddrinfo", forbidden)
@@ -131,6 +155,7 @@ def test_documented_command_help_matches_explicit_preview_expectation(offline_cl
         choices = "{" + ",".join(LANGUAGES) + "}"
         assert choices in result.out.replace(" ", "").replace("\n", "")
     brief = offline_cli(["brief", "--help"], help_command=True)
+    require_expected_neutral_help(brief.out)
     for flag in brief_args("en")[1:]:
         if flag.startswith("--"):
             assert flag in brief.out
@@ -168,3 +193,43 @@ def test_documented_offline_first_step_example(language, offline_cli):
         assert messages[1]["content"] == prompt
         assert "no provider contacted" in preview.err
         assert "not an AI-generated plan" in preview.err
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_documented_optional_neutral_example_keeps_human_choices_open(language, offline_cli):
+    _, sections = localized_examples()
+    prompt = re.search(r"```text\n([\s\S]*?)\n```", sections[language]).group(1)
+    assert prompt == PUZZLE["prompts"][language]
+    help_result = offline_cli(["brief", "--help"], help_command=True)
+    assert help_result.err == ""
+    require_expected_neutral_help(help_result.out)
+    # The guide instructs older installations not to invoke unknown options.
+    # This explicit compatibility mode proves absence, not neutral support.
+    if EXPECT_NEUTRAL == "0":
+        return
+
+    markdown = offline_cli(neutral_args(language), text=prompt)
+    assert markdown.err == ""
+    assert f"```text\n{prompt}\n```" in markdown.out
+    assert markdown.out.count("- [ ] ") == 3
+    assert "- [x]" not in markdown.out
+
+    # Omit the presentation format to check the same documented request's
+    # canonical choices. Words about touch/grid/portrait in the ordinary
+    # prompt do not cause offline inference of any optional fields.
+    machine = offline_cli(neutral_args(language, markdown=False), text=prompt)
+    assert machine.err == ""
+    data = json.loads(machine.out)
+    assert data["draft"] is True and data["request"] == prompt
+    assert data["kind"] == data["controls"] == "undecided"
+    assert data["defaults"] == []
+    assert set(data) == {
+        "draft", "request", "kind", "controls", "design_steps",
+        "acceptance_checks", "defaults", "note",
+    }
+    assert [step["section"] for step in data["design_steps"]] == [
+        "work-scope", "player-goal", "constraints", "input-choice",
+    ]
+    assert all(step["decide"].strip() for step in data["design_steps"])
+    assert len(data["acceptance_checks"]) == 3
+    assert all(f"- [ ] {check}" in markdown.out for check in data["acceptance_checks"])
