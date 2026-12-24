@@ -302,6 +302,19 @@ def _write_utf8_output(binary, message: str) -> bool:
     return True
 
 
+def _print_lossless_human_output(message: str) -> None:
+    """Reject lossy terminal encoding before writing a localized human report.
+
+    A stream may silently replace, ignore or escape unrepresentable characters.
+    Use its advertised encoding strictly for a preflight check, then keep its
+    existing text writer, newline handling and error diagnostics.
+    """
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding:
+        (message + "\n").encode(encoding, errors="strict")
+    print(message)
+
+
 def _fixed_output_diagnostic(message: str) -> None:
     """Best-effort fixed ASCII diagnostic, without leaking a sink exception."""
     if sys.stderr is None:
@@ -329,7 +342,7 @@ def main() -> None:
                     raise SystemExit(1)
                 return
             try:
-                print(render_command_guide(args.language))
+                _print_lossless_human_output(render_command_guide(args.language))
             except UnicodeEncodeError:
                 print("PixelForge guide: use a UTF-8 terminal for this language.", file=sys.stderr)
                 raise SystemExit(2) from None
@@ -415,7 +428,7 @@ def main() -> None:
                     raise SystemExit(1)
             else:
                 try:
-                    print(render_verify_text(result, args.language))
+                    _print_lossless_human_output(render_verify_text(result, args.language))
                 except UnicodeEncodeError:
                     print("PixelForge verify: use a UTF-8 terminal or omit --lang for JSON.",
                           file=sys.stderr)
@@ -478,7 +491,7 @@ def main() -> None:
                         raise SystemExit(1)
                     return
                 try:
-                    print(format_brief_markdown(draft, language=args.language))
+                    _print_lossless_human_output(format_brief_markdown(draft, language=args.language))
                 except UnicodeEncodeError:
                     print(
                         "PixelForge brief: use UTF-8 output or --format json to preserve "
@@ -515,7 +528,7 @@ def main() -> None:
                 binary_stdout.flush()
             else:
                 try:
-                    print(render_config_text(result, args.language))
+                    _print_lossless_human_output(render_config_text(result, args.language))
                 except UnicodeEncodeError:
                     print("PixelForge check-config: use a UTF-8 terminal or omit --lang for JSON.",
                           file=sys.stderr)
