@@ -71,9 +71,17 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--name", required=True, help="Display name of the game")
     init.add_argument("--output", default="./game", help="Output directory (default: ./game)")
 
-    ask = sub.add_parser("ask", help="Ask the AI agent to inspect or modify a game project.")
+    ask = sub.add_parser(
+        "ask", help="Ask the AI agent to inspect or modify a game project.",
+        description="Send your explicitly supplied prompt to the configured model.",
+    )
     ask.add_argument("--workspace", required=True, help="Path to the game project directory")
-    ask.add_argument("--prompt", required=True, help="Natural-language instruction for the agent")
+    ask_input = ask.add_mutually_exclusive_group(required=True)
+    ask_input.add_argument("--prompt", help="Natural-language instruction for the agent")
+    ask_input.add_argument(
+        "--stdin", action="store_true",
+        help="Send piped UTF-8 prompt text to the model (optional BOM; up to 64 KiB including the marker)",
+    )
     ask.add_argument(
         "--read-only", action="store_true",
         help="Review an existing project with guarded listing/reading only; no project edits or trace",
@@ -258,7 +266,16 @@ def main() -> None:
 
         if args.command == "ask":
             # Invalid request text must not create directories or initialize a model.
-            validate_user_prompt(args.prompt)
+            prompt = args.prompt
+            if args.stdin:
+                if sys.stdin is None or sys.stdin.isatty():
+                    raise ValueError(
+                        "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
+                    )
+                prompt = read_brief_input(sys.stdin.buffer)
+                if "\x00" in prompt:
+                    raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
+            validate_user_prompt(prompt)
 
         settings = Settings.from_env()
         if args.command == "diagnose":
@@ -295,9 +312,9 @@ def main() -> None:
             trace_path=None if args.read_only else workspace.root / ".pixelforge" / "traces.jsonl",
         )
         if args.read_only:
-            print(runtime.run(args.prompt, system_prompt=REVIEW_SYSTEM_PROMPT))
+            print(runtime.run(prompt, system_prompt=REVIEW_SYSTEM_PROMPT))
         else:
-            print(runtime.run(args.prompt))
+            print(runtime.run(prompt))
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:
         print(f"PixelForge error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
