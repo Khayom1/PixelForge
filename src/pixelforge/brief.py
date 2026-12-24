@@ -117,6 +117,7 @@ class GameBrief(TypedDict):
     tile_size: NotRequired[int]
     genre: NotRequired[str]
     canvas_size: NotRequired[CanvasSize]
+    palette_size: NotRequired[int]
     design_steps: list[BriefStep]
     acceptance_checks: list[str]
     defaults: list[str]
@@ -157,6 +158,7 @@ def build_game_brief(
     tile_size: int | None = None,
     genre: str | None = None,
     canvas_size: str | None = None,
+    palette_size: int | None = None,
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
@@ -167,6 +169,8 @@ def build_game_brief(
         raise ValueError("Prompt exceeds the 64 KiB limit.")
     if tile_size is not None and not 1 <= tile_size <= 256:
         raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
+    if palette_size is not None and not 1 <= palette_size <= 256:
+        raise ValueError("Palette size must be a whole number between 1 and 256 opaque colors.")
     defaults = []
     if kind is None:
         kind = "feature"
@@ -240,6 +244,19 @@ def build_game_brief(
             f"At the proposed {width} x {height} logical pixels, check readable HUD and crisp, "
             "aligned pixel-art scaling while preserving the intended aspect ratio."
         )
+    if palette_size is not None:
+        brief["palette_size"] = palette_size
+        decision = (
+            f"Propose a palette budget of up to {palette_size} opaque colors for the requested "
+            "pixel-art assets, treating transparency separately."
+        )
+        if kind != "new-game":
+            decision += " Confirm the existing palette first and preserve unrelated artwork."
+        brief["design_steps"].append({"section": "palette-budget", "decide": decision})
+        brief["acceptance_checks"].append(
+            f"Review the relevant source artwork for at most {palette_size} distinct opaque colors "
+            "and readable contrast; exclude transparency and display-scaling artifacts from the count."
+        )
     return brief
 
 
@@ -273,6 +290,8 @@ def format_brief_markdown(brief: GameBrief) -> str:
     if "canvas_size" in brief:
         dimensions = brief["canvas_size"]
         lines.append(f"- **Logical canvas:** {dimensions['width']} x {dimensions['height']} px")
+    if "palette_size" in brief:
+        lines.append(f"- **Palette budget:** Up to {brief['palette_size']} opaque colors")
     lines.extend([
         "",
         "## Request",

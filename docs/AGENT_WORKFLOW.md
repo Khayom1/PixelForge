@@ -65,8 +65,9 @@ text, not both. `--stdin` rejects a terminal, blank text, non-UTF-8 input, and
 more than 64 KiB (65,536 bytes), including line breaks. It does not read other
 files by itself. Use JSON output if your console cannot display the Markdown
 text. Do not put private information in idea files you intend to share or
-later send to a model. This input option is for `brief`, not `ask`; carry only
-the decisions you approve into the next step.
+later send to a model. On builds that also list `--stdin` in
+`pixelforge ask --help`, supply a separate, reviewed prompt when you are
+ready to contact the model (see step 3 below).
 
 ### If your editor saves UTF-8 with a BOM
 
@@ -216,6 +217,25 @@ check. The aspect-mismatch review may appear alongside it. Verify actual
 edge framing, UI space, and scaling when the game is built; the offline
 draft has not inspected or changed any assets.
 
+### Set an optional palette budget for the artwork
+
+On builds that list `--palette-size` in `pixelforge brief --help`, add a
+proposed color limit if you have chosen one. For example, keep the railway
+puzzle's logical canvas and tile grid while proposing up to 16 opaque colors:
+
+```sh
+pixelforge brief --stdin --kind new-game --controls touch --genre puzzle --layout portrait --tile-size 16 --canvas-size 192x300 --palette-size 16 --format markdown < idea.txt
+```
+
+This records **Palette budget: Up to 16 opaque colors** in Markdown,
+`"palette_size": 16` in JSON, and one additional acceptance item for the
+requested source artwork and readable contrast. Transparency and colors
+introduced only by display scaling are not counted. The option accepts
+whole numbers from 1 to 256; leave it out if the palette is undecided.
+For an existing game, confirm its current palette and preserve unrelated
+artwork before approving changes. The draft does not count, create, or
+recolor assets.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:
@@ -228,8 +248,9 @@ Replace the generic suggestions with choices for your game. For Seed Catcher:
 - **Acceptance checks:** catch one seed and see the score increase once; miss
   three; restart and check both counters reset; repeat on keyboard and touch.
 
-Carry the decisions you approve into the next `--prompt`. `ask` does not load
-the `brief` JSON or Markdown automatically. On builds without `brief`, make
+Carry the decisions you approve into the next `--prompt` or into a reviewed
+text file on builds that support `ask --stdin`. `ask` does not load the
+`brief` JSON or Markdown automatically. On builds without `brief`, make
 this checklist by hand and use the same review step.
 
 ## 3. Ask for a written brief before implementation
@@ -266,6 +287,49 @@ Review the brief and inspect the actual project diff before asking for
 implementation. Keep the next `ask` focused on the approved slice. A written
 brief is not code, and a successful file write or static project check is not
 a playable build.
+
+### Send a reviewed, multi-line request explicitly
+
+If your installed `pixelforge ask --help` lists both `--stdin` and
+`--read-only`, save only the decisions you want the model to receive in
+a separate UTF-8 text file, for example `approved-review.txt`:
+
+```text
+Inspect the existing Seed Catcher restart logic.
+On the Results screen after three misses, tapping «Бозӣ аз нав» should reset score and misses.
+Keep existing art, scoring rules, and keyboard controls unchanged.
+Report a proposed fix and acceptance checks; do not implement it.
+```
+
+With the existing `seed-catcher` project, run:
+
+```sh
+pixelforge ask --read-only --workspace ./seed-catcher --stdin < approved-review.txt
+```
+
+Unlike `brief --stdin`, this sends the supplied text to your configured
+model. The shell redirects only the file you selected. PixelForge treats
+it as prompt text, not an automatically imported or executed brief. The
+read-only mode limits the agent to guarded project listing and text reads,
+with no project creation, editing, or usual trace write. Selected project
+text may also reach your model, so this is **not offline**.
+
+Keep the reply as a proposal until you approve implementation. If you
+later intentionally authorize a particular edit, write those decisions
+in a separate `approved-task.txt` and use ordinary ask:
+
+```sh
+pixelforge ask --workspace ./seed-catcher --stdin < approved-task.txt
+```
+
+Ordinary ask can edit the workspace and record its usual trace, just as
+with an inline `--prompt`. Do not automatically pipe an unreviewed
+`brief` into `ask`; keep credentials and unrelated private content out of
+the selected input. The input choices are mutually exclusive, and the
+64 KiB raw-byte limit includes any leading UTF-8 BOM. Invalid, blank, or
+NUL-containing piped text is rejected before model or workspace setup.
+If your installed ask does not list `--stdin`, keep using an explicit
+inline `--prompt` instead.
 
 ## Report a gameplay bug without redesigning the game
 

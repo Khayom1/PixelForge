@@ -883,6 +883,69 @@ def test_cli_brief_reviews_partial_grid_framing_without_overriding_dimensions(
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize(("kind", "size"), [("new-game", 16), ("feature", 32), ("fix", 8)])
+def test_cli_brief_records_a_palette_budget_as_a_planning_constraint(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, kind, size
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    request = "Plan a pixel-art cave. Preserve unrelated artwork."
+    args = [
+        "pixelforge", "brief", "--prompt", request, "--kind", kind,
+        "--tile-size", "16", "--canvas-size", "320x180",
+    ]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Palette planning must not inspect a project or invoke a provider.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    baseline = json.loads(capsys.readouterr().out)
+    assert "palette_size" not in baseline
+
+    monkeypatch.setattr(sys, "argv", [*args, "--palette-size", str(size)])
+    main()
+    output = capsys.readouterr()
+    draft = json.loads(output.out)
+    assert output.err == ""
+    assert draft["palette_size"] == size
+    assert draft["request"] == request
+    assert draft["design_steps"][:-1] == baseline["design_steps"]
+    assert draft["acceptance_checks"][:-1] == baseline["acceptance_checks"]
+    step = draft["design_steps"][-1]
+    assert step["section"] == "palette-budget"
+    assert f"up to {size} opaque colors" in step["decide"]
+    if kind != "new-game":
+        assert "existing palette" in step["decide"]
+        assert "unrelated artwork" in step["decide"]
+    assert str(size) in draft["acceptance_checks"][-1]
+    assert "transparency" in draft["acceptance_checks"][-1]
+
+    monkeypatch.setattr(sys, "argv", [*args, "--palette-size", str(size), "--format", "markdown"])
+    main()
+    markdown = capsys.readouterr()
+    assert markdown.err == ""
+    assert f"- **Palette budget:** Up to {size} opaque colors" in markdown.out
+    assert f"- [ ] {draft['acceptance_checks'][-1]}" in markdown.out
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "257", "16.5"])
+def test_cli_brief_rejects_invalid_palette_sizes(tmp_path, monkeypatch, capsys, value) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "brief", "--prompt", "Cave", "--palette-size", value],
+    )
+    with pytest.raises(SystemExit) as stopped:
+        main()
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "palette" in captured.err.lower()
+    assert not list(tmp_path.iterdir())
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):
