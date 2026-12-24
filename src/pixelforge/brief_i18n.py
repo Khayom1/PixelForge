@@ -1,0 +1,792 @@
+"""Local message catalogs for the deterministic game brief.
+
+Only human-facing brief text is localized. JSON keys, option values and user text
+stay unchanged. The catalog never contacts a model or a translation service.
+"""
+
+from __future__ import annotations
+
+
+def _catalog(source: str) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for row in source.strip().splitlines():
+        key, separator, value = row.partition("|")
+        if not separator or key in result:
+            raise ValueError("Invalid brief translation catalog.")
+        result[key] = value
+    return result
+
+
+_CATALOGS = {
+    "en": _catalog("""
+step.new-game.core-loop|Pick one repeated player action, its goal, and immediate feedback.
+step.new-game.scene-flow|Define how the player starts, wins or loses, and restarts the playable slice.
+step.new-game.pixel-art|Propose a sprite or tile scale, a small palette, and original or local assets.
+step.feature.mechanic|Define the input, game-state change, player feedback, and edge cases.
+step.feature.compatibility|Name the existing scene, core loop, and controls the feature must preserve.
+step.feature.pixel-art|Keep the existing sprite scale and palette. List any new local assets needed.
+step.fix.player-observation|State what the player does, what happens, and what should happen.
+step.fix.smallest-change|Identify the single in-game rule, scene or feedback channel to correct.
+step.fix.pixel-art|Preserve existing assets and visual scale unless the reported defect needs a fix.
+check.new-game.first|Complete one start-to-outcome loop and see the intended score or game feedback.
+check.new-game.second|Restart from the outcome and verify that the new run starts with its initial state.
+check.feature.first|Trigger the feature and observe its planned state change and feedback.
+check.feature.second|Repeat the relevant existing play sequence and verify that it still works.
+check.fix.first|Repeat the original in-game scenario and observe the expected game state.
+check.fix.second|Check a neighboring normal action to confirm that its behavior still works.
+control.keyboard.check|Play the relevant sequence using the keyboard and check that input releases cleanly.
+control.touch.check|Play the relevant sequence on a short touch viewport; controls must remain reachable.
+control.both.check|Play the same sequence with keyboard and touch; each control mode must reach the outcome.
+layout.portrait.label|Portrait
+layout.portrait.decide|Keep the play area, HUD, and primary controls visible in a narrow portrait viewport.
+layout.portrait.check|Complete the relevant play sequence in portrait without clipped game or control elements.
+layout.landscape.label|Landscape
+layout.landscape.decide|Fit the play area and HUD into a short landscape viewport, leaving room for controls.
+layout.landscape.check|Complete the relevant play sequence in landscape without clipped game or control elements.
+layout.auto.label|Auto (portrait and landscape)
+layout.auto.decide|Plan both orientations and keep the current game state if the viewport rotates.
+layout.auto.check|Switch between portrait and landscape mid-play; game state and usable controls must persist.
+genre.platformer.label|Platformer
+genre.platformer.decide|Propose traversal and landing rules for the requested slice, if relevant; do not add jumping unless it belongs to the request.
+genre.platformer.check|Check traversal and landing where those mechanics are in scope; preserve unrelated controls.
+genre.top-down.label|Top-down
+genre.top-down.decide|Propose movement axes, map boundaries, and interaction feedback for the requested slice, if relevant.
+genre.top-down.check|For movement or interaction in scope, try an allowed route and check the declared boundaries.
+genre.puzzle.label|Puzzle
+genre.puzzle.decide|Propose valid actions, state changes, and solve feedback for the requested rules, if relevant.
+genre.puzzle.check|If puzzle rules are in scope, try a valid action and check state and feedback; test reset only when specified.
+default.kind|Feature-sized change; choose new-game for a full starter or fix for a bug.
+default.controls|Keyboard and touch; set --controls if only one input mode is in scope.
+note|Offline draft to edit before asking the agent. No model or project files were used.
+tile.new|Use a {grid} px tile grid; choose sprite sizes independently.
+tile.existing|Use a {grid} px grid for affected tile assets; confirm the existing grid before changing it, and preserve unrelated sprite dimensions.
+tile.check|Check affected tile assets against the {grid} px grid: tile edges align without gaps at the intended display scale.
+canvas.decide|Propose a {width} x {height} logical-pixel canvas, not a device resolution. Plan crisp pixel-art scaling with nearest-neighbor sampling where appropriate.
+canvas.existing|Confirm the existing canvas before changing it.
+canvas.aspect|Review the aspect mismatch with the selected {layout} layout; decide how to fit it before implementation rather than silently changing either preference.
+canvas.tile_remainder|Review tile-grid framing: {horizontal} px horizontal and {vertical} px vertical remainder on the chosen {tile_size} px grid.
+canvas.small_tile|The canvas is smaller than one tile on at least one axis.
+canvas.partial_question|Are partial edge tiles intentional, or is full-tile framing required?
+canvas.check|At the proposed {width} x {height} logical pixels, check readable HUD and crisp, aligned pixel-art scaling while preserving the intended aspect ratio.
+palette.decide|Propose a palette budget of up to {size} opaque colors for the requested pixel-art assets, treating transparency separately.
+palette.existing|Confirm the existing palette first and preserve unrelated artwork.
+palette.check|Review the relevant source artwork for at most {size} distinct opaque colors and readable contrast; exclude transparency and display-scaling artifacts from the count.
+md.title|PixelForge game-development brief
+md.work_type|Work type
+md.controls|Controls
+md.genre|Genre
+md.layout|Layout
+md.tile_size|Tile size
+md.logical_canvas|Logical canvas
+md.palette_budget|Palette budget
+md.palette_value|Up to {size} opaque colors
+md.request|Request
+md.design|Design decisions
+md.acceptance|Acceptance checklist
+md.defaults|Defaults to review
+label.kind.new-game|New game
+label.kind.feature|Feature
+label.kind.fix|Fix
+label.controls.keyboard|Keyboard
+label.controls.touch|Touch
+label.controls.both|Both
+section.core-loop|Core loop
+section.scene-flow|Scene flow
+section.pixel-art|Pixel art
+section.mechanic|Mechanic
+section.compatibility|Compatibility
+section.player-observation|Player observation
+section.smallest-change|Smallest change
+section.viewport|Viewport
+section.tile-grid|Tile grid
+section.genre|Genre
+section.logical-canvas|Logical canvas
+section.palette-budget|Palette budget
+"""),
+    "tg": _catalog("""
+step.new-game.core-loop|Як амали такрории бозингар, ҳадафи он ва бозхӯрди фавриро муайян кунед.
+step.new-game.scene-flow|Муайян кунед, ки бозингар чӣ гуна ин қисми бозиро оғоз мекунад, мебарад ё мебозад ва аз нав оғоз мекунад.
+step.new-game.pixel-art|Андозаи спрайт ё тайл, палитраи хурд ва дороиҳои аслӣ ё маҳаллиро пешниҳод кунед.
+step.feature.mechanic|Идоракунӣ, тағйири ҳолати бозӣ, бозхӯрд ба бозингар ва ҳолатҳои ғайримаъмулиро муайян кунед.
+step.feature.compatibility|Саҳна, даври асосии бозӣ ва идоракунии мавҷударо, ки бояд нигоҳ дошта шаванд, номбар кунед.
+step.feature.pixel-art|Андозаи спрайтҳо ва палитраи мавҷударо нигоҳ доред. Дороиҳои нави маҳаллиро, ки заруранд, номбар кунед.
+step.fix.player-observation|Бинависед, ки бозингар чӣ мекунад, чӣ ҳодиса рӯй медиҳад ва натиҷаи дуруст чӣ бояд бошад.
+step.fix.smallest-change|Як қоида, саҳна ё воситаи бозхӯрди бозиро барои ислоҳ муайян кунед.
+step.fix.pixel-art|Дороиҳо ва андозаи визуалии мавҷударо нигоҳ доред, магар барои ислоҳи камбудии зикршуда зарур бошад.
+check.new-game.first|Як даври бозиро аз оғоз то натиҷа ба анҷом расонед ва хол ё бозхӯрди пешбинишударо бинед.
+check.new-game.second|Пас аз натиҷа бозиро аз нав оғоз кунед ва санҷед, ки ҳолати аввала барқарор мешавад.
+check.feature.first|Имкониятро фаъол кунед ва тағйири пешбинишудаи ҳолат ва бозхӯрдро мушоҳида кунед.
+check.feature.second|Пайдарпайии дахлдори бозии мавҷударо такрор кунед ва дуруст кор карданашро санҷед.
+check.fix.first|Ҳолати аслии бозиро такрор кунед ва натиҷаи пешбинишударо мушоҳида кунед.
+check.fix.second|Амали муқаррарии ба он наздикро санҷед, то боварӣ ҳосил кунед, ки он ҳанӯз дуруст кор мекунад.
+control.keyboard.check|Амали дахлдорро бо клавиатура иҷро кунед ва санҷед, ки ҳангоми раҳо кардани тугма идоракунӣ қатъ мешавад.
+control.touch.check|Амали дахлдорро дар экрани кӯтоҳи сенсорӣ иҷро кунед; тугмаҳо бояд дастрас бошанд.
+control.both.check|Ҳамон амалро бо клавиатура ва ламс иҷро кунед; ҳар ду тарз бояд ба натиҷа расанд.
+layout.portrait.label|Амудӣ
+layout.portrait.decide|Майдони бозӣ, HUD ва тугмаҳои асосиро дар экрани амудии борик намоён нигоҳ доред.
+layout.portrait.check|Амали дахлдорро дар самти амудӣ иҷро кунед, то ягон қисми бозӣ ё идоракунӣ бурида нашавад.
+layout.landscape.label|Уфуқӣ
+layout.landscape.decide|Майдони бозӣ ва HUD-ро дар экрани уфуқии кӯтоҳ ҷойгир кунед ва барои идоракунӣ ҷой гузоред.
+layout.landscape.check|Амали дахлдорро дар самти уфуқӣ иҷро кунед, то ягон қисми бозӣ ё идоракунӣ бурида нашавад.
+layout.auto.label|Худкор (амудӣ ва уфуқӣ)
+layout.auto.decide|Ҳар ду самтро ба нақша гиред ва ҳангоми гардиши экран ҳолати ҷории бозиро нигоҳ доред.
+layout.auto.check|Дар вақти бозӣ самти экранро иваз кунед; ҳолати бозӣ ва идоракунии дастрас бояд нигоҳ дошта шаванд.
+genre.platformer.label|Платформер
+genre.platformer.decide|Агар дахл дошта бошад, қоидаҳои ҳаракат ва фуруд омаданро барои қисми дархостшуда пешниҳод кунед; ҷаҳишро бе зарурат илова накунед.
+genre.platformer.check|Агар ҳаракат ва фуруд омадан ба доираи дархост дохил бошанд, онҳоро санҷед; идоракунии ба вазифа дахлнадоштаро тағйир надиҳед.
+genre.top-down.label|Намоиш аз боло
+genre.top-down.decide|Агар дахл дошта бошад, самтҳои ҳаракат, ҳудуди харита ва бозхӯрди ҳамкориро барои қисми дархостшуда пешниҳод кунед.
+genre.top-down.check|Агар ҳаракат ё ҳамкорӣ ба доираи вазифа дохил бошад, аз роҳи иҷозатдодашуда гузаред ва ҳудуди муайяншударо санҷед.
+genre.puzzle.label|Муаммо
+genre.puzzle.decide|Агар дахл дошта бошад, амалҳои иҷозатдодашуда, тағйири ҳолат ва бозхӯрди ҳалли муамморо барои қоидаҳои дархостшуда пешниҳод кунед.
+genre.puzzle.check|Агар қоидаҳои муаммо ба доираи вазифа дохил бошанд, амали дурустро санҷед ва ҳолат ва бозхӯрдро бинед; аз нав оғоз карданро танҳо агар зикр шуда бошад, санҷед.
+default.kind|Тағйир дар сатҳи як имконият; барои лоиҳаи нави ибтидоӣ new-game ё барои хато fix-ро интихоб кунед.
+default.controls|Клавиатура ва ламс; агар танҳо як тарзи идоракунӣ лозим бошад, --controls-ро муайян кунед.
+note|Тарҳи офлайн барои таҳрир пеш аз муроҷиат ба агент. Модел ё файлҳои лоиҳа истифода нашуданд.
+tile.new|Шабакаи тайлҳои {grid} px-ро истифода баред; андозаи спрайтҳоро мустақилона интихоб кунед.
+tile.existing|Барои тайлҳои дахлдор шабакаи {grid} px-ро истифода баред; пеш аз тағйир шабакаи мавҷударо тасдиқ кунед ва андозаи спрайтҳои дигарро нигоҳ доред.
+tile.check|Тайлҳои дахлдорро аз рӯи шабакаи {grid} px санҷед: канорҳояшон дар миқёси интихобшуда бе холигӣ пайваст шаванд.
+canvas.decide|Майдони мантиқии {width} x {height} пикселро пешниҳод кунед, на андозаи экрани дастгоҳро. Дар ҷойҳои мувофиқ миқёсгирии равшани графикаи пикселиро бо усули наздиктарин ҳамсоя ба нақша гиред.
+canvas.existing|Пеш аз тағйир додан майдони мантиқии мавҷударо тасдиқ кунед.
+canvas.aspect|Номувофиқии таносубро бо самти интихобшуда ({layout}) баррасӣ кунед; пеш аз иҷро тарзи ҷойгиркуниро интихоб кунед, на он ки яке аз интихобҳоро хомӯшона иваз кунед.
+canvas.tile_remainder|Ҷойгиркунии тайлҳоро баррасӣ кунед: дар шабакаи {tile_size} px бақияи уфуқӣ {horizontal} px ва амудӣ {vertical} px аст.
+canvas.small_tile|Майдони мантиқӣ ҳадди ақал дар як самт аз як тайл хурдтар аст.
+canvas.partial_question|Оё тайлҳои нопурраи канорӣ қасдан пешбинӣ шудаанд ё танҳо тайлҳои пурра лозиманд?
+canvas.check|Дар {width} x {height} пиксели мантиқии пешниҳодшуда, хондашавии HUD ва миқёсгирии равшану ҳамоҳанги графикаи пикселиро бо нигоҳ доштани таносуби интихобшуда санҷед.
+palette.decide|Барои дороиҳои графикаи пикселии дархостшуда то {size} ранги ношаффофро пешниҳод кунед; шаффофият алоҳида ҳисоб карда шавад.
+palette.existing|Аввал палитраи мавҷударо тасдиқ кунед ва графикаи ба вазифа дахлнадоштаро нигоҳ доред.
+palette.check|Дар тасвирҳои аслии дахлдор на бештар аз {size} ранги ношаффоф ва контрасти хондашавандаро санҷед; шаффофият ва осори миқёсгирии намоишро ҳисоб накунед.
+md.title|Тарҳи бозисозӣ — PixelForge
+md.work_type|Навъи кор
+md.controls|Идоракунӣ
+md.genre|Жанр
+md.layout|Самти экран
+md.tile_size|Андозаи тайл
+md.logical_canvas|Майдони мантиқӣ
+md.palette_budget|Ҳадди палитра
+md.palette_value|То {size} ранги ношаффоф
+md.request|Дархост
+md.design|Қарорҳои тарҳрезӣ
+md.acceptance|Рӯйхати санҷишҳои қабул
+md.defaults|Пешфарзҳо барои баррасӣ
+label.kind.new-game|Бозии нав
+label.kind.feature|Имконияти нав
+label.kind.fix|Ислоҳ
+label.controls.keyboard|Клавиатура
+label.controls.touch|Ламс
+label.controls.both|Ҳар ду
+section.core-loop|Даври асосии бозӣ
+section.scene-flow|Пайдарпайии саҳнаҳо
+section.pixel-art|Графикаи пикселӣ
+section.mechanic|Механика
+section.compatibility|Мувофиқат
+section.player-observation|Мушоҳидаи бозингар
+section.smallest-change|Тағйири хурдтарин
+section.viewport|Майдони намоиш
+section.tile-grid|Шабакаи тайлҳо
+section.genre|Жанр
+section.logical-canvas|Майдони мантиқӣ
+section.palette-budget|Ҳадди палитра
+"""),
+    "ru": _catalog("""
+step.new-game.core-loop|Выберите одно повторяющееся действие игрока, его цель и мгновенную обратную связь.
+step.new-game.scene-flow|Определите, как игрок начинает этот фрагмент игры, побеждает или проигрывает и запускает его заново.
+step.new-game.pixel-art|Предложите масштаб спрайтов или тайлов, небольшую палитру и оригинальные или локальные ресурсы.
+step.feature.mechanic|Определите ввод, изменение игрового состояния, обратную связь и граничные случаи.
+step.feature.compatibility|Укажите существующую сцену, основной игровой цикл и управление, которые нужно сохранить.
+step.feature.pixel-art|Сохраните масштаб спрайтов и существующую палитру. Перечислите необходимые новые локальные ресурсы.
+step.fix.player-observation|Опишите, что делает игрок, что происходит и какой результат ожидается.
+step.fix.smallest-change|Определите конкретное игровое правило, сцену или элемент обратной связи, который нужно исправить.
+step.fix.pixel-art|Сохраните существующие ресурсы и визуальный масштаб, если исправление ошибки не требует иного.
+check.new-game.first|Пройдите один игровой цикл от начала до результата и проверьте ожидаемые очки или обратную связь.
+check.new-game.second|Запустите игру заново после результата и убедитесь, что начальное состояние восстановлено.
+check.feature.first|Воспользуйтесь новой возможностью и проверьте ожидаемое изменение состояния и обратную связь.
+check.feature.second|Повторите соответствующую последовательность действий в существующей игре и убедитесь, что она работает.
+check.fix.first|Повторите исходный игровой сценарий и проверьте ожидаемое состояние игры.
+check.fix.second|Проверьте соседнее обычное действие, чтобы убедиться, что оно по-прежнему работает.
+control.keyboard.check|Выполните нужную последовательность с клавиатуры и проверьте прекращение ввода при отпускании клавиши.
+control.touch.check|Выполните нужную последовательность на невысоком сенсорном экране; элементы управления должны оставаться доступными.
+control.both.check|Выполните одинаковую последовательность с клавиатуры и сенсорным управлением; оба способа должны привести к результату.
+layout.portrait.label|Портретная
+layout.portrait.decide|Сохраните видимость игрового поля, HUD и основных элементов управления в узкой портретной области.
+layout.portrait.check|Выполните нужную игровую последовательность в портретной ориентации без обрезки поля и элементов управления.
+layout.landscape.label|Альбомная
+layout.landscape.decide|Разместите игровое поле и HUD в невысокой альбомной области, оставив место для управления.
+layout.landscape.check|Выполните нужную игровую последовательность в альбомной ориентации без обрезки поля и элементов управления.
+layout.auto.label|Авто (портретная и альбомная)
+layout.auto.decide|Предусмотрите обе ориентации и сохранение текущего игрового состояния при повороте экрана.
+layout.auto.check|Смените ориентацию во время игры; состояние игры и доступность управления должны сохраниться.
+genre.platformer.label|Платформер
+genre.platformer.decide|При необходимости предложите правила перемещения и приземления для запрошенного фрагмента; не добавляйте прыжки, если они не входят в запрос.
+genre.platformer.check|Проверьте перемещение и приземление, если они входят в задачу; сохраните остальные элементы управления.
+genre.top-down.label|Вид сверху
+genre.top-down.decide|При необходимости предложите направления движения, границы карты и обратную связь при взаимодействии для запрошенного фрагмента.
+genre.top-down.check|Если задача включает движение или взаимодействие, пройдите разрешённый маршрут и проверьте заданные границы.
+genre.puzzle.label|Головоломка
+genre.puzzle.decide|При необходимости предложите допустимые действия, изменения состояния и обратную связь о решении в рамках запрошенных правил.
+genre.puzzle.check|Если правила головоломки входят в задачу, выполните допустимое действие и проверьте состояние и обратную связь; проверяйте сброс только при необходимости.
+default.kind|Изменение в рамках одной возможности; выберите new-game для нового стартового проекта или fix для исправления ошибки.
+default.controls|Клавиатура и сенсорное управление; укажите --controls, если требуется только один способ ввода.
+note|Черновик для редактирования офлайн перед обращением к агенту. Модель и файлы проекта не использовались.
+tile.new|Используйте сетку тайлов {grid} px; размеры спрайтов выбирайте отдельно.
+tile.existing|Используйте сетку {grid} px для затронутых тайлов; сначала подтвердите существующую сетку и сохраните размеры остальных спрайтов.
+tile.check|Проверьте затронутые тайлы по сетке {grid} px: края должны стыковаться без зазоров в выбранном масштабе отображения.
+canvas.decide|Предложите логический холст {width} x {height} пикселей, а не разрешение устройства. Предусмотрите чёткое масштабирование пиксельной графики методом ближайшего соседа, где это уместно.
+canvas.existing|Подтвердите существующий холст, прежде чем его менять.
+canvas.aspect|Проверьте несоответствие пропорций выбранной ориентации ({layout}); заранее определите способ вписывания, не меняя оба параметра без согласования.
+canvas.tile_remainder|Проверьте кадрирование сетки тайлов: остаток по горизонтали {horizontal} px, по вертикали {vertical} px при выбранном размере {tile_size} px.
+canvas.small_tile|Хотя бы по одной оси холст меньше одного тайла.
+canvas.partial_question|Частичные крайние тайлы предусмотрены намеренно или нужно кадрирование целыми тайлами?
+canvas.check|При предложенном логическом размере {width} x {height} пикселей проверьте читаемость HUD, чёткость и выравнивание пиксельной графики с сохранением пропорций.
+palette.decide|Предложите для запрошенных пиксельных ресурсов палитру до {size} непрозрачных цветов, учитывая прозрачность отдельно.
+palette.existing|Сначала подтвердите существующую палитру и сохраните графику, не относящуюся к задаче.
+palette.check|Проверьте исходную графику: не более {size} разных непрозрачных цветов и читаемый контраст; не учитывайте прозрачность и артефакты масштабирования.
+md.title|План разработки игры — PixelForge
+md.work_type|Тип работы
+md.controls|Управление
+md.genre|Жанр
+md.layout|Ориентация
+md.tile_size|Размер тайла
+md.logical_canvas|Логический холст
+md.palette_budget|Лимит палитры
+md.palette_value|До {size} непрозрачных цветов
+md.request|Запрос
+md.design|Проектные решения
+md.acceptance|Список приёмочных проверок
+md.defaults|Предустановки для проверки
+label.kind.new-game|Новая игра
+label.kind.feature|Новая возможность
+label.kind.fix|Исправление
+label.controls.keyboard|Клавиатура
+label.controls.touch|Сенсорное
+label.controls.both|Оба способа
+section.core-loop|Основной игровой цикл
+section.scene-flow|Переходы между сценами
+section.pixel-art|Пиксельная графика
+section.mechanic|Механика
+section.compatibility|Совместимость
+section.player-observation|Наблюдение игрока
+section.smallest-change|Минимальное изменение
+section.viewport|Видимая область
+section.tile-grid|Сетка тайлов
+section.genre|Жанр
+section.logical-canvas|Логический холст
+section.palette-budget|Лимит палитры
+"""),
+    "uz": _catalog("""
+step.new-game.core-loop|O‘yinchining takrorlanadigan bitta harakatini, uning maqsadini va darhol qaytariladigan javobni belgilang.
+step.new-game.scene-flow|O‘yinchi o‘yinning shu qismini qanday boshlashi, yutishi yoki yutqazishi va qayta boshlashini belgilang.
+step.new-game.pixel-art|Sprayt yoki tayl o‘lchamini, kichik palitrani va original yoki mahalliy resurslarni taklif qiling.
+step.feature.mechanic|Kiritish amali, o‘yin holatining o‘zgarishi, o‘yinchiga javob va chegara holatlarini belgilang.
+step.feature.compatibility|Saqlanishi kerak bo‘lgan mavjud sahna, asosiy o‘yin sikli va boshqaruvni ko‘rsating.
+step.feature.pixel-art|Mavjud sprayt o‘lchami va palitrani saqlang. Zarur yangi mahalliy resurslarni sanang.
+step.fix.player-observation|O‘yinchi nima qilishi, nima yuz berishi va nima yuz berishi kerakligini bayon qiling.
+step.fix.smallest-change|Tuzatilishi kerak bo‘lgan bitta o‘yin qoidasi, sahna yoki javob kanalini aniqlang.
+step.fix.pixel-art|Xabar qilingan nuqson talab qilmasa, mavjud resurslar va vizual o‘lchamni saqlang.
+check.new-game.first|Bitta o‘yin siklini boshidan natijagacha bajaring va kutilgan hisob yoki javobni ko‘ring.
+check.new-game.second|Natijadan so‘ng qayta boshlang va yangi urinish boshlang‘ich holatga qaytishini tekshiring.
+check.feature.first|Imkoniyatni ishga tushiring va rejalashtirilgan holat o‘zgarishi hamda javobni kuzating.
+check.feature.second|Mavjud tegishli o‘yin ketma-ketligini takrorlang va u hanuz ishlashini tekshiring.
+check.fix.first|Asl o‘yin stsenariysini takrorlang va kutilgan o‘yin holatini kuzating.
+check.fix.second|Yaqin oddiy amalni tekshirib, u ham to‘g‘ri ishlashini tasdiqlang.
+control.keyboard.check|Tegishli ketma-ketlikni klaviatura bilan bajaring va tugma qo‘yib yuborilganda boshqaruv to‘xtashini tekshiring.
+control.touch.check|Tegishli ketma-ketlikni bo‘yi qisqa sensorli ekranda bajaring; boshqaruv tugmalari yetarli darajada ochiq bo‘lsin.
+control.both.check|Bir xil ketma-ketlikni klaviatura va sensorli boshqaruv bilan bajaring; har ikkisi ham natijaga yetishi kerak.
+layout.portrait.label|Tik
+layout.portrait.decide|Tor tik ekranda o‘yin maydoni, HUD va asosiy boshqaruvni ko‘rinadigan qilib saqlang.
+layout.portrait.check|Tegishli ketma-ketlikni tik yo‘nalishda o‘yin yoki boshqaruv qismlari kesilmasdan bajaring.
+layout.landscape.label|Yotiq
+layout.landscape.decide|O‘yin maydoni va HUDni bo‘yi qisqa yotiq ekranga joylang, boshqaruv uchun joy qoldiring.
+layout.landscape.check|Tegishli ketma-ketlikni yotiq yo‘nalishda o‘yin yoki boshqaruv qismlari kesilmasdan bajaring.
+layout.auto.label|Avto (tik va yotiq)
+layout.auto.decide|Ikkala yo‘nalishni rejalashtiring va ekran aylanganda joriy o‘yin holatini saqlang.
+layout.auto.check|O‘yin davomida tik va yotiq yo‘nalishni almashtiring; o‘yin holati va ishlaydigan boshqaruv saqlansin.
+genre.platformer.label|Platformer
+genre.platformer.decide|Agar tegishli bo‘lsa, so‘ralgan qism uchun yurish va qo‘nish qoidalarini taklif qiling; sakrash so‘rovga kirmasa, uni qo‘shmang.
+genre.platformer.check|Yurish va qo‘nish vazifa doirasida bo‘lsa, ularni tekshiring; boshqa boshqaruvni saqlang.
+genre.top-down.label|Yuqoridan ko‘rinish
+genre.top-down.decide|Agar tegishli bo‘lsa, so‘ralgan qism uchun harakat yo‘nalishlari, xarita chegaralari va o‘zaro aloqa javobini taklif qiling.
+genre.top-down.check|Harakat yoki o‘zaro aloqa vazifa doirasida bo‘lsa, ruxsat etilgan yo‘ldan o‘ting va belgilangan chegaralarni tekshiring.
+genre.puzzle.label|Boshqotirma
+genre.puzzle.decide|Agar tegishli bo‘lsa, so‘ralgan qoidalar uchun ruxsat etilgan amallar, holat o‘zgarishi va yechim javobini taklif qiling.
+genre.puzzle.check|Boshqotirma qoidalari vazifa doirasida bo‘lsa, to‘g‘ri amalni sinab holat va javobni tekshiring; faqat ko‘rsatilgan bo‘lsa qayta boshlashni sinang.
+default.kind|Bitta imkoniyat hajmidagi o‘zgarish; yangi boshlang‘ich loyiha uchun new-game, xato uchun fix ni tanlang.
+default.controls|Klaviatura va sensorli boshqaruv; faqat bir usul kerak bo‘lsa --controls ni belgilang.
+note|Agentga murojaat qilishdan oldin oflayn tahrirlanadigan qoralama. Model yoki loyiha fayllari ishlatilmadi.
+tile.new|{grid} px o‘lchamli tayl kataklaridan foydalaning; sprayt hajmini alohida tanlang.
+tile.existing|Ta’sirlangan tayllar uchun {grid} px kataklardan foydalaning; o‘zgartirishdan oldin mavjud kataklarni tasdiqlang va boshqa sprayt o‘lchamlarini saqlang.
+tile.check|Tegishli tayllarni {grid} px kataklarga mos tekshiring: qirralar tanlangan ko‘rsatish masshtabida bo‘shliqsiz tutashsin.
+canvas.decide|Qurilma ekranining o‘lchami emas, {width} x {height} mantiqiy pikselli maydonni taklif qiling. Kerakli joylarda eng yaqin qo‘shni usuli bilan tiniq piksel grafikasini masshtablang.
+canvas.existing|O‘zgartirishdan oldin mavjud mantiqiy maydonni tasdiqlang.
+canvas.aspect|Tanlangan {layout} yo‘nalishiga nisbat mos kelishini ko‘rib chiqing; ikkala tanlovni indamay o‘zgartirmasdan joylashtirish usulini oldindan belgilang.
+canvas.tile_remainder|Tayl kataklari bo‘yicha kadrni ko‘rib chiqing: tanlangan {tile_size} px katakda gorizontal qoldiq {horizontal} px, vertikal qoldiq {vertical} px.
+canvas.small_tile|Mantiqiy maydon kamida bitta o‘qda bir tayldan kichik.
+canvas.partial_question|Chekka tayllarning qisman ko‘rinishi ataylabmi yoki faqat butun tayllar kerakmi?
+canvas.check|Taklif qilingan {width} x {height} mantiqiy pikselda HUD o‘qilishi va piksel grafikasining nisbat saqlangan holda tiniq, tekis masshtablanishini tekshiring.
+palette.decide|So‘ralgan piksel grafikasi resurslari uchun ko‘pi bilan {size} ta shaffof bo‘lmagan rangni taklif qiling, shaffoflikni alohida hisoblang.
+palette.existing|Avval mavjud palitrani tasdiqlang va vazifaga aloqasiz grafikani saqlang.
+palette.check|Tegishli asl grafikada ko‘pi bilan {size} ta turli shaffof bo‘lmagan rang va o‘qiladigan kontrastni tekshiring; shaffoflik va masshtablash artefaktlarini hisoblamang.
+md.title|PixelForge — o‘yin ishlab chiqish rejasi
+md.work_type|Ish turi
+md.controls|Boshqaruv
+md.genre|Janr
+md.layout|Ekran yo‘nalishi
+md.tile_size|Tayl o‘lchami
+md.logical_canvas|Mantiqiy maydon
+md.palette_budget|Palitra chegarasi
+md.palette_value|Ko‘pi bilan {size} ta shaffof bo‘lmagan rang
+md.request|So‘rov
+md.design|Dizayn qarorlari
+md.acceptance|Qabul tekshiruvlari ro‘yxati
+md.defaults|Ko‘rib chiqiladigan standart tanlovlar
+label.kind.new-game|Yangi o‘yin
+label.kind.feature|Yangi imkoniyat
+label.kind.fix|Tuzatish
+label.controls.keyboard|Klaviatura
+label.controls.touch|Sensorli
+label.controls.both|Ikkalasi ham
+section.core-loop|Asosiy o‘yin sikli
+section.scene-flow|Sahnalar ketma-ketligi
+section.pixel-art|Piksel grafikasi
+section.mechanic|Mexanika
+section.compatibility|Moslik
+section.player-observation|O‘yinchi kuzatuvi
+section.smallest-change|Eng kichik o‘zgarish
+section.viewport|Ko‘rish maydoni
+section.tile-grid|Tayl kataklari
+section.genre|Janr
+section.logical-canvas|Mantiqiy maydon
+section.palette-budget|Palitra chegarasi
+"""),
+    "tr": _catalog("""
+step.new-game.core-loop|Tekrarlanan bir oyuncu eylemini, hedefini ve anlık geri bildirimini belirleyin.
+step.new-game.scene-flow|Oyuncunun bu oyun bölümünü nasıl başlattığını, kazandığını veya kaybettiğini ve yeniden başlattığını tanımlayın.
+step.new-game.pixel-art|Sprite ya da karo ölçeği, küçük bir palet ve özgün ya da yerel varlıklar önerin.
+step.feature.mechanic|Girdiyi, oyun durumu değişikliğini, oyuncuya verilen geri bildirimi ve sınır durumlarını tanımlayın.
+step.feature.compatibility|Özelliğin koruması gereken mevcut sahneyi, temel oyun döngüsünü ve kontrolleri belirtin.
+step.feature.pixel-art|Mevcut sprite ölçeğini ve paleti koruyun. Gerekli yeni yerel varlıkları listeleyin.
+step.fix.player-observation|Oyuncunun ne yaptığını, ne olduğunu ve ne olması gerektiğini açıklayın.
+step.fix.smallest-change|Düzeltilmesi gereken tek oyun kuralını, sahneyi veya geri bildirim kanalını belirleyin.
+step.fix.pixel-art|Bildirilen hata gerektirmedikçe mevcut varlıkları ve görsel ölçeği koruyun.
+check.new-game.first|Başlangıçtan sonuca kadar bir oyun döngüsünü tamamlayın ve beklenen puanı veya geri bildirimi görün.
+check.new-game.second|Sonuçtan sonra yeniden başlatın ve yeni oyunun ilk durumuyla başladığını doğrulayın.
+check.feature.first|Özelliği kullanın ve planlanan durum değişikliğini ve geri bildirimi gözlemleyin.
+check.feature.second|İlgili mevcut oyun sırasını tekrarlayın ve hâlâ çalıştığını doğrulayın.
+check.fix.first|İlk oyun senaryosunu tekrarlayın ve beklenen oyun durumunu gözlemleyin.
+check.fix.second|Benzer bir normal eylemi kontrol ederek davranışının hâlâ çalıştığını doğrulayın.
+control.keyboard.check|İlgili sırayı klavyeyle oynayın ve tuş bırakıldığında girdinin düzgün sonlandığını kontrol edin.
+control.touch.check|İlgili sırayı kısa bir dokunmatik görünüm alanında oynayın; kontrollere ulaşılabilmelidir.
+control.both.check|Aynı sırayı klavye ve dokunmatik kontrollerle oynayın; her iki kontrol yöntemi de sonuca ulaşabilmelidir.
+layout.portrait.label|Dikey
+layout.portrait.decide|Dar dikey görünümde oyun alanını, HUD'ı ve temel kontrolleri görünür tutun.
+layout.portrait.check|İlgili oyun sırasını, oyun veya kontrol öğeleri kırpılmadan dikey görünümde tamamlayın.
+layout.landscape.label|Yatay
+layout.landscape.decide|Oyun alanını ve HUD'ı kısa yatay görünüme sığdırın, kontrollere yer bırakın.
+layout.landscape.check|İlgili oyun sırasını, oyun veya kontrol öğeleri kırpılmadan yatay görünümde tamamlayın.
+layout.auto.label|Otomatik (dikey ve yatay)
+layout.auto.decide|Her iki yönü de planlayın ve ekran döndüğünde mevcut oyun durumunu koruyun.
+layout.auto.check|Oyun sırasında dikey ve yatay yönler arasında geçiş yapın; oyun durumu ve kullanılabilir kontroller korunmalıdır.
+genre.platformer.label|Platform oyunu
+genre.platformer.decide|İlgiliyse istenen bölüm için hareket ve yere iniş kuralları önerin; isteğe dahil değilse zıplamayı eklemeyin.
+genre.platformer.check|Hareket ve yere iniş kapsamdaysa bunları kontrol edin; ilgisiz kontrolleri koruyun.
+genre.top-down.label|Üstten görünüm
+genre.top-down.decide|İlgiliyse istenen bölüm için hareket eksenleri, harita sınırları ve etkileşim geri bildirimi önerin.
+genre.top-down.check|Hareket veya etkileşim kapsamdaysa izin verilen bir rotayı deneyin ve belirtilen sınırları kontrol edin.
+genre.puzzle.label|Bulmaca
+genre.puzzle.decide|İlgiliyse istenen kurallar için geçerli eylemler, durum değişiklikleri ve çözüm geri bildirimi önerin.
+genre.puzzle.check|Bulmaca kuralları kapsamdaysa geçerli bir eylemi deneyin, durumu ve geri bildirimi kontrol edin; sıfırlamayı yalnızca belirtilmişse test edin.
+default.kind|Bir özellik boyutunda değişiklik; yeni başlangıç projesi için new-game, hata düzeltmesi için fix seçin.
+default.controls|Klavye ve dokunmatik; yalnızca bir giriş yöntemi kapsanacaksa --controls seçeneğini ayarlayın.
+note|Ajana sormadan önce çevrimdışı düzenlenebilen taslak. Model veya proje dosyası kullanılmadı.
+tile.new|{grid} px karo ızgarası kullanın; sprite boyutlarını bağımsız seçin.
+tile.existing|Etkilenen karo varlıkları için {grid} px ızgara kullanın; değiştirmeden önce mevcut ızgarayı doğrulayın ve ilgisiz sprite boyutlarını koruyun.
+tile.check|Etkilenen karoları {grid} px ızgaraya göre kontrol edin: kenarlar, hedef görüntüleme ölçeğinde boşluksuz birleşmelidir.
+canvas.decide|Cihaz çözünürlüğü yerine {width} x {height} mantıksal piksellik bir tuval önerin. Uygun yerlerde en yakın komşu örneklemesi ile keskin piksel sanatı ölçeklendirmesi planlayın.
+canvas.existing|Değiştirmeden önce mevcut tuvali doğrulayın.
+canvas.aspect|Seçilen {layout} yerleşiminin en-boy uyumsuzluğunu inceleyin; iki tercihi de sessizce değiştirmeden önce sığdırma yöntemine karar verin.
+canvas.tile_remainder|Karo ızgarası çerçevesini inceleyin: seçilen {tile_size} px ızgarada yatayda {horizontal} px, dikeyde {vertical} px kalan vardır.
+canvas.small_tile|Tuval en az bir eksende tek karodan daha küçüktür.
+canvas.partial_question|Kısmi kenar karoları kasıtlı mı, yoksa yalnızca tam karolar mı gerekiyor?
+canvas.check|Önerilen {width} x {height} mantıksal pikselde, hedef en-boy oranını koruyarak okunabilir HUD ve keskin, hizalı piksel sanatı ölçeklendirmesini kontrol edin.
+palette.decide|İstenen piksel sanatı varlıkları için en fazla {size} opak renk içeren bir palet bütçesi önerin; saydamlığı ayrı değerlendirin.
+palette.existing|Önce mevcut paleti doğrulayın ve ilgisiz çizimleri koruyun.
+palette.check|İlgili kaynak çizimlerde en fazla {size} farklı opak renk ve okunabilir kontrastı kontrol edin; saydamlığı ve görüntü ölçeklendirme bozulmalarını saymayın.
+md.title|PixelForge oyun geliştirme özeti
+md.work_type|İş türü
+md.controls|Kontroller
+md.genre|Tür
+md.layout|Yerleşim
+md.tile_size|Karo boyutu
+md.logical_canvas|Mantıksal tuval
+md.palette_budget|Palet bütçesi
+md.palette_value|En fazla {size} opak renk
+md.request|İstek
+md.design|Tasarım kararları
+md.acceptance|Kabul kontrol listesi
+md.defaults|Gözden geçirilecek varsayılanlar
+label.kind.new-game|Yeni oyun
+label.kind.feature|Yeni özellik
+label.kind.fix|Düzeltme
+label.controls.keyboard|Klavye
+label.controls.touch|Dokunmatik
+label.controls.both|Her ikisi
+section.core-loop|Temel oyun döngüsü
+section.scene-flow|Sahne akışı
+section.pixel-art|Piksel sanatı
+section.mechanic|Mekanik
+section.compatibility|Uyumluluk
+section.player-observation|Oyuncu gözlemi
+section.smallest-change|En küçük değişiklik
+section.viewport|Görünüm alanı
+section.tile-grid|Karo ızgarası
+section.genre|Tür
+section.logical-canvas|Mantıksal tuval
+section.palette-budget|Palet bütçesi
+"""),
+    "es": _catalog("""
+step.new-game.core-loop|Elige una acción repetida del jugador, su objetivo y la respuesta inmediata del juego.
+step.new-game.scene-flow|Define cómo el jugador inicia la sección jugable, gana o pierde y vuelve a empezar.
+step.new-game.pixel-art|Propón una escala de sprites o teselas, una paleta pequeña y recursos originales o locales.
+step.feature.mechanic|Define la entrada, el cambio de estado del juego, la respuesta al jugador y los casos límite.
+step.feature.compatibility|Identifica la escena, el bucle principal y los controles existentes que la función debe conservar.
+step.feature.pixel-art|Conserva la escala de sprites y la paleta existentes. Enumera los nuevos recursos locales necesarios.
+step.fix.player-observation|Describe qué hace el jugador, qué sucede y qué debería suceder.
+step.fix.smallest-change|Identifica la única regla, escena o respuesta del juego que debe corregirse.
+step.fix.pixel-art|Conserva los recursos y la escala visual existentes salvo que el defecto requiera corregirlos.
+check.new-game.first|Completa un ciclo jugable desde el inicio hasta el resultado y comprueba la puntuación o respuesta prevista.
+check.new-game.second|Reinicia tras el resultado y verifica que la nueva partida comienza en su estado inicial.
+check.feature.first|Activa la función y observa el cambio de estado y la respuesta previstos.
+check.feature.second|Repite la secuencia relevante del juego existente y verifica que sigue funcionando.
+check.fix.first|Repite el escenario original y observa el estado de juego esperado.
+check.fix.second|Comprueba una acción normal próxima para confirmar que su comportamiento sigue funcionando.
+control.keyboard.check|Juega la secuencia relevante con el teclado y comprueba que la entrada termina al soltar la tecla.
+control.touch.check|Juega la secuencia relevante en una pantalla táctil de poca altura; los controles deben seguir al alcance.
+control.both.check|Juega la misma secuencia con teclado y controles táctiles; ambos modos deben alcanzar el resultado.
+layout.portrait.label|Vertical
+layout.portrait.decide|Mantén visibles el área de juego, el HUD y los controles principales en una pantalla vertical estrecha.
+layout.portrait.check|Completa la secuencia relevante en vertical sin recortar elementos del juego ni controles.
+layout.landscape.label|Horizontal
+layout.landscape.decide|Ajusta el área de juego y el HUD a una pantalla horizontal de poca altura, dejando espacio para los controles.
+layout.landscape.check|Completa la secuencia relevante en horizontal sin recortar elementos del juego ni controles.
+layout.auto.label|Automática (vertical y horizontal)
+layout.auto.decide|Planifica ambas orientaciones y conserva el estado de juego actual si gira la pantalla.
+layout.auto.check|Cambia entre vertical y horizontal durante la partida; el estado del juego y los controles utilizables deben mantenerse.
+genre.platformer.label|Plataformas
+genre.platformer.decide|Si procede, propón reglas de desplazamiento y aterrizaje para la sección solicitada; no añadas saltos si no forman parte del encargo.
+genre.platformer.check|Comprueba el desplazamiento y el aterrizaje si forman parte del alcance; conserva los controles no relacionados.
+genre.top-down.label|Vista cenital
+genre.top-down.decide|Si procede, propón ejes de movimiento, límites del mapa y respuesta a la interacción para la sección solicitada.
+genre.top-down.check|Si el alcance incluye movimiento o interacción, prueba una ruta permitida y comprueba los límites definidos.
+genre.puzzle.label|Rompecabezas
+genre.puzzle.decide|Si procede, propón acciones válidas, cambios de estado y respuestas al resolver el rompecabezas según las reglas solicitadas.
+genre.puzzle.check|Si el alcance incluye las reglas del rompecabezas, prueba una acción válida y verifica el estado y la respuesta; prueba el reinicio solo si se especifica.
+default.kind|Cambio del tamaño de una función; elige new-game para un nuevo proyecto inicial o fix para un error.
+default.controls|Teclado y táctil; indica --controls si solo se requiere un modo de entrada.
+note|Borrador sin conexión para editar antes de consultar al agente. No se han usado modelos ni archivos del proyecto.
+tile.new|Usa una cuadrícula de teselas de {grid} px; elige los tamaños de los sprites por separado.
+tile.existing|Usa una cuadrícula de {grid} px para las teselas afectadas; confirma la cuadrícula existente antes de cambiarla y conserva las dimensiones de los demás sprites.
+tile.check|Comprueba las teselas afectadas con la cuadrícula de {grid} px: los bordes deben unirse sin huecos a la escala de visualización prevista.
+canvas.decide|Propón un lienzo de {width} x {height} píxeles lógicos, no una resolución de dispositivo. Planifica un escalado nítido del arte de píxeles mediante vecino más cercano cuando proceda.
+canvas.existing|Confirma el lienzo existente antes de cambiarlo.
+canvas.aspect|Revisa la discrepancia de proporciones con la orientación elegida ({layout}); decide cómo encajarlo antes de implementar, sin modificar ninguna preferencia en silencio.
+canvas.tile_remainder|Revisa el encuadre de la cuadrícula: sobran {horizontal} px en horizontal y {vertical} px en vertical con las teselas de {tile_size} px elegidas.
+canvas.small_tile|El lienzo es menor que una tesela en al menos un eje.
+canvas.partial_question|¿Se prevén teselas parciales en los bordes o se requiere un encuadre de teselas completas?
+canvas.check|Con los {width} x {height} píxeles lógicos propuestos, comprueba la legibilidad del HUD y un escalado nítido y alineado que conserve la proporción prevista.
+palette.decide|Propón un límite de hasta {size} colores opacos para los recursos de arte de píxeles solicitados, tratando la transparencia por separado.
+palette.existing|Confirma primero la paleta existente y conserva el arte que no forma parte del encargo.
+palette.check|Revisa el arte original relevante para comprobar que no supera {size} colores opacos diferentes y mantiene un contraste legible; excluye del recuento la transparencia y los artefactos de escalado.
+md.title|Plan de desarrollo de juego — PixelForge
+md.work_type|Tipo de trabajo
+md.controls|Controles
+md.genre|Género
+md.layout|Orientación
+md.tile_size|Tamaño de tesela
+md.logical_canvas|Lienzo lógico
+md.palette_budget|Límite de paleta
+md.palette_value|Hasta {size} colores opacos
+md.request|Solicitud
+md.design|Decisiones de diseño
+md.acceptance|Lista de comprobación de aceptación
+md.defaults|Valores predeterminados para revisar
+label.kind.new-game|Juego nuevo
+label.kind.feature|Nueva función
+label.kind.fix|Corrección
+label.controls.keyboard|Teclado
+label.controls.touch|Táctil
+label.controls.both|Ambos
+section.core-loop|Bucle principal
+section.scene-flow|Flujo de escenas
+section.pixel-art|Arte de píxeles
+section.mechanic|Mecánica
+section.compatibility|Compatibilidad
+section.player-observation|Observación del jugador
+section.smallest-change|Cambio mínimo
+section.viewport|Área de visualización
+section.tile-grid|Cuadrícula de teselas
+section.genre|Género
+section.logical-canvas|Lienzo lógico
+section.palette-budget|Límite de paleta
+"""),
+    "fr": _catalog("""
+step.new-game.core-loop|Choisissez une action répétée du joueur, son objectif et son retour immédiat.
+step.new-game.scene-flow|Définissez comment le joueur commence cette portion jouable, gagne ou perd, puis recommence.
+step.new-game.pixel-art|Proposez une échelle de sprites ou de tuiles, une petite palette et des ressources originales ou locales.
+step.feature.mechanic|Définissez la commande, le changement d'état du jeu, le retour au joueur et les cas limites.
+step.feature.compatibility|Identifiez la scène, la boucle principale et les commandes existantes que la fonctionnalité doit préserver.
+step.feature.pixel-art|Conservez l'échelle des sprites et la palette existantes. Listez les nouvelles ressources locales nécessaires.
+step.fix.player-observation|Décrivez ce que fait le joueur, ce qui se passe et le résultat attendu.
+step.fix.smallest-change|Identifiez la règle de jeu, la scène ou le canal de retour précis à corriger.
+step.fix.pixel-art|Préservez les ressources et l'échelle visuelle existantes, sauf si le défaut signalé nécessite une correction.
+check.new-game.first|Terminez une boucle du début au résultat et observez le score ou le retour prévu.
+check.new-game.second|Recommencez après le résultat et vérifiez que la nouvelle partie revient à son état initial.
+check.feature.first|Déclenchez la fonctionnalité et observez le changement d'état ainsi que le retour prévus.
+check.feature.second|Répétez la séquence de jeu existante et vérifiez qu'elle fonctionne toujours.
+check.fix.first|Reproduisez le scénario de jeu initial et observez l'état de jeu attendu.
+check.fix.second|Vérifiez une action normale voisine afin de confirmer qu'elle fonctionne encore correctement.
+control.keyboard.check|Jouez la séquence concernée avec le clavier et vérifiez que la commande cesse au relâchement de la touche.
+control.touch.check|Jouez la séquence concernée sur un écran tactile de faible hauteur ; les commandes doivent rester accessibles.
+control.both.check|Jouez la même séquence au clavier et en tactile ; les deux modes de commande doivent permettre d'atteindre le résultat.
+layout.portrait.label|Portrait
+layout.portrait.decide|Gardez la zone de jeu, le HUD et les commandes principales visibles sur un écran portrait étroit.
+layout.portrait.check|Terminez la séquence concernée en portrait sans rogner le jeu ni les commandes.
+layout.landscape.label|Paysage
+layout.landscape.decide|Adaptez la zone de jeu et le HUD à un écran paysage de faible hauteur, en laissant de la place aux commandes.
+layout.landscape.check|Terminez la séquence concernée en paysage sans rogner le jeu ni les commandes.
+layout.auto.label|Auto (portrait et paysage)
+layout.auto.decide|Prévoyez les deux orientations et conservez l'état de jeu courant si l'écran pivote.
+layout.auto.check|Passez du portrait au paysage pendant la partie ; l'état de jeu et les commandes utilisables doivent être conservés.
+genre.platformer.label|Jeu de plateformes
+genre.platformer.decide|Si pertinent, proposez des règles de déplacement et d'atterrissage pour la portion demandée ; n'ajoutez pas de saut s'il ne fait pas partie de la demande.
+genre.platformer.check|Vérifiez le déplacement et l'atterrissage si ces mécaniques entrent dans le périmètre ; préservez les autres commandes.
+genre.top-down.label|Vue de dessus
+genre.top-down.decide|Si pertinent, proposez les axes de déplacement, les limites de la carte et le retour d'interaction pour la portion demandée.
+genre.top-down.check|Si le déplacement ou l'interaction entre dans le périmètre, essayez un trajet autorisé et vérifiez les limites définies.
+genre.puzzle.label|Casse-tête
+genre.puzzle.decide|Si pertinent, proposez des actions valides, des changements d'état et un retour de résolution pour les règles demandées.
+genre.puzzle.check|Si les règles du casse-tête entrent dans le périmètre, essayez une action valide et vérifiez l'état et le retour ; ne testez la réinitialisation que si elle est spécifiée.
+default.kind|Modification à l'échelle d'une fonctionnalité ; choisissez new-game pour un nouveau projet de départ ou fix pour une erreur.
+default.controls|Clavier et tactile ; utilisez --controls si un seul mode de commande est nécessaire.
+note|Brouillon hors ligne à modifier avant de consulter l'agent. Aucun modèle ni fichier de projet n'a été utilisé.
+tile.new|Utilisez une grille de tuiles de {grid} px ; choisissez séparément la taille des sprites.
+tile.existing|Utilisez une grille de {grid} px pour les tuiles concernées ; confirmez la grille existante avant de la changer et conservez les dimensions des autres sprites.
+tile.check|Vérifiez les tuiles concernées sur la grille de {grid} px : leurs bords doivent s'aligner sans espace à l'échelle d'affichage prévue.
+canvas.decide|Proposez un canevas de {width} x {height} pixels logiques, et non une résolution d'appareil. Prévoyez un redimensionnement net du pixel art par plus proche voisin si cela convient.
+canvas.existing|Confirmez le canevas existant avant de le modifier.
+canvas.aspect|Examinez l'écart de proportions avec l'orientation choisie ({layout}) ; décidez comment ajuster l'affichage avant la mise en œuvre plutôt que de modifier une préférence sans le signaler.
+canvas.tile_remainder|Examinez le cadrage de la grille : il reste {horizontal} px horizontalement et {vertical} px verticalement sur la grille choisie de {tile_size} px.
+canvas.small_tile|Le canevas est plus petit qu'une tuile sur au moins un axe.
+canvas.partial_question|Les tuiles partielles sur les bords sont-elles voulues, ou faut-il cadrer des tuiles entières ?
+canvas.check|Aux {width} x {height} pixels logiques proposés, vérifiez la lisibilité du HUD et la netteté du pixel art aligné en préservant les proportions prévues.
+palette.decide|Proposez une palette allant jusqu'à {size} couleurs opaques pour les ressources de pixel art demandées, en traitant séparément la transparence.
+palette.existing|Confirmez d'abord la palette existante et préservez les graphismes sans rapport avec la demande.
+palette.check|Examinez le graphisme source concerné : au plus {size} couleurs opaques différentes et un contraste lisible ; excluez la transparence et les artefacts de redimensionnement du comptage.
+md.title|Plan de développement de jeu — PixelForge
+md.work_type|Type de travail
+md.controls|Commandes
+md.genre|Genre
+md.layout|Orientation
+md.tile_size|Taille des tuiles
+md.logical_canvas|Canevas logique
+md.palette_budget|Limite de palette
+md.palette_value|Jusqu'à {size} couleurs opaques
+md.request|Demande
+md.design|Décisions de conception
+md.acceptance|Liste des vérifications d'acceptation
+md.defaults|Choix par défaut à revoir
+label.kind.new-game|Nouveau jeu
+label.kind.feature|Nouvelle fonctionnalité
+label.kind.fix|Correction
+label.controls.keyboard|Clavier
+label.controls.touch|Tactile
+label.controls.both|Les deux
+section.core-loop|Boucle principale
+section.scene-flow|Enchaînement des scènes
+section.pixel-art|Pixel art
+section.mechanic|Mécanique
+section.compatibility|Compatibilité
+section.player-observation|Observation du joueur
+section.smallest-change|Modification minimale
+section.viewport|Zone d'affichage
+section.tile-grid|Grille de tuiles
+section.genre|Genre
+section.logical-canvas|Canevas logique
+section.palette-budget|Limite de palette
+"""),
+    "de": _catalog("""
+step.new-game.core-loop|Wähle eine wiederkehrende Spieleraktion, ihr Ziel und die unmittelbare Rückmeldung aus.
+step.new-game.scene-flow|Definiere, wie der Spieler den spielbaren Abschnitt startet, gewinnt oder verliert und neu beginnt.
+step.new-game.pixel-art|Schlage eine Sprite- oder Kachelgröße, eine kleine Farbpalette und eigene oder lokale Ressourcen vor.
+step.feature.mechanic|Definiere Eingabe, Änderung des Spielzustands, Rückmeldung an den Spieler und Grenzfälle.
+step.feature.compatibility|Benenne die bestehende Szene, Spielschleife und Steuerung, die die Funktion erhalten muss.
+step.feature.pixel-art|Behalte die bestehende Sprite-Größe und Farbpalette bei. Liste die benötigten neuen lokalen Ressourcen auf.
+step.fix.player-observation|Beschreibe, was der Spieler tut, was passiert und was passieren sollte.
+step.fix.smallest-change|Bestimme die einzelne Spielregel, Szene oder Rückmeldung, die korrigiert werden muss.
+step.fix.pixel-art|Erhalte bestehende Ressourcen und den visuellen Maßstab, sofern der gemeldete Fehler keine Änderung erfordert.
+check.new-game.first|Schließe eine Spielschleife vom Start bis zum Ergebnis ab und prüfe die vorgesehenen Punkte oder die Spielrückmeldung.
+check.new-game.second|Starte nach dem Ergebnis neu und prüfe, ob der neue Durchlauf im Anfangszustand beginnt.
+check.feature.first|Löse die Funktion aus und beobachte die geplante Zustandsänderung und Rückmeldung.
+check.feature.second|Wiederhole die relevante bestehende Spielsequenz und prüfe, ob sie weiterhin funktioniert.
+check.fix.first|Wiederhole das ursprüngliche Spielszenario und beobachte den erwarteten Spielzustand.
+check.fix.second|Prüfe eine benachbarte normale Aktion, um zu bestätigen, dass sie weiterhin korrekt funktioniert.
+control.keyboard.check|Spiele die relevante Sequenz mit der Tastatur und prüfe, ob die Eingabe beim Loslassen der Taste endet.
+control.touch.check|Spiele die relevante Sequenz in einem niedrigen Touch-Sichtbereich; die Bedienelemente müssen erreichbar bleiben.
+control.both.check|Spiele dieselbe Sequenz mit Tastatur und Touch; beide Steuerungsarten müssen zum Ergebnis führen.
+layout.portrait.label|Hochformat
+layout.portrait.decide|Halte Spielfeld, HUD und Hauptsteuerung in einem schmalen Hochformat-Sichtbereich sichtbar.
+layout.portrait.check|Schließe die relevante Spielsequenz im Hochformat ab, ohne Spiel- oder Bedienelemente abzuschneiden.
+layout.landscape.label|Querformat
+layout.landscape.decide|Passe Spielfeld und HUD in einen niedrigen Querformat-Sichtbereich ein und lasse Platz für die Steuerung.
+layout.landscape.check|Schließe die relevante Spielsequenz im Querformat ab, ohne Spiel- oder Bedienelemente abzuschneiden.
+layout.auto.label|Automatisch (Hoch- und Querformat)
+layout.auto.decide|Plane beide Ausrichtungen und erhalte den aktuellen Spielzustand beim Drehen des Bildschirms.
+layout.auto.check|Wechsle während des Spiels zwischen Hoch- und Querformat; Spielzustand und nutzbare Steuerung müssen erhalten bleiben.
+genre.platformer.label|Jump ’n’ Run
+genre.platformer.decide|Schlage bei Bedarf Bewegungs- und Landeregeln für den angeforderten Abschnitt vor; füge Sprünge nur hinzu, wenn sie zur Anfrage gehören.
+genre.platformer.check|Prüfe Bewegung und Landung, sofern diese Mechaniken zum Umfang gehören; erhalte andere Steuerungen.
+genre.top-down.label|Draufsicht
+genre.top-down.decide|Schlage bei Bedarf Bewegungsachsen, Kartengrenzen und Rückmeldungen bei Interaktionen für den angeforderten Abschnitt vor.
+genre.top-down.check|Wenn Bewegung oder Interaktion zum Umfang gehören, probiere eine erlaubte Route aus und prüfe die festgelegten Grenzen.
+genre.puzzle.label|Rätselspiel
+genre.puzzle.decide|Schlage bei Bedarf erlaubte Aktionen, Zustandsänderungen und Lösungsrückmeldungen für die angeforderten Regeln vor.
+genre.puzzle.check|Wenn Rätselregeln zum Umfang gehören, probiere eine erlaubte Aktion aus und prüfe Zustand und Rückmeldung; teste einen Neustart nur, wenn er vorgesehen ist.
+default.kind|Änderung im Umfang einer Funktion; wähle new-game für ein neues Startprojekt oder fix für einen Fehler.
+default.controls|Tastatur und Touch; verwende --controls, wenn nur eine Eingabeart benötigt wird.
+note|Offline-Entwurf zur Bearbeitung vor der Anfrage an den Agenten. Es wurden weder ein Modell noch Projektdateien verwendet.
+tile.new|Verwende ein Kachelraster von {grid} px; wähle die Sprite-Größe unabhängig davon.
+tile.existing|Verwende für betroffene Kacheln ein Raster von {grid} px; bestätige vor Änderungen das vorhandene Raster und erhalte die Größen anderer Sprites.
+tile.check|Prüfe die betroffenen Kacheln anhand des {grid} px-Rasters: Ihre Kanten müssen im vorgesehenen Anzeigemaßstab lückenlos zusammenpassen.
+canvas.decide|Schlage eine Zeichenfläche von {width} x {height} logischen Pixeln vor, nicht die Geräteauflösung. Plane gegebenenfalls scharfe Pixel-Art-Skalierung mit dem Nächster-Nachbar-Verfahren.
+canvas.existing|Bestätige die bestehende Zeichenfläche, bevor du sie änderst.
+canvas.aspect|Prüfe die abweichenden Seitenverhältnisse bei der gewählten Ausrichtung ({layout}); entscheide vor der Umsetzung, wie die Fläche eingepasst werden soll, statt eine Vorgabe stillschweigend zu ändern.
+canvas.tile_remainder|Prüfe den Kachelausschnitt: Beim gewählten {tile_size} px-Raster verbleiben horizontal {horizontal} px und vertikal {vertical} px.
+canvas.small_tile|Die Zeichenfläche ist auf mindestens einer Achse kleiner als eine Kachel.
+canvas.partial_question|Sind angeschnittene Randkacheln beabsichtigt oder wird ein Ausschnitt mit ganzen Kacheln benötigt?
+canvas.check|Prüfe bei den vorgeschlagenen {width} x {height} logischen Pixeln ein lesbares HUD und scharf ausgerichtete Pixel-Art-Skalierung unter Erhalt des vorgesehenen Seitenverhältnisses.
+palette.decide|Schlage für die angeforderten Pixel-Art-Ressourcen eine Palette mit bis zu {size} deckenden Farben vor und behandle Transparenz separat.
+palette.existing|Bestätige zuerst die vorhandene Palette und erhalte Grafiken außerhalb des Auftrags.
+palette.check|Prüfe die relevanten Originalgrafiken auf höchstens {size} unterschiedliche deckende Farben und lesbaren Kontrast; zähle Transparenz und Skalierungsartefakte nicht mit.
+md.title|Spieleentwicklungsplan — PixelForge
+md.work_type|Art der Arbeit
+md.controls|Steuerung
+md.genre|Genre
+md.layout|Ausrichtung
+md.tile_size|Kachelgröße
+md.logical_canvas|Logische Zeichenfläche
+md.palette_budget|Palettenlimit
+md.palette_value|Bis zu {size} deckende Farben
+md.request|Auftrag
+md.design|Entwurfsentscheidungen
+md.acceptance|Abnahmecheckliste
+md.defaults|Zu prüfende Standardwerte
+label.kind.new-game|Neues Spiel
+label.kind.feature|Neue Funktion
+label.kind.fix|Korrektur
+label.controls.keyboard|Tastatur
+label.controls.touch|Touch
+label.controls.both|Beide
+section.core-loop|Zentrale Spielschleife
+section.scene-flow|Szenenablauf
+section.pixel-art|Pixel-Art
+section.mechanic|Mechanik
+section.compatibility|Kompatibilität
+section.player-observation|Spielerbeobachtung
+section.smallest-change|Minimale Änderung
+section.viewport|Sichtbereich
+section.tile-grid|Kachelraster
+section.genre|Genre
+section.logical-canvas|Logische Zeichenfläche
+section.palette-budget|Palettenlimit
+"""),
+    "pt": _catalog("""
+step.new-game.core-loop|Escolha uma ação repetida do jogador, seu objetivo e a resposta imediata do jogo.
+step.new-game.scene-flow|Defina como o jogador inicia esse trecho jogável, vence ou perde e recomeça.
+step.new-game.pixel-art|Proponha uma escala de sprites ou blocos, uma paleta pequena e recursos originais ou locais.
+step.feature.mechanic|Defina a entrada, a mudança de estado do jogo, a resposta ao jogador e os casos de limite.
+step.feature.compatibility|Identifique a cena, o ciclo principal do jogo e os controles existentes que a funcionalidade precisa preservar.
+step.feature.pixel-art|Mantenha a escala dos sprites e a paleta existentes. Liste os novos recursos locais necessários.
+step.fix.player-observation|Descreva o que o jogador faz, o que acontece e o que deveria acontecer.
+step.fix.smallest-change|Identifique a regra, a cena ou o canal de resposta do jogo que precisa ser corrigido.
+step.fix.pixel-art|Preserve os recursos e a escala visual existentes, a menos que o defeito informado exija uma correção.
+check.new-game.first|Complete um ciclo do início ao resultado e observe a pontuação ou a resposta prevista.
+check.new-game.second|Reinicie após o resultado e confirme que a nova partida começa em seu estado inicial.
+check.feature.first|Acione a funcionalidade e observe a mudança de estado e a resposta planejadas.
+check.feature.second|Repita a sequência relevante do jogo existente e confirme que continua funcionando.
+check.fix.first|Repita o cenário original do jogo e observe o estado esperado.
+check.fix.second|Verifique uma ação normal próxima para confirmar que ela continua funcionando.
+control.keyboard.check|Jogue a sequência relevante usando o teclado e verifique se a entrada termina ao soltar a tecla.
+control.touch.check|Jogue a sequência relevante em uma tela sensível ao toque de pouca altura; os controles devem permanecer acessíveis.
+control.both.check|Jogue a mesma sequência com teclado e toque; os dois modos de controle devem chegar ao resultado.
+layout.portrait.label|Retrato
+layout.portrait.decide|Mantenha a área do jogo, o HUD e os controles principais visíveis em uma tela estreita no modo retrato.
+layout.portrait.check|Complete a sequência relevante no modo retrato sem cortar elementos do jogo ou dos controles.
+layout.landscape.label|Paisagem
+layout.landscape.decide|Ajuste a área do jogo e o HUD a uma tela paisagem de pouca altura, deixando espaço para os controles.
+layout.landscape.check|Complete a sequência relevante no modo paisagem sem cortar elementos do jogo ou dos controles.
+layout.auto.label|Automática (retrato e paisagem)
+layout.auto.decide|Planeje ambas as orientações e preserve o estado atual do jogo caso a tela gire.
+layout.auto.check|Alterne entre retrato e paisagem durante a partida; o estado do jogo e os controles utilizáveis devem ser preservados.
+genre.platformer.label|Jogo de plataformas
+genre.platformer.decide|Se for relevante, proponha regras de deslocamento e aterrissagem para o trecho solicitado; não adicione pulos se não fizerem parte do pedido.
+genre.platformer.check|Verifique o deslocamento e a aterrissagem se essas mecânicas estiverem no escopo; preserve os controles não relacionados.
+genre.top-down.label|Visão superior
+genre.top-down.decide|Se for relevante, proponha os eixos de movimento, limites do mapa e respostas às interações para o trecho solicitado.
+genre.top-down.check|Se o movimento ou a interação estiver no escopo, experimente uma rota permitida e verifique os limites definidos.
+genre.puzzle.label|Quebra-cabeça
+genre.puzzle.decide|Se for relevante, proponha ações válidas, mudanças de estado e respostas à resolução para as regras solicitadas.
+genre.puzzle.check|Se as regras do quebra-cabeça estiverem no escopo, tente uma ação válida e verifique o estado e a resposta; teste a reinicialização apenas se especificada.
+default.kind|Alteração do tamanho de uma funcionalidade; escolha new-game para um novo projeto inicial ou fix para um erro.
+default.controls|Teclado e toque; use --controls se apenas um modo de entrada estiver no escopo.
+note|Rascunho offline para editar antes de consultar o agente. Nenhum modelo ou arquivo do projeto foi usado.
+tile.new|Use uma grade de blocos de {grid} px; escolha os tamanhos dos sprites separadamente.
+tile.existing|Use uma grade de {grid} px para os blocos afetados; confirme a grade existente antes de alterá-la e preserve as dimensões dos demais sprites.
+tile.check|Verifique os blocos afetados na grade de {grid} px: as bordas devem se unir sem espaços na escala de exibição prevista.
+canvas.decide|Proponha uma área de renderização de {width} x {height} pixels lógicos, não a resolução do dispositivo. Planeje um dimensionamento nítido da arte em pixels por vizinho mais próximo quando adequado.
+canvas.existing|Confirme a área de renderização existente antes de alterá-la.
+canvas.aspect|Revise a incompatibilidade de proporções com a orientação escolhida ({layout}); decida como encaixar antes de implementar, sem mudar nenhuma preferência silenciosamente.
+canvas.tile_remainder|Revise o enquadramento da grade: sobram {horizontal} px na horizontal e {vertical} px na vertical na grade escolhida de {tile_size} px.
+canvas.small_tile|A área de renderização é menor que um bloco em pelo menos um eixo.
+canvas.partial_question|Os blocos parciais nas bordas são intencionais ou é necessário um enquadramento com blocos completos?
+canvas.check|Nos {width} x {height} pixels lógicos propostos, confira a legibilidade do HUD e o dimensionamento nítido e alinhado da arte em pixels, preservando a proporção desejada.
+palette.decide|Proponha um limite de paleta de até {size} cores opacas para os recursos de arte em pixels solicitados, tratando a transparência separadamente.
+palette.existing|Primeiro confirme a paleta existente e preserve a arte que não faz parte do pedido.
+palette.check|Revise a arte original relevante para verificar no máximo {size} cores opacas distintas e contraste legível; exclua a transparência e os artefatos de dimensionamento da contagem.
+md.title|Plano de desenvolvimento de jogo — PixelForge
+md.work_type|Tipo de trabalho
+md.controls|Controles
+md.genre|Gênero
+md.layout|Orientação
+md.tile_size|Tamanho do bloco
+md.logical_canvas|Área lógica de renderização
+md.palette_budget|Limite da paleta
+md.palette_value|Até {size} cores opacas
+md.request|Pedido
+md.design|Decisões de design
+md.acceptance|Lista de verificação de aceitação
+md.defaults|Padrões a revisar
+label.kind.new-game|Novo jogo
+label.kind.feature|Nova funcionalidade
+label.kind.fix|Correção
+label.controls.keyboard|Teclado
+label.controls.touch|Toque
+label.controls.both|Ambos
+section.core-loop|Ciclo principal do jogo
+section.scene-flow|Fluxo de cenas
+section.pixel-art|Arte em pixels
+section.mechanic|Mecânica
+section.compatibility|Compatibilidade
+section.player-observation|Observação do jogador
+section.smallest-change|Menor alteração
+section.viewport|Área visível
+section.tile-grid|Grade de blocos
+section.genre|Gênero
+section.logical-canvas|Área lógica de renderização
+section.palette-budget|Limite da paleta
+"""),
+}
+
+BRIEF_LANGUAGES = tuple(_CATALOGS)
+
+
+def brief_text(language: str, key: str, **values: object) -> str:
+    return _CATALOGS[language][key].format(**values)

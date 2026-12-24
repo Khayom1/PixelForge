@@ -18,6 +18,7 @@ from pixelforge.brief import (
     format_brief_markdown,
     read_brief_input,
 )
+from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
@@ -124,6 +125,12 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument(
         "--format", choices=["json", "markdown"], default="json",
         help="Output format; Markdown is ready to edit or share (default: json)",
+    )
+    brief.add_argument(
+        "--language", "--lang", choices=BRIEF_LANGUAGES, default="en",
+        help="Brief content language: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese (default: en). "
+        "CLI arguments and errors stay English.",
     )
 
     inspect = sub.add_parser(
@@ -242,14 +249,14 @@ def main() -> None:
                 draft = build_game_brief(
                     prompt, kind=args.kind, controls=args.controls, layout=args.layout,
                     tile_size=args.tile_size, genre=args.genre,
-                    canvas_size=args.canvas_size, palette_size=args.palette_size,
+                    canvas_size=args.canvas_size, palette_size=args.palette_size, language=args.language,
                 )
             except ValueError as error:
                 print(f"PixelForge brief: {error}", file=sys.stderr)
                 raise SystemExit(2) from error
             if args.format == "markdown":
                 try:
-                    print(format_brief_markdown(draft))
+                    print(format_brief_markdown(draft, language=args.language))
                 except UnicodeEncodeError:
                     print(
                         "PixelForge brief: use UTF-8 output or --format json to preserve "

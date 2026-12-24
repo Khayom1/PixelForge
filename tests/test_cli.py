@@ -946,6 +946,95 @@ def test_cli_brief_rejects_invalid_palette_sizes(tmp_path, monkeypatch, capsys, 
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("language", ["tg", "ru", "uz", "tr", "es", "fr", "de", "pt"])
+def test_cli_brief_localizes_all_human_draft_content_without_mutating_machine_fields(
+    tmp_path, monkeypatch, capsys, malformed_provider_settings, language
+) -> None:
+    from pixelforge.brief_i18n import brief_text
+
+    monkeypatch.chdir(tmp_path)
+    # The user's prompt is literal text, not translation input.
+    request = "Бозии пикселӣ — preserve this exact wording.\n" + chr(96) * 4
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Localization must not create a workspace or instantiate a provider.")
+
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr("pixelforge.cli.Settings.from_env", forbidden)
+
+    def run(*flags):
+        monkeypatch.setattr(sys, "argv", ["pixelforge", "brief", "--prompt", request, *flags])
+        main()
+        captured = capsys.readouterr()
+        assert captured.err == ""
+        return captured.out
+
+    def machine_fields(draft):
+        return {
+            key: value for key, value in draft.items()
+            if key not in {"design_steps", "acceptance_checks", "defaults", "note"}
+        }
+
+    cases = (
+        (),
+        ("--kind", "new-game", "--controls", "keyboard", "--layout", "portrait",
+         "--genre", "platformer", "--tile-size", "16", "--canvas-size", "320x180",
+         "--palette-size", "16"),
+        ("--kind", "feature", "--controls", "touch", "--layout", "landscape",
+         "--genre", "top-down", "--tile-size", "32", "--canvas-size", "16x32",
+         "--palette-size", "32"),
+        ("--kind", "fix", "--controls", "both", "--layout", "auto",
+         "--genre", "puzzle", "--tile-size", "16", "--canvas-size", "320x192"),
+    )
+    for flags in cases:
+        english = json.loads(run(*flags))
+        localized = json.loads(run(*flags, "--language", language))
+        assert localized.keys() == english.keys()
+        assert localized["request"] == request
+        assert machine_fields(localized) == machine_fields(english)
+        assert [item["section"] for item in localized["design_steps"]] == [
+            item["section"] for item in english["design_steps"]
+        ]
+        assert len(localized["acceptance_checks"]) == len(english["acceptance_checks"])
+        assert len(localized["defaults"]) == len(english["defaults"])
+        assert localized["note"] != english["note"]
+        assert all(
+            a["decide"] != b["decide"]
+            for a, b in zip(localized["design_steps"], english["design_steps"], strict=True)
+        )
+        assert all(
+            a != b for a, b in zip(localized["acceptance_checks"], english["acceptance_checks"], strict=True)
+        )
+        assert all(a != b for a, b in zip(localized["defaults"], english["defaults"], strict=True))
+
+        markdown = run(*flags, "--lang", language, "--format", "markdown")
+        assert markdown.startswith("# " + brief_text(language, "md.title"))
+        assert request in markdown
+        assert f"## {brief_text(language, 'md.request')}" in markdown
+        assert f"## {brief_text(language, 'md.design')}" in markdown
+        assert f"## {brief_text(language, 'md.acceptance')}" in markdown
+        assert all(f"- [ ] {check}" in markdown for check in localized["acceptance_checks"])
+        assert all(item["decide"] in markdown for item in localized["design_steps"])
+        assert localized["note"] in markdown
+
+    assert run("--language", "en") == run()
+    assert run("--language", "en", "--format", "markdown") == run("--format", "markdown")
+    assert not list(tmp_path.iterdir())
+
+
+def test_cli_brief_unknown_language_is_rejected_without_a_draft(monkeypatch, capsys):
+    monkeypatch.setattr(
+        sys, "argv", ["pixelforge", "brief", "--prompt", "Cave", "--language", "unknown"],
+    )
+    with pytest.raises(SystemExit) as stopped:
+        main()
+    captured = capsys.readouterr()
+    assert stopped.value.code == 2
+    assert not captured.out
+    assert "--language" in captured.err
+
+
 def test_cli_ask_uses_configured_provider(tmp_path, monkeypatch, capsys) -> None:
     class FakeProvider:
         def __init__(self, base_url, model, api_key, timeout_seconds):

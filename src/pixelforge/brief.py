@@ -3,99 +3,22 @@
 from __future__ import annotations
 
 import re
+from functools import partial
 from typing import BinaryIO, NotRequired, TypedDict
 
+from pixelforge.brief_i18n import brief_text
 from pixelforge.runtime import MAX_PROMPT_BYTES
 
 _KIND_STEPS = {
-    "new-game": {
-        "core-loop": "Pick one repeated player action, its goal, and immediate feedback.",
-        "scene-flow": "Define how the player starts, wins or loses, and restarts the playable slice.",
-        "pixel-art": "Propose a sprite or tile scale, a small palette, and original or local assets.",
-    },
-    "feature": {
-        "mechanic": "Define the input, game-state change, player feedback, and edge cases.",
-        "compatibility": "Name the existing scene, core loop, and controls the feature must preserve.",
-        "pixel-art": "Keep the existing sprite scale and palette. List any new local assets needed.",
-    },
-    "fix": {
-        "player-observation": "State what the player does, what happens, and what should happen.",
-        "smallest-change": "Identify the single in-game rule, scene or feedback channel to correct.",
-        "pixel-art": "Preserve existing assets and visual scale unless the reported defect needs a fix.",
-    },
-}
-_KIND_CHECKS = {
-    "new-game": (
-        "Complete one start-to-outcome loop and see the intended score or game feedback.",
-        "Restart from the outcome and verify that the new run starts with its initial state.",
-    ),
-    "feature": (
-        "Trigger the feature and observe its planned state change and feedback.",
-        "Repeat the relevant existing play sequence and verify that it still works.",
-    ),
-    "fix": (
-        "Repeat the original in-game scenario and observe the expected game state.",
-        "Check a neighboring normal action to confirm that its behavior still works.",
-    ),
-}
-_CONTROL_CHECKS = {
-    "keyboard": "Play the relevant sequence using the keyboard and check that input releases cleanly.",
-    "touch": "Play the relevant sequence on a short touch viewport; controls must remain reachable.",
-    "both": "Play the same sequence with keyboard and touch; each control mode must reach the outcome.",
+    "new-game": ("core-loop", "scene-flow", "pixel-art"),
+    "feature": ("mechanic", "compatibility", "pixel-art"),
+    "fix": ("player-observation", "smallest-change", "pixel-art"),
 }
 
 BRIEF_KINDS = tuple(_KIND_STEPS)
-BRIEF_CONTROLS = tuple(_CONTROL_CHECKS)
-
-_VIEWPORTS = {
-    "portrait": (
-        "Portrait",
-        "Keep the play area, HUD, and primary controls visible in a narrow portrait viewport.",
-        "Complete the relevant play sequence in portrait without clipped game or control elements.",
-    ),
-    "landscape": (
-        "Landscape",
-        "Fit the play area and HUD into a short landscape viewport, leaving room for controls.",
-        "Complete the relevant play sequence in landscape without clipped game or control elements.",
-    ),
-    "auto": (
-        "Auto (portrait and landscape)",
-        "Plan both orientations and keep the current game state if the viewport rotates.",
-        "Switch between portrait and landscape mid-play; game state and usable controls must persist.",
-    ),
-}
-BRIEF_LAYOUTS = tuple(_VIEWPORTS)
-
-_GENRE_GUIDANCE = {
-    "platformer": (
-        "Platformer",
-        (
-            "Propose traversal and landing rules for the requested slice, if relevant; "
-            "do not add jumping unless it belongs to the request."
-        ),
-        "Check traversal and landing where those mechanics are in scope; preserve unrelated controls.",
-    ),
-    "top-down": (
-        "Top-down",
-        (
-            "Propose movement axes, map boundaries, and interaction feedback for the requested slice, "
-            "if relevant."
-        ),
-        "For movement or interaction in scope, try an allowed route and check the declared boundaries.",
-    ),
-    "puzzle": (
-        "Puzzle",
-        (
-            "Propose valid actions, state changes, and solve feedback for the requested rules, "
-            "if relevant."
-        ),
-        (
-            "If puzzle rules are in scope, try a valid action and check state and feedback; "
-            "test reset only when specified."
-        ),
-    ),
-}
-BRIEF_GENRES = tuple(_GENRE_GUIDANCE)
+BRIEF_CONTROLS = ("keyboard", "touch", "both")
+BRIEF_LAYOUTS = ("portrait", "landscape", "auto")
+BRIEF_GENRES = ("platformer", "top-down", "puzzle")
 
 
 class BriefStep(TypedDict):
@@ -159,6 +82,7 @@ def build_game_brief(
     genre: str | None = None,
     canvas_size: str | None = None,
     palette_size: int | None = None,
+    language: str = "en",
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
     if not prompt.strip():
@@ -171,46 +95,41 @@ def build_game_brief(
         raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
     if palette_size is not None and not 1 <= palette_size <= 256:
         raise ValueError("Palette size must be a whole number between 1 and 256 opaque colors.")
+    t = partial(brief_text, language)
     defaults = []
     if kind is None:
         kind = "feature"
-        defaults.append("Feature-sized change; choose new-game for a full starter or fix for a bug.")
+        defaults.append(t("default.kind"))
     if controls is None:
         controls = "both"
-        defaults.append("Keyboard and touch; set --controls if only one input mode is in scope.")
+        defaults.append(t("default.controls"))
     brief: GameBrief = {
         "draft": True,
         "request": prompt,
         "kind": kind,
         "controls": controls,
         "design_steps": [
-            {"section": label, "decide": detail} for label, detail in _KIND_STEPS[kind].items()
+            {"section": label, "decide": t(f"step.{kind}.{label}")} for label in _KIND_STEPS[kind]
         ],
-        "acceptance_checks": [*_KIND_CHECKS[kind], _CONTROL_CHECKS[controls]],
+        "acceptance_checks": [
+            t(f"check.{kind}.first"), t(f"check.{kind}.second"), t(f"control.{controls}.check"),
+        ],
         "defaults": defaults,
-        "note": "Offline draft to edit before asking the agent. No model or project files were used.",
+        "note": t("note"),
     }
     if layout is not None:
-        _, decision, check = _VIEWPORTS[layout]
+        decision, check = t(f"layout.{layout}.decide"), t(f"layout.{layout}.check")
         brief["layout"] = layout
         brief["design_steps"].append({"section": "viewport", "decide": decision})
         brief["acceptance_checks"].append(check)
     if tile_size is not None:
         grid = f"{tile_size} x {tile_size}"
         brief["tile_size"] = tile_size
-        decision = (
-            f"Use a {grid} px tile grid; choose sprite sizes independently."
-            if kind == "new-game"
-            else f"Use a {grid} px grid for affected tile assets; confirm the existing grid "
-            "before changing it, and preserve unrelated sprite dimensions."
-        )
+        decision = t("tile.new" if kind == "new-game" else "tile.existing", grid=grid)
         brief["design_steps"].append({"section": "tile-grid", "decide": decision})
-        brief["acceptance_checks"].append(
-            f"Check affected tile assets against the {grid} px grid: "
-            "tile edges align without gaps at the intended display scale."
-        )
+        brief["acceptance_checks"].append(t("tile.check", grid=grid))
     if genre is not None:
-        _, decision, check = _GENRE_GUIDANCE[genre]
+        decision, check = t(f"genre.{genre}.decide"), t(f"genre.{genre}.check")
         brief["genre"] = genre
         brief["design_steps"].append({"section": "genre", "decide": decision})
         brief["acceptance_checks"].append(check)
@@ -218,50 +137,35 @@ def build_game_brief(
         dimensions = _parse_canvas_size(canvas_size)
         width, height = dimensions["width"], dimensions["height"]
         brief["canvas_size"] = dimensions
-        decision = (
-            f"Propose a {width} x {height} logical-pixel canvas, not a device resolution. "
-            "Plan crisp pixel-art scaling with nearest-neighbor sampling where appropriate."
-        )
+        decision = t("canvas.decide", width=width, height=height)
         if kind != "new-game":
-            decision += " Confirm the existing canvas before changing it."
+            decision += " " + t("canvas.existing")
         if (layout == "portrait" and width > height) or (layout == "landscape" and height > width):
-            decision += (
-                f" Review the aspect mismatch with the selected {layout} layout; decide how to fit "
-                "it before implementation rather than silently changing either preference."
-            )
+            decision += " " + t("canvas.aspect", layout=t(f"layout.{layout}.label").lower())
         if tile_size is not None:
             horizontal, vertical = width % tile_size, height % tile_size
             if horizontal or vertical:
-                decision += (
-                    f" Review tile-grid framing: {horizontal} px horizontal and "
-                    f"{vertical} px vertical remainder on the chosen {tile_size} px grid."
+                decision += " " + t(
+                    "canvas.tile_remainder", horizontal=horizontal, vertical=vertical,
+                    tile_size=tile_size,
                 )
                 if width < tile_size or height < tile_size:
-                    decision += " The canvas is smaller than one tile on at least one axis."
-                decision += " Are partial edge tiles intentional, or is full-tile framing required?"
+                    decision += " " + t("canvas.small_tile")
+                decision += " " + t("canvas.partial_question")
         brief["design_steps"].append({"section": "logical-canvas", "decide": decision})
-        brief["acceptance_checks"].append(
-            f"At the proposed {width} x {height} logical pixels, check readable HUD and crisp, "
-            "aligned pixel-art scaling while preserving the intended aspect ratio."
-        )
+        brief["acceptance_checks"].append(t("canvas.check", width=width, height=height))
     if palette_size is not None:
         brief["palette_size"] = palette_size
-        decision = (
-            f"Propose a palette budget of up to {palette_size} opaque colors for the requested "
-            "pixel-art assets, treating transparency separately."
-        )
+        decision = t("palette.decide", size=palette_size)
         if kind != "new-game":
-            decision += " Confirm the existing palette first and preserve unrelated artwork."
+            decision += " " + t("palette.existing")
         brief["design_steps"].append({"section": "palette-budget", "decide": decision})
-        brief["acceptance_checks"].append(
-            f"Review the relevant source artwork for at most {palette_size} distinct opaque colors "
-            "and readable contrast; exclude transparency and display-scaling artifacts from the count."
-        )
+        brief["acceptance_checks"].append(t("palette.check", size=palette_size))
     return brief
 
 
 
-def format_brief_markdown(brief: GameBrief) -> str:
+def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     """Render the draft; fence the prompt as literal text instead of interpreting markup."""
     request = brief["request"]
     longest_run = max((len(run) for run in re.findall(r"`+", request)), default=0)
@@ -269,44 +173,46 @@ def format_brief_markdown(brief: GameBrief) -> str:
     if not request.endswith("\n"):
         request += "\n"
 
-    title = brief["kind"].replace("-", " ").capitalize()
+    t = partial(brief_text, language)
+    title = t(f"label.kind.{brief['kind']}")
     lines = [
-        "# PixelForge game-development brief",
+        f"# {t('md.title')}",
         "",
         brief["note"],
         "",
-        f"- **Work type:** {title}",
-        f"- **Controls:** {brief['controls'].capitalize()}",
+        f"- **{t('md.work_type')}:** {title}",
+        f"- **{t('md.controls')}:** {t('label.controls.' + brief['controls'])}",
     ]
     if "genre" in brief:
-        label, _, _ = _GENRE_GUIDANCE[brief["genre"]]
-        lines.append(f"- **Genre:** {label}")
+        label = t(f"genre.{brief['genre']}.label")
+        lines.append(f"- **{t('md.genre')}:** {label}")
     if "layout" in brief:
-        label, _, _ = _VIEWPORTS[brief["layout"]]
-        lines.append(f"- **Layout:** {label}")
+        label = t(f"layout.{brief['layout']}.label")
+        lines.append(f"- **{t('md.layout')}:** {label}")
     if "tile_size" in brief:
         size = brief["tile_size"]
-        lines.append(f"- **Tile size:** {size} x {size} px")
+        lines.append(f"- **{t('md.tile_size')}:** {size} x {size} px")
     if "canvas_size" in brief:
         dimensions = brief["canvas_size"]
-        lines.append(f"- **Logical canvas:** {dimensions['width']} x {dimensions['height']} px")
+        lines.append(f"- **{t('md.logical_canvas')}:** {dimensions['width']} x {dimensions['height']} px")
     if "palette_size" in brief:
-        lines.append(f"- **Palette budget:** Up to {brief['palette_size']} opaque colors")
+        value = t("md.palette_value", size=brief["palette_size"])
+        lines.append(f"- **{t('md.palette_budget')}:** {value}")
     lines.extend([
         "",
-        "## Request",
+        f"## {t('md.request')}",
         "",
         f"{fence}text\n{request}{fence}",
         "",
-        "## Design decisions",
+        f"## {t('md.design')}",
         "",
     ])
     for item in brief["design_steps"]:
-        label = item["section"].replace("-", " ").capitalize()
+        label = t(f"section.{item['section']}")
         lines.append(f"- **{label}:** {item['decide']}")
-    lines.extend(["", "## Acceptance checklist", ""])
+    lines.extend(["", f"## {t('md.acceptance')}", ""])
     lines.extend(f"- [ ] {check}" for check in brief["acceptance_checks"])
     if brief["defaults"]:
-        lines.extend(["", "## Defaults to review", ""])
+        lines.extend(["", f"## {t('md.defaults')}", ""])
         lines.extend(f"- {description}" for description in brief["defaults"])
     return "\n".join(lines)
