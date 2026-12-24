@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from pixelforge.prompts import build_system_message
 from pixelforge.provider import ModelReply
+from pixelforge.review_evidence import ReviewEvidence
 from pixelforge.tools import ToolRegistry
 
 MAX_PROMPT_BYTES = 64 * 1024
@@ -49,6 +50,7 @@ class AgentRuntime:
         tools: ToolRegistry,
         max_steps: int = 8,
         trace_path: str | Path | None = None,
+        review_evidence: ReviewEvidence | None = None,
     ) -> None:
         if max_steps < 1 or max_steps > 32:
             raise ValueError("max_steps must be between 1 and 32.")
@@ -56,6 +58,7 @@ class AgentRuntime:
         self.tools = tools
         self.max_steps = max_steps
         self.trace_path = Path(trace_path) if trace_path else None
+        self.review_evidence = review_evidence
 
     @staticmethod
     def _validate_trace_descriptor(descriptor: int) -> int:
@@ -159,6 +162,8 @@ class AgentRuntime:
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
+        if self.review_evidence is not None:
+            self.review_evidence.reset()
         validate_user_prompt(prompt)
         if system_prompt is not None and not isinstance(system_prompt, str):
             raise TypeError("System prompt must be text.")
@@ -196,6 +201,8 @@ class AgentRuntime:
             if not reply.tool_calls:
                 if not reply.content.strip():
                     raise RuntimeError("Model returned neither a final answer nor a tool call.")
+                if self.review_evidence is not None:
+                    self.review_evidence.mark_final_reply()
                 return reply.content
             if len(reply.tool_calls) > MAX_TOOL_CALLS_PER_STEP:
                 raise RuntimeError(
@@ -224,7 +231,8 @@ class AgentRuntime:
                 encoded_result = json.dumps(result, ensure_ascii=False)
                 result_size = len(encoded_result.encode("utf-8"))
                 remaining = MAX_TOTAL_RESULT_BYTES - total_result_bytes
-                if result_size > MAX_TOOL_RESULT_BYTES or result_size > remaining:
+                omitted = result_size > MAX_TOOL_RESULT_BYTES or result_size > remaining
+                if omitted:
                     result = {
                         "ok": False,
                         "error": "Tool result omitted because the run output budget was exceeded.",
@@ -250,5 +258,7 @@ class AgentRuntime:
                         "content": encoded_result,
                     }
                 )
+                if self.review_evidence is not None:
+                    self.review_evidence.record(name, success=result.get("ok") is True, omitted=omitted)
 
         raise RuntimeError(f"Agent reached the configured limit of {self.max_steps} steps.")
