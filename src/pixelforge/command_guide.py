@@ -275,7 +275,7 @@ def render_command_guide(language: str = "en") -> str:
         (f'pixelforge brief --prompt "A 2D garden puzzle" --lang {language} --format markdown', copy.brief),
         ('pixelforge init --name "Garden Puzzle" --output ./my-game', copy.init),
         ("pixelforge inspect --workspace ./my-game", copy.inspect),
-        ("pixelforge verify --workspace ./my-game", copy.verify),
+        (f"pixelforge verify --workspace ./my-game --lang {language}", copy.verify),
         (f"pixelforge check-config --lang {language}", copy.config),
     )
     assisted = (

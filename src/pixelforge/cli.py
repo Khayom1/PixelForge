@@ -34,6 +34,7 @@ from pixelforge.tools import (
     validate_phaser_directory,
 )
 from pixelforge.verify import verify_project
+from pixelforge.verify_text import VERIFY_TEXT_LANGUAGES, render_verify_text
 from pixelforge.workspace import Workspace
 
 INSPECT_FILE_LIMIT = 200
@@ -178,10 +179,16 @@ def build_parser() -> argparse.ArgumentParser:
         "verify",
         help="Run bounded, read-only checks on a game project.",
         description="Run bounded, read-only project checks. Installed node_modules "
-        "directories do not count toward the project-file limit.",
+        "directories do not count toward the project-file limit. Reports JSON by default "
+        "or a localized static-check summary with --lang; does not build or play the game.",
     )
     verify.add_argument(
         "--workspace", required=True, type=_explicit_workspace, help="Path to the game project directory"
+    )
+    verify.add_argument(
+        "--language", "--lang", choices=VERIFY_TEXT_LANGUAGES,
+        help="Opt in to a human-readable summary: en English, tg Tajik, ru Russian, uz Uzbek Latin, "
+        "tr Turkish, es Spanish, fr French, de German, pt Portuguese. Omit for unchanged full JSON.",
     )
     guide = sub.add_parser(
         "guide", help="Read a localized offline overview of existing commands.",
@@ -252,7 +259,15 @@ def main() -> None:
 
         if args.command == "verify":
             result = verify_project(Path(args.workspace)).as_dict()
-            print(json.dumps(result, indent=2))
+            if args.language is None:
+                print(json.dumps(result, indent=2))
+            else:
+                try:
+                    print(render_verify_text(result, args.language))
+                except UnicodeEncodeError:
+                    print("PixelForge verify: use a UTF-8 terminal or omit --lang for JSON.",
+                          file=sys.stderr)
+                    raise SystemExit(2) from None
             if not result["ok"]:
                 raise SystemExit(2)
             return
