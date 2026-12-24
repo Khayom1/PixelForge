@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "seed-route",
+      "expected": {
+        "kind": "new-game",
+        "controls": "touch",
+        "layout": "portrait",
+        "tile_size": 16,
+        "genre": "puzzle",
+        "canvas_size": {"width": 192, "height": 320},
+        "palette_size": 12
+      },
+      "sections": ["core-loop", "scene-flow", "pixel-art", "viewport", "tile-grid", "genre", "logical-canvas", "palette-budget"],
+      "check_count": 8,
+      "prompts": {
+        "en": "Plan a tiny portrait pixel-art puzzle: tap tiles to guide a seed to its pot. Use a 16×16 grid, a 192×320 logical canvas and at most 12 opaque colors.\nKeep the move limit undecided. Button labels: “Start” and “Try again”.",
+        "tg": "Нақшаи бозии хурди пикселии муаммоӣ барои экрани амудӣ: бо ламс тайлҳоро тағйир дода, тухмиро ба гулдон расонед. Шабака 16×16, андозаи мантиқии тасвир 192×320 ва то 12 ранги ношаффоф.\nҲадди ҳаракатҳоро ҳоло муайян накунед. Тугмаҳо: «Оғоз» ва «Боз аз нав».",
+        "ru": "Спланируй небольшую пиксельную головоломку для вертикального экрана: касанием плиток направляем семечко в горшок. Сетка 16×16, логический холст 192×320 и не более 12 непрозрачных цветов.\nЛимит ходов пока не определяй. Кнопки: «Начать» и «Ещё раз».",
+        "uz": "Portret ekran uchun kichik pikselli boshqotirma rejasini tuz: kataklarga tegib, urug‘ni gultuvakka yetkazamiz. 16×16 katak, 192×320 mantiqiy kanvas va ko‘pi bilan 12 ta shaffof bo‘lmagan rang.\nYurishlar chegarasini hozircha belgilama. Tugmalar: «Boshlash» va «Qayta urinish».",
+        "tr": "Dikey ekrana uygun küçük bir piksel bulmacası planla: karolara dokunarak tohumu saksıya ulaştıralım. 16×16 karo ızgarası, 192×320 mantıksal tuval ve en fazla 12 opak renk.\nHamle sınırı şimdilik belirsiz kalsın. Düğmeler: “Başla” ve “Tekrar dene”.",
+        "es": "Planifica un pequeño puzle de píxeles en vertical: toca las casillas para llevar una semilla a su maceta. Cuadrícula de 16×16, lienzo lógico de 192×320 y hasta 12 colores opacos.\nDeja sin decidir el límite de movimientos. Botones: «Empezar» y «Reintentar».",
+        "fr": "Prépare le plan d'un petit puzzle en pixel art, en portrait : on touche les cases pour guider une graine vers son pot. Grille de 16×16, toile logique de 192×320 et au plus 12 couleurs opaques.\nLaisse la limite de coups à décider. Boutons : « Démarrer » et « Réessayer ».",
+        "de": "Plane ein kleines Pixelrätsel im Hochformat: Durch Antippen der Kacheln gelangt ein Samen zum Blumentopf. 16×16-Kachelraster, logische Leinwand 192×320 und höchstens 12 deckende Farben.\nLass das Zuglimit offen. Schaltflächen: „Start“ und „Erneut versuchen“.",
+        "pt": "Planeje um pequeno quebra-cabeça em pixel art na vertical: toque nas peças para levar uma semente ao vaso. Grade 16×16, tela lógica 192×320 e até 12 cores opacas.\nDeixe o limite de movimentos em aberto. Botões: «Começar» e «Tentar de novo»."
+      }
+    },
+    {
+      "id": "walk-animation",
+      "expected": {
+        "kind": "feature",
+        "controls": "both",
+        "layout": "landscape",
+        "genre": "platformer",
+        "profile": "sprite-animation"
+      },
+      "sections": ["mechanic", "compatibility", "pixel-art", "viewport", "genre", "sprite-animation"],
+      "check_count": 7,
+      "prompts": {
+        "en": "Review a feature for the existing side-scrolling platformer: plan a walk animation using the current sprite sheet and the `idle` state when movement stops. Preserve both keyboard and touch controls. Leave frame numbers and animation FPS undecided; do not create an asset.",
+        "tg": "Барои платформери мавҷуда нақшаи аниматсияи роҳгардиро аз варақи спрайтҳои ҳозира тартиб деҳ. Ҳангоми қатъи ҳаракат ҳолати `idle` баргардад. Идоракунии клавиатура ва ламсро нигоҳ дор. Рақами кадрҳо ва FPS-и аниматсия ҳоло номуайян бошанд; ассет насоз.",
+        "ru": "Подготовь план анимации ходьбы для существующего платформера с боковой прокруткой: используй текущий лист спрайтов и состояние `idle` при остановке. Сохрани клавиатуру и сенсорное управление. Номера кадров и FPS анимации пока не определяй; ассеты не создавай.",
+        "uz": "Mavjud yon tomonga siljiydigan platformer uchun yurish animatsiyasi rejasini tuz: hozirgi sprayt varag‘idan foydalan, harakat to‘xtaganda `idle` holatiga qayt. Klaviatura va sensor boshqaruvini saqla. Kadr raqamlari va animatsiya FPS qiymati ochiq qolsin; yangi asset yaratma.",
+        "tr": "Mevcut yandan kaydırmalı platform oyunu için yürüyüş animasyonunu planla: var olan sprite sayfasını kullan, hareket durunca `idle` durumuna dön. Klavye ve dokunmatik kontroller korunsun. Kare numaraları ve animasyon FPS değeri henüz belirlenmesin; yeni varlık oluşturma.",
+        "es": "Prepara un plan de animación de caminar para el plataformas lateral existente: usa la hoja de sprites actual y vuelve a `idle` cuando se detenga el movimiento. Conserva el teclado y los controles táctiles. Deja sin decidir los fotogramas y los FPS de animación; no generes recursos.",
+        "fr": "Prépare le plan d'une animation de marche pour le jeu de plateforme existant : utilise la planche de sprites actuelle et reviens à l'état `idle` à l'arrêt. Conserve les commandes clavier et tactiles. Laisse les numéros d'images et les FPS d'animation indécis ; ne crée pas de ressource.",
+        "de": "Plane eine Laufanimation für den vorhandenen seitlich scrollenden Plattformer: Nutze das aktuelle Sprite-Sheet und beim Anhalten den Zustand `idle`. Tastatur- und Touchsteuerung beibehalten. Frame-Nummern und Animations-FPS bleiben offen; keine Assets erzeugen.",
+        "pt": "Prepare um plano de animação de caminhada para o jogo de plataforma lateral existente: use a folha de sprites atual e retorne ao estado `idle` quando parar. Preserve o teclado e os controles por toque. Deixe os quadros e FPS da animação indefinidos; não crie recursos."
+      }
+    },
+    {
+      "id": "garden-tilemap",
+      "expected": {
+        "kind": "fix",
+        "controls": "keyboard",
+        "layout": "auto",
+        "genre": "top-down",
+        "profile": "tilemap"
+      },
+      "sections": ["player-observation", "smallest-change", "pixel-art", "viewport", "genre", "tilemap"],
+      "check_count": 7,
+      "prompts": {
+        "en": "In the existing top-down garden map, the player can cross a fence when approaching a corner with the arrow keys. Plan the smallest tilemap fix and boundary checks. Preserve the path and decorations; do not assume a tile size or map width.",
+        "tg": "Дар харитаи боғи бозии мавҷуда аз боло, қаҳрамон ҳангоми бо тугмаҳои тирча ба кунҷ расидан аз панҷара мегузарад. Ислоҳи хурдтарини харитаи тайлӣ ва санҷиши ҳудудро ба нақша гир. Роҳраву ороишҳоро нигоҳ дор; андозаи тайл ё паҳнои харитаро тахмин накун.",
+        "ru": "На существующей карте сада с видом сверху персонаж проходит сквозь ограду, когда стрелками подходит к углу. Спланируй минимальное исправление тайловой карты и проверку границ. Сохрани дорожку и декор; не предполагай размер тайла или ширину карты.",
+        "uz": "Mavjud yuqoridan ko‘rinadigan bog‘ xaritasida qahramon strelka tugmalari bilan burchakka yaqinlashganda to‘siqdan o‘tib ketadi. Tayl xaritasiga eng kichik tuzatish va chegara tekshiruvlarini rejalashtir. Yo‘lak va bezaklarni saqla; tayl o‘lchami yoki xarita kengligini taxmin qilma.",
+        "tr": "Mevcut üstten görünümlü bahçe haritasında karakter ok tuşlarıyla köşeye yaklaşınca çitin içinden geçiyor. En küçük karo haritası düzeltmesini ve sınır kontrollerini planla. Yolu ve süsleri koru; karo boyutunu veya harita genişliğini varsayma.",
+        "es": "En el mapa del jardín existente, visto desde arriba, el personaje atraviesa una valla al acercarse a una esquina con las flechas. Planifica la corrección mínima del mapa de casillas y las comprobaciones de límites. Conserva el camino y los adornos; no supongas el tamaño de las casillas ni el ancho del mapa.",
+        "fr": "Sur la carte du jardin existante, vue du dessus, le personnage traverse la clôture en approchant un angle avec les touches fléchées. Planifie la correction minimale de la carte de tuiles et les contrôles de limites. Préserve le chemin et les décorations ; ne suppose pas la taille des tuiles ou la largeur de la carte.",
+        "de": "Auf der vorhandenen Gartenkarte in Draufsicht gelangt die Figur durch den Zaun, wenn sie sich mit den Pfeiltasten einer Ecke nähert. Plane die kleinste Tilemap-Korrektur und Grenzprüfungen. Wege und Dekoration beibehalten; weder Kachelgröße noch Kartenbreite annehmen.",
+        "pt": "No mapa existente do jardim visto de cima, o personagem atravessa uma cerca ao se aproximar de um canto com as setas. Planeje a menor correção do mapa de ladrilhos e verificações de limites. Preserve o caminho e as decorações; não suponha o tamanho do ladrilho nem a largura do mapa."
+      }
+    }
+  ]
+}

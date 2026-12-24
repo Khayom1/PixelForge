@@ -22,6 +22,7 @@ general-purpose AI studio are not shipped.
 - [x] Bounded static project verification checks, with no installs, builds or code execution.
 - [x] Local installed CLI smoke, optional offline starter build, and a separate Chromium touch fixture.
 - [x] Configured Python unit tests, Ruff and generated Phaser build in GitHub Actions.
+- [x] Versioned multilingual prompt acceptance corpus (27 natural-language requests in nine languages; deterministic brief and scripted read-only wire checks, not actual model or game-quality benchmarking).
 
 A user-maintained `PROJECT_NOTES.md` can document decisions for the agent to
 read when instructed. It is not automatic persistent agent memory.

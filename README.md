@@ -312,6 +312,14 @@ ruff check src tests
 python scripts/smoke_no_model.py
 ```
 
+The [multilingual prompt acceptance corpus](tests/fixtures/prompt-acceptance-corpus.json)
+contains 27 benign planning requests (three scenarios in nine languages).
+Its offline tests check literal prompt preservation, explicitly chosen
+machine fields, deterministic Markdown/JSON checklists and the scripted
+read-only request wire. They are not a benchmark of model understanding,
+asset quality or gameplay performance. See
+[how to run the corpus](docs/DEVELOPMENT.md#multilingual-prompt-acceptance).
+
 The no-model smoke uses the installed CLI to generate, inspect and verify a
 disposable Phaser starter. Its optional npm-cache mode checks an offline
 production build; it does not play the game. The

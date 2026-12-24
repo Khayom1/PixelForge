@@ -66,6 +66,52 @@ for the Python-only checks.
 CI tests Python 3.11–3.13 and builds a real Phaser project.
 
 
+## Multilingual prompt acceptance
+
+The versioned [prompt acceptance corpus](../tests/fixtures/prompt-acceptance-corpus.json)
+provides three ordinary 2D pixel-art planning scenarios, each with a
+localized natural-language request in English, Tajik, Russian, Uzbek Latin,
+Turkish, Spanish, French, German and Portuguese (27 prompts total):
+
+| Scenario | Explicit work type / controls | Acceptance focus |
+|---|---|---|
+| Seed route | New game / touch | Portrait puzzle, 16×16 tile grid, 192×320 logical canvas, 12-color budget; eight unchecked acceptance items. Multiline request preserves the localized button labels. |
+| Walk animation | Feature / both | Existing landscape platformer and explicit sprite-animation planning profile; seven unchecked items. Frame numbers and animation FPS are not inferred. |
+| Garden tilemap | Fix / keyboard | Existing top-down map and explicit tilemap planning profile; seven unchecked items. No inferred tile size or map dimensions. |
+
+Run from a source checkout with the development test dependencies installed:
+
+```bash
+python -m pytest tests/test_prompt_acceptance_corpus.py
+```
+
+The 55 cases consist of one corpus integrity test, 27 deterministic
+`brief` cases and 27 scripted read-only `ask` cases. The corpus declares
+canonical human-selected options, section IDs and expected acceptance-item
+counts. Tests compare those against the real CLI result, verify unchanged
+Unicode request text through inline input and UTF-8 stdin (including an
+optional stream BOM), compare JSON bytes across input routes, and check
+Markdown's literal request block and unchecked items. They verify that
+a brief does not access a workspace or model or create project files.
+Unspecified dimensions remain unspecified, rather than treating words
+in the prompt as executable instructions.
+
+For the read-only path, the existing provider transport is intercepted:
+the tests compare the actual serialized user message and the two guarded
+read tool schemas, with a scripted reply. No credential, real provider,
+network, file edit, game asset, build, gameplay or device test is needed.
+The fixture does not evaluate the provider's linguistic understanding or
+the quality of its proposed solution. It is an acceptance regression set,
+not a model benchmark, native-speaker translation certification or
+game-quality score.
+
+Use a source checkout for the fixture and tests; they are not installed
+as runtime commands or game data. When adding a scenario, keep its
+explicit options and expected fields separate from the original request,
+leave undecided quantities open, and provide all nine localized prompts.
+Keep the checks unchecked: an acceptable planning draft is not implemented
+gameplay.
+
 ## Optional browser fixture
 
 The [Phaser touch regression](../tests/phaser-touch.md) explains the optional local Chromium fixture.
