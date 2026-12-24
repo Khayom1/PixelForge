@@ -6,7 +6,7 @@ the optional model-assisted steps are deliberately separate.
 
 [English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [Oʻzbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az) · [简体中文](#zh) · [हिन्दी](#hi) · [日本語](#ja)
 
-[Install PixelForge](../README.md#quick-start) · [Detailed agent workflow](AGENT_WORKFLOW.md) · [Optional model steps A–C](#optional-model-steps)
+[Install PixelForge](../README.md#quick-start) · [Detailed agent workflow](AGENT_WORKFLOW.md) · [Optional model steps A–C](#optional-model-steps) · [Save localized text as UTF-8](UTF8_OUTPUT.md)
 
 ## Check installed features
 
