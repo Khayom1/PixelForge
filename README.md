@@ -59,7 +59,7 @@ pixelforge guide --lang tg
 
 The guide lists example commands and distinguishes offline steps from
 model-assisted steps. It does not run the examples, inspect a project or
-read model settings. Use any of the nine languages listed below.
+read model settings. Use a supported locale listed by `pixelforge guide --help`.
 
 Start with an editable, deterministic brief, not a model answer:
 
@@ -79,13 +79,25 @@ Use `--lang` (or `--language`) to choose human-facing brief messages:
 pixelforge brief --lang tg --kind new-game --controls touch --format markdown --prompt "Бозии хурди ҷамъ кардани ситораҳо."
 ```
 
-Supported guide, brief and opt-in configuration/static-verification text
-languages: English (`en`), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`),
-Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese
-(`pt`). Guide/brief default to English; `check-config` and `verify` default
-to full JSON, not localized text. Briefs preserve the original request and
-canonical machine-readable fields. CLI help, flags and errors stay English;
-this does not translate model replies or generated game text.
+This source revision supports 12 languages for the static guide, deterministic
+briefs (including all four planning profiles), and opt-in human-readable
+configuration and static verification summaries: English (`en`), Tajik (`tg`),
+Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French
+(`fr`), German (`de`), Portuguese (`pt`), Italian (`it`), Indonesian (`id`)
+and Azerbaijani Latin (`az`). Check the installed command's `--help` if
+using an older revision. For example, draft an Italian brief:
+
+```bash
+pixelforge brief --lang it --kind new-game --controls touch --layout portrait --tile-size 16 --genre puzzle --canvas-size 192x320 --palette-size 12 --format markdown --prompt "Pianifica un piccolo rompicapo in pixel art: porta il seme al vaso."
+```
+
+This is an editable plan with eight unchecked acceptance items, not a built
+or tested puzzle game. Guide/brief default to English; `check-config` and
+`verify` default to full JSON, not localized text. Briefs preserve the original
+request and canonical machine-readable fields. CLI help, flags and errors stay
+English; this does not translate model replies or generated game text. The
+localization tests check catalog completeness and behavior, not native-speaker
+editorial certification.
 
 For a sprite animation change, choose its planning profile explicitly if
 `pixelforge brief --help` lists `--profile`:
@@ -184,8 +196,8 @@ privately in the environment if your provider requires them. Do not put API keys
 in generated games or committed files. `check-config` checks local settings only;
 it does not validate credentials or model availability. It keeps JSON output
 by default; use `pixelforge check-config --lang tg` (or `--language tg`)
-for a readable status in any of the nine languages above. The localized view
-does not expose raw model names, endpoint values or credentials. Exit statuses
+for a readable status in a language listed by `check-config --help`. The
+localized view does not expose raw model names, endpoint values or credentials. Exit statuses
 and validation remain unchanged: 0 if settings pass local checks, 2 if they
 need changes. Optional
 `pixelforge diagnose` makes real requests to your configured endpoint and may
@@ -245,8 +257,8 @@ offline brief or guarantee that the code builds.
 | `pixelforge brief --prompt "..."` | Editable offline design and acceptance checklist; JSON or Markdown | None |
 | `pixelforge init --name "My Game" --output ./my-game` | Generate a new Phaser 3 starter | None |
 | `pixelforge inspect --workspace ./my-game --json` | Bounded project-relative file list | None |
-| `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or nine-language text with `--lang` | None |
-| `pixelforge check-config` | Check model settings locally; default JSON or nine-language text with `--lang`; exit 2 if settings need changes | None |
+| `pixelforge verify --workspace ./my-game` | Read-only static project verification; full JSON or localized text with `--lang` | None |
+| `pixelforge check-config` | Check model settings locally; default JSON or localized text with `--lang`; exit 2 if settings need changes | None |
 | `pixelforge diagnose` | Probe configured provider capabilities | Real provider requests |
 | `pixelforge ask --read-only --workspace ./my-game --prompt "..."` | Model-assisted review of an existing project | Yes |
 | `pixelforge ask --read-only --review-evidence --workspace ./my-game --prompt "..."` | Same review, with fixed aggregate JSON evidence on stderr | Yes |
@@ -279,7 +291,7 @@ build or validity check.
 Run `pixelforge verify --workspace ./star-runner` before installing dependencies. By default it prints full JSON with an overall `ok` value and individual `checks`, each with a name, result and detail.
 
 If `pixelforge verify --help` lists `--lang`, choose a compact human-readable
-summary in any of the nine supported languages:
+summary in a language listed by `verify --help`:
 
 ```bash
 pixelforge verify --workspace ./star-runner --lang tg
@@ -365,11 +377,14 @@ python scripts/smoke_no_model.py
 ```
 
 The [multilingual prompt acceptance corpus](tests/fixtures/prompt-acceptance-corpus.json)
-contains 27 benign planning requests (three scenarios in nine languages).
+contains 36 benign planning requests (three scenarios in 12 languages).
 Its offline tests check literal prompt preservation, explicitly chosen
 machine fields, deterministic Markdown/JSON checklists and the scripted
-read-only request wire. They are not a benchmark of model understanding,
-asset quality or gameplay performance. See
+read-only request wire. The full test matrix requires all 12 brief locales;
+the documented older nine-locale baseline mode explicitly checks rejection
+of unsupported extra brief languages while retaining all 36 wire cases. These
+tests are not a benchmark of model understanding, asset quality or gameplay
+performance. See
 [how to run the corpus](docs/DEVELOPMENT.md#multilingual-prompt-acceptance).
 
 The no-model smoke uses the installed CLI to generate, inspect and verify a

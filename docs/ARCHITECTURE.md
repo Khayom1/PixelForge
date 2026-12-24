@@ -6,19 +6,21 @@ application-owned.
 
 ## Command paths
 
-- **Offline:** `guide` prints static example commands in nine languages
-  without executing them or reading project/model settings. `brief` produces
-  a deterministic design checklist with an optional human-facing language
-  and explicit sprite-animation, tilemap, scene-flow or input-accessibility
-  planning profile; `init` generates a Phaser starter; `inspect` and `verify`
-  are bounded, read-only project checks. The verifier defaults to full JSON.
-  An explicit `verify --lang` projects the same recorded outcome into one
-  of nine human languages with known-check passes, failures and advisories.
-  It does not run additional checks, re-evaluate the gate, print raw details
-  or read model settings. Early-exit checks remain unrun. `check-config` validates local model settings without
-  verifying credentials or availability. Its default JSON is unchanged;
-  explicit `--lang` presents the same four recognized checks in nine
-  languages, without echoing raw setting values. None contacts a model.
+- **Offline:** `guide` prints static example commands in 12 languages without
+  executing them or reading project/model settings. `brief` produces a
+  deterministic design checklist in the same 12 languages with explicit
+  sprite-animation, tilemap, scene-flow or input-accessibility planning profiles.
+  Each command has its own supported-locale registry; the guide's brief example
+  follows actual brief availability. `init` generates a Phaser starter;
+  `inspect` and `verify` are bounded, read-only project checks. The verifier
+  defaults to full JSON. An explicit `verify --lang` projects the same recorded
+  outcome into one of 12 human-facing languages with known-check passes,
+  failures and advisories. It does not run additional checks, re-evaluate the
+  gate, print raw details or read model settings. Early-exit checks remain
+  unrun. `check-config` validates local model settings without verifying
+  credentials or availability. Its default JSON is unchanged; explicit
+  `--lang` presents the same four recognized checks in 12 languages, without
+  echoing raw setting values. None contacts a model.
 - **Provider diagnostics:** `diagnose` makes bounded capability requests to
   the configured endpoint. It does not run the agent loop; it does not prove
   that a particular model can reliably use tools.
@@ -77,7 +79,7 @@ correctly. Use the separate verification and local build steps.
 |---|---|
 | `brief.py` | Offline planning/checklist generation, including explicitly selected planning profiles |
 | `command_guide.py` | Static localized command examples, no command execution or provider requests |
-| `brief_i18n.py` | Human-facing localized brief text; canonical fields and request preserved |
+| `brief_i18n.py`, `brief_i18n_extra.py` | Complete local brief catalogs in 12 languages; canonical fields and request preserved |
 | `provider.py` | Chat-completions transport and response parsing; compatible tool-capable model required for agent tooling |
 | `prompts.py` | Specialized 2D-game and review system prompts |
 | `runtime.py` | Bounded agent loop, tool dispatch and normal-run tracing |

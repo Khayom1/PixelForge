@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from pixelforge import cli
-from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 
 _TITLES = {
@@ -20,11 +19,14 @@ _TITLES = {
     "fr": "guide local des commandes",
     "de": "lokaler Befehlsleitfaden",
     "pt": "guia local de comandos",
+    "it": "guida locale ai comandi",
+    "id": "panduan perintah lokal",
+    "az": "yerli əmrlər üzrə bələdçi",
 }
 
 
-def test_guide_supports_same_nine_explicit_languages_as_brief():
-    assert GUIDE_LANGUAGES == tuple(BRIEF_LANGUAGES) == tuple(_TITLES)
+def test_guide_supports_its_explicit_languages():
+    assert GUIDE_LANGUAGES == tuple(_TITLES)
     assert render_command_guide() == render_command_guide("en")
 
 
@@ -42,7 +44,7 @@ def test_guide_commands_stay_valid_and_deterministic(language, capsys):
     ]
     parser = cli.build_parser()
     parsed = [parser.parse_args(args[1:]) for args in commands[:-1]]
-    assert parsed[0].language == language
+    assert parsed[0].language == (language if language in cli.BRIEF_LANGUAGES else "en")
     assert parsed[0].prompt == "A 2D garden puzzle"
     assert parsed[0].format == "markdown"
     assert parsed[1].output == "./my-game"
@@ -54,6 +56,25 @@ def test_guide_commands_stay_valid_and_deterministic(language, capsys):
         parser.parse_args(commands[-1][1:])
     assert help_exit.value.code == 0
     assert "--language" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("language", "fallback"), [
+    ("it", "Questa versione di brief non supporta ancora l’italiano; l’esempio usa l’inglese."),
+    ("id", "Versi brief ini belum mendukung bahasa Indonesia; contoh memakai bahasa Inggris."),
+    ("az", "Bu brief versiyası hələ Azərbaycan dilini dəstəkləmir; nümunə ingiliscədir."),
+])
+def test_guide_brief_example_reflects_actual_locale_availability(language, fallback, monkeypatch):
+    # The guide surface can be shipped independently of the brief locale catalog.
+    # A supported-language list, not a project/model probe, determines the example.
+    supported = tuple(code for code in cli.BRIEF_LANGUAGES if code != language)
+    monkeypatch.setattr("pixelforge.command_guide.BRIEF_LANGUAGES", supported)
+    limited = render_command_guide(language)
+    assert 'pixelforge brief --prompt "A 2D garden puzzle" --lang en --format markdown' in limited
+    assert fallback in limited
+    monkeypatch.setattr("pixelforge.command_guide.BRIEF_LANGUAGES", (*supported, language))
+    expanded = render_command_guide(language)
+    assert fallback not in expanded
+    assert expanded == limited.replace("--lang en --format markdown", f"--lang {language} --format markdown").replace(" " + fallback, "")
 
 
 @pytest.mark.parametrize("language", GUIDE_LANGUAGES)

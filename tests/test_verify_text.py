@@ -21,6 +21,9 @@ _TITLES = {
     "fr": "vérification statique du projet",
     "de": "statische Projektprüfung",
     "pt": "verificação estática do projeto",
+    "it": "verifica statica del progetto",
+    "id": "verifikasi statis proyek",
+    "az": "layihənin statik yoxlanışı",
 }
 _LABELS = {
     "en": ("PASS", "FAIL", "ADVISORY"),
@@ -32,6 +35,9 @@ _LABELS = {
     "fr": ("RÉUSSI", "ÉCHEC", "RECOMMANDATION"),
     "de": ("BESTANDEN", "FEHLER", "EMPFEHLUNG"),
     "pt": ("APROVADO", "FALHA", "RECOMENDAÇÃO"),
+    "it": ("SUPERATO", "NON SUPERATO", "RACCOMANDAZIONE"),
+    "id": ("LULUS", "GAGAL", "REKOMENDASI"),
+    "az": ("KEÇDİ", "KEÇMƏDİ", "TÖVSİYƏ"),
 }
 _CASES = ("healthy", "advisory", "blocked", "unknown", "invalid-json", "javascript")
 
