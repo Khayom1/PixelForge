@@ -24,6 +24,16 @@ MAX_TOOL_RESULT_BYTES = 256 * 1024
 MAX_TOTAL_RESULT_BYTES = 1024 * 1024
 
 
+def validate_user_prompt(prompt: str) -> None:
+    """Validate request text before starting an agent run or creating a workspace."""
+    if not isinstance(prompt, str):
+        raise TypeError("Prompt must be text.")
+    if not prompt.strip():
+        raise ValueError("Prompt cannot be empty.")
+    if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+        raise ValueError("Prompt exceeds the 64 KiB limit.")
+
+
 class Provider(Protocol):
     def complete(
         self,
@@ -149,12 +159,7 @@ class AgentRuntime:
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
-        if not isinstance(prompt, str):
-            raise TypeError("Prompt must be text.")
-        if not prompt.strip():
-            raise ValueError("Prompt cannot be empty.")
-        if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
-            raise ValueError("Prompt exceeds the 64 KiB limit.")
+        validate_user_prompt(prompt)
         if system_prompt is not None and not isinstance(system_prompt, str):
             raise TypeError("System prompt must be text.")
         if (
