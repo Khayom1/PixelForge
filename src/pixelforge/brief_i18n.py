@@ -115,6 +115,12 @@ profile.tilemap.decide|For the requested tilemap, specify logical tile width and
 profile.tilemap.existing|Confirm the existing map format, tileset IDs, grid origin, layer order and collision rules before making changes; preserve unrelated layers and map data.
 profile.tilemap.grid_check|At the intended viewport, check adjacent tile edges and layer alignment, correct tileset IDs, and absence of unintended gaps or offsets. When importing, verify import alignment with the source grid and layer roles.
 profile.tilemap.collision_check|For movement or tile interactions in scope, test permitted and blocked cells and the applicable map boundary; ensure decorative layers do not introduce unintended collisions.
+profile.scene-flow.label|Scene flow and lifecycle
+section.scene-lifecycle|Scene lifecycle
+profile.scene-flow.decide|Name the requested scene roles and keys (menu, play, pause or result only if in scope). Specify entry and exit triggers, transitions, and state ownership by scenes or shared session; decide how input handlers are attached and released. Determine which round state resets and which session state persists through transitions or restart. Plan pause and resume only if supported, including time and held-input behavior. Leave undecided scenes and state values open.
+profile.scene-flow.existing|Confirm existing scene keys, lifecycle hooks, transitions and state ownership before any change; preserve unrelated scenes, assets and controls.
+profile.scene-flow.transition_check|Exercise each approved entry and exit trigger and transition; check that the intended scene receives input and there are no unintended overlapping scenes or duplicate input handlers.
+profile.scene-flow.state_check|For relevant transitions, restart and resume, verify which round state resets and which session state persists; check for stale input or unintended loss or duplication of unrelated state.
 """),
     "tg": _catalog("""
 step.new-game.core-loop|Як амали такрории бозингар, ҳадафи он ва бозхӯрди фавриро муайян кунед.
@@ -213,6 +219,12 @@ profile.tilemap.decide|Барои харитаи тайлии дархостшу
 profile.tilemap.existing|Пеш аз тағйирот формати харитаи мавҷуда, шиносаҳои тайлҳо, нуқтаи ибтидои шабака, тартиби қабатҳо ва қоидаҳои бархӯрдро тасдиқ кунед; қабатҳо ва маълумоти харитаи ба ин кор иртиботнадоштаро нигоҳ доред.
 profile.tilemap.grid_check|Дар андозаи пешбинишудаи намоиш канорҳои тайлҳои ҳамсоя ва ҳамсафии қабатҳо, дурустии шиносаҳои тайлҳо ва набудани фосила ё ҷойивазшавии номатлубро санҷед. Ҳангоми воридкунӣ ҳамоҳангиро бо шабака ва вазифаи қабатҳои манбаъ тасдиқ кунед.
 profile.tilemap.collision_check|Барои ҳаракат ё амал бо тайлҳо дар доираи дархост ҳуҷайраҳои иҷозатдодашуда ва басташуда ва ҳудуди дахлдори харитаро санҷед; боварӣ ҳосил кунед, ки қабатҳои ороишӣ бархӯрди номатлуб ба вуҷуд намеоранд.
+profile.scene-flow.label|Гузариш ва давраи кори саҳнаҳо
+section.scene-lifecycle|Давраи кори саҳнаҳо
+profile.scene-flow.decide|Вазифа ва калидҳои саҳнаҳои дархостшударо номбар кунед (меню, бозӣ, таваққуф ё натиҷа танҳо агар дар доираи дархост бошанд). Сабаби воридшавӣ ва баромадан, гузаришҳо ва масъулияти нигоҳ доштани ҳолатро дар саҳна ё сессияи умумӣ муайян кунед; тарзи пайваст ва ҷудо кардани коркардкунандагони идоракуниро интихоб кунед. Муайян кунед, ки ҳангоми гузариш ё оғози дубора кадом ҳолати даври бозӣ аз нав танзим мешавад ва кадом ҳолати сессия нигоҳ дошта мешавад. Таваққуф ва идомаро танҳо агар пешбинӣ шуда бошанд ба нақша гиред, аз ҷумла рафтори вақт ва тугмаҳои нигоҳдошташуда. Саҳнаҳо ва қиматҳои ҳолати ҳанӯз муайяннашударо худсарона интихоб накунед.
+profile.scene-flow.existing|Пеш аз тағйирот калидҳои саҳнаҳои мавҷуда, нуқтаҳои давраи кор, гузаришҳо ва масъулияти нигоҳдории ҳолатро тасдиқ кунед; саҳнаҳо, дороиҳо ва идоракунии ба ин кор иртиботнадоштаро нигоҳ доред.
+profile.scene-flow.transition_check|Ҳар сабаби тасдиқшудаи воридшавӣ, баромадан ва гузаришро санҷед; боварӣ ҳосил кунед, ки саҳнаи пешбинишуда идоракуниро қабул мекунад ва саҳнаҳои болои ҳам ё коркардкунандагони такрории номатлуб вуҷуд надоранд.
+profile.scene-flow.state_check|Дар гузаришҳо, оғози дубора ва идомаи дахлдор тасдиқ кунед, ки кадом ҳолати давр аз нав танзим ва кадом ҳолати сессия нигоҳ дошта мешавад; идоракунии дармонда, гумшавӣ ё такрори номатлуби дигар ҳолати бозиро санҷед.
 """),
     "ru": _catalog("""
 step.new-game.core-loop|Выберите одно повторяющееся действие игрока, его цель и мгновенную обратную связь.
@@ -311,6 +323,12 @@ profile.tilemap.decide|Для запрошенной тайловой карты
 profile.tilemap.existing|До изменений подтвердите существующий формат карты, идентификаторы тайлов, начало сетки, порядок слоёв и правила столкновений; сохраните не относящиеся к задаче слои и данные карты.
 profile.tilemap.grid_check|При целевом размере области просмотра проверьте соседние края тайлов, выравнивание слоёв, правильность идентификаторов и отсутствие нежелательных зазоров или смещений. При импорте проверьте совмещение с исходной сеткой и назначение слоёв.
 profile.tilemap.collision_check|Для движения или действий с тайлами в рамках задачи проверьте разрешённые и заблокированные клетки и соответствующую границу карты; убедитесь, что декоративные слои не создают нежелательных столкновений.
+profile.scene-flow.label|Переходы и жизненный цикл сцен
+section.scene-lifecycle|Жизненный цикл сцен
+profile.scene-flow.decide|Назовите роли и ключи запрошенных сцен (меню, игра, пауза или результат только если входят в задачу). Определите триггеры входа и выхода, переходы и владельца состояния в сцене или общей сессии; решите, как подключаются и отключаются обработчики ввода. Уточните, какое состояние раунда сбрасывается и какое состояние сессии сохраняется при переходах или перезапуске. Планируйте паузу и продолжение только если они поддерживаются, включая поведение времени и удерживаемого ввода. Оставьте нерешённые сцены и значения состояния открытыми.
+profile.scene-flow.existing|До изменений подтвердите существующие ключи сцен, точки жизненного цикла, переходы и владельца состояния; сохраните не относящиеся к задаче сцены, ресурсы и управление.
+profile.scene-flow.transition_check|Выполните каждый согласованный триггер входа, выхода и перехода; проверьте, что ввод получает нужная сцена и нет непредусмотренного наложения сцен или дублирования обработчиков ввода.
+profile.scene-flow.state_check|При нужных переходах, перезапуске и продолжении проверьте, какое состояние раунда сбрасывается и какое состояние сессии сохраняется; убедитесь в отсутствии залипшего ввода, непредусмотренной потери или дублирования постороннего состояния.
 """),
     "uz": _catalog("""
 step.new-game.core-loop|O‘yinchining takrorlanadigan bitta harakatini, uning maqsadini va darhol qaytariladigan javobni belgilang.
@@ -409,6 +427,12 @@ profile.tilemap.decide|So‘ralgan tayl xaritasi uchun taylning mantiqiy eni va 
 profile.tilemap.existing|O‘zgartirishdan oldin mavjud xarita formati, tayl identifikatorlari, to‘r boshlanish nuqtasi, qatlamlar tartibi va to‘qnashuv qoidalarini tasdiqlang; vazifaga aloqasiz qatlamlar va xarita ma’lumotlarini saqlang.
 profile.tilemap.grid_check|Mo‘ljallangan ko‘rinish o‘lchamida qo‘shni tayl chetlari va qatlamlarning tekislanishini, tayl identifikatorlari to‘g‘riligini hamda keraksiz bo‘shliq yoki siljish yo‘qligini tekshiring. Importda manba to‘ri va qatlam vazifalariga moslashni tekshiring.
 profile.tilemap.collision_check|Vazifaga tegishli harakat yoki tayl amallarida ruxsat etilgan va to‘silgan kataklarni hamda mos xarita chegarasini sinang; bezak qatlamlari keraksiz to‘qnashuvlarga sabab bo‘lmasin.
+profile.scene-flow.label|Sahnalar ketma-ketligi va hayot sikli
+section.scene-lifecycle|Sahnalar hayot sikli
+profile.scene-flow.decide|So‘ralgan sahnalarning vazifalari va kalitlarini belgilang (menyu, o‘yin, pauza yoki natija faqat vazifaga kirsa). Kirish va chiqish shartlarini, o‘tishlarni va holat sahna yoki umumiy seansga tegishli ekanini aniqlang; kiritish ishlovchilari qanday ulanib va uzilishini belgilang. O‘tish yoki qayta boshlashda qaysi raund holatlari boshlang‘ich holatga qaytarilishi va qaysi seans holatlari saqlanishini aniqlang. Pauza va davom etishni faqat qo‘llansa, vaqt va ushlab turilgan boshqaruvning xatti-harakatlari bilan rejalang. Hali aniqlanmagan sahna va holat qiymatlarini ochiq qoldiring.
+profile.scene-flow.existing|O‘zgartirishdan oldin mavjud sahna kalitlari, hayot sikli nuqtalari, o‘tishlar va holat egasini tasdiqlang; vazifaga aloqasiz sahnalar, resurslar va boshqaruvni saqlang.
+profile.scene-flow.transition_check|Har bir tasdiqlangan kirish, chiqish va o‘tish shartini bajaring; kiritish tegishli sahnaga yetishini, keraksiz ustma-ust sahnalar yoki takroriy kiritish ishlovchilari yo‘qligini tekshiring.
+profile.scene-flow.state_check|Tegishli o‘tish, qayta boshlash va davom etishda qaysi raund holati boshlang‘ich holatga qaytarilishi va qaysi seans holati saqlanishini tekshiring; qotib qolgan boshqaruv hamda boshqa holatlarning keraksiz yo‘qolishi yoki takrorlanishini tekshiring.
 """),
     "tr": _catalog("""
 step.new-game.core-loop|Tekrarlanan bir oyuncu eylemini, hedefini ve anlık geri bildirimini belirleyin.
@@ -507,6 +531,12 @@ profile.tilemap.decide|İstenen karo haritası için mantıksal karo genişliği
 profile.tilemap.existing|Değişiklikten önce mevcut harita biçimini, karo kimliklerini, ızgara başlangıcını, katman sırasını ve çarpışma kurallarını doğrulayın; ilgisiz katmanları ve harita verilerini koruyun.
 profile.tilemap.grid_check|Hedef görüntü alanında komşu karo kenarlarını, katman hizalamasını, doğru karo kimliklerini ve istenmeyen boşluk veya kayma olmadığını kontrol edin. İçe aktarmada kaynak ızgarası ve katman görevleriyle hizalamayı doğrulayın.
 profile.tilemap.collision_check|Kapsamdaki hareket veya karo etkileşimleri için izin verilen ve engelli hücreleri ve ilgili harita sınırını test edin; dekoratif katmanların istenmeyen çarpışmalara yol açmadığından emin olun.
+profile.scene-flow.label|Sahne akışı ve yaşam döngüsü
+section.scene-lifecycle|Sahne yaşam döngüsü
+profile.scene-flow.decide|İstenen sahnelerin rollerini ve anahtarlarını belirtin (menü, oyun, duraklatma veya sonuç yalnızca kapsamdaysa). Giriş ve çıkış tetikleyicilerini, geçişleri ve durumun sahneye ya da ortak oturuma ait olmasını belirleyin; girdi işleyicilerinin nasıl bağlanıp kaldırılacağına karar verin. Geçişlerde veya yeniden başlatmada hangi tur durumunun sıfırlanacağını ve hangi oturum durumunun korunacağını belirleyin. Duraklatma ve devam etmeyi yalnızca destekleniyorsa, zaman ve basılı tutulan girdilerin davranışıyla birlikte planlayın. Kararlaştırılmamış sahneleri ve durum değerlerini açık bırakın.
+profile.scene-flow.existing|Değişiklikten önce mevcut sahne anahtarlarını, yaşam döngüsü noktalarını, geçişleri ve durum sahipliğini doğrulayın; ilgisiz sahneleri, varlıkları ve kontrolleri koruyun.
+profile.scene-flow.transition_check|Onaylanan her giriş, çıkış tetikleyicisini ve geçişi uygulayın; girdiyi hedef sahnenin aldığını, istenmeyen üst üste sahneler veya yinelenen girdi işleyicileri bulunmadığını kontrol edin.
+profile.scene-flow.state_check|İlgili geçişler, yeniden başlatma ve devam etmede hangi tur durumunun sıfırlandığını ve hangi oturum durumunun korunduğunu doğrulayın; takılı kalan girdiyi veya ilgisiz durumun istenmeden kaybolmasını ya da yinelenmesini kontrol edin.
 """),
     "es": _catalog("""
 step.new-game.core-loop|Elige una acción repetida del jugador, su objetivo y la respuesta inmediata del juego.
@@ -605,6 +635,12 @@ profile.tilemap.decide|Para el mapa de teselas solicitado, define el ancho y alt
 profile.tilemap.existing|Antes de modificar, confirma el formato del mapa existente, los identificadores de teselas, el origen de la cuadrícula, el orden de capas y las reglas de colisión; conserva las capas y datos del mapa ajenos al cambio.
 profile.tilemap.grid_check|Al tamaño de visualización previsto, comprueba los bordes de teselas adyacentes, la alineación de capas, la corrección de los identificadores y la ausencia de huecos o desplazamientos involuntarios. Si importas, verifica la alineación con la cuadrícula y funciones de capas de origen.
 profile.tilemap.collision_check|Para el movimiento o las interacciones con teselas en alcance, prueba las celdas permitidas y bloqueadas y el límite del mapa correspondiente; asegúrate de que las capas decorativas no generen colisiones involuntarias.
+profile.scene-flow.label|Flujo y ciclo de vida de escenas
+section.scene-lifecycle|Ciclo de vida de escenas
+profile.scene-flow.decide|Nombra las funciones y claves de las escenas solicitadas (menú, juego, pausa o resultado solo si están en el alcance). Especifica los activadores de entrada y salida, las transiciones y qué escena o sesión compartida posee el estado; decide cómo se conectan y liberan los manejadores de entrada. Determina qué estado de la ronda se restablece y qué estado de sesión permanece durante transiciones o reinicios. Planifica pausa y reanudación solo si se admiten, incluido el comportamiento del tiempo y de entradas mantenidas. Deja abiertas las escenas y los valores de estado sin decidir.
+profile.scene-flow.existing|Antes de modificar, confirma las claves de escenas existentes, los puntos del ciclo de vida, las transiciones y la propiedad del estado; conserva escenas, recursos y controles ajenos al cambio.
+profile.scene-flow.transition_check|Ejecuta cada activador de entrada, salida y transición aprobado; comprueba que la escena prevista recibe la entrada y que no hay superposición involuntaria de escenas ni manejadores de entrada duplicados.
+profile.scene-flow.state_check|En las transiciones, reinicios y reanudaciones pertinentes, verifica qué estado de ronda se restablece y qué estado de sesión permanece; comprueba que no haya entradas atascadas ni pérdida o duplicación involuntaria de otros estados.
 """),
     "fr": _catalog("""
 step.new-game.core-loop|Choisissez une action répétée du joueur, son objectif et son retour immédiat.
@@ -703,6 +739,12 @@ profile.tilemap.decide|Pour la carte de tuiles demandée, définissez la largeur
 profile.tilemap.existing|Avant toute modification, confirmez le format de carte existant, les identifiants des tuiles, l’origine de la grille, l’ordre des couches et les règles de collision ; préservez les couches et données de carte hors du périmètre.
 profile.tilemap.grid_check|À la taille d’affichage prévue, vérifiez les bords des tuiles adjacentes, l’alignement des couches, les identifiants corrects et l’absence d’espaces ou de décalages involontaires. En cas d’importation, vérifiez l’alignement avec la grille et les rôles des couches source.
 profile.tilemap.collision_check|Pour les déplacements ou interactions avec les tuiles concernés, testez les cellules autorisées et bloquées et la limite de carte pertinente ; assurez-vous que les couches décoratives n’introduisent pas de collisions involontaires.
+profile.scene-flow.label|Enchaînement et cycle de vie des scènes
+section.scene-lifecycle|Cycle de vie des scènes
+profile.scene-flow.decide|Nommez les rôles et les clés des scènes demandées (menu, jeu, pause ou résultat uniquement si concernés). Définissez les déclencheurs d’entrée et de sortie, les transitions et la responsabilité de l’état par scène ou session partagée ; décidez comment les gestionnaires d’entrée sont attachés et libérés. Déterminez quel état de manche est réinitialisé et quel état de session est conservé lors des transitions ou du redémarrage. Prévoyez pause et reprise uniquement si prises en charge, y compris le comportement du temps et des entrées maintenues. Laissez ouvertes les scènes et valeurs d’état non décidées.
+profile.scene-flow.existing|Avant toute modification, confirmez les clés de scènes existantes, les points du cycle de vie, les transitions et la responsabilité de l’état ; préservez les scènes, ressources et commandes hors périmètre.
+profile.scene-flow.transition_check|Testez chaque déclencheur d’entrée et de sortie et chaque transition approuvés ; vérifiez que la scène prévue reçoit les entrées et qu’il n’y a ni chevauchement de scènes involontaire ni gestionnaires d’entrée en double.
+profile.scene-flow.state_check|Lors des transitions, redémarrages et reprises pertinents, vérifiez quel état de manche est réinitialisé et quel état de session reste conservé ; contrôlez les entrées bloquées et toute perte ou duplication involontaire d’autres états.
 """),
     "de": _catalog("""
 step.new-game.core-loop|Wähle eine wiederkehrende Spieleraktion, ihr Ziel und die unmittelbare Rückmeldung aus.
@@ -801,6 +843,12 @@ profile.tilemap.decide|Legen Sie für die angeforderte Kachelkarte die logische 
 profile.tilemap.existing|Bestätigen Sie vor Änderungen das vorhandene Kartenformat, die Kachelkennungen, den Gitterursprung, die Ebenenreihenfolge und die Kollisionsregeln; erhalten Sie nicht betroffene Ebenen und Kartendaten.
 profile.tilemap.grid_check|Prüfen Sie in der vorgesehenen Darstellungsgröße benachbarte Kachelkanten, Ebenenausrichtung, korrekte Kachelkennungen und das Fehlen unbeabsichtigter Lücken oder Versätze. Überprüfen Sie beim Import die Ausrichtung mit Quellgitter und Ebenenaufgaben.
 profile.tilemap.collision_check|Testen Sie bei betroffener Bewegung oder Kachelinteraktion erlaubte und blockierte Zellen sowie die relevante Kartengrenze; stellen Sie sicher, dass dekorative Ebenen keine unbeabsichtigten Kollisionen verursachen.
+profile.scene-flow.label|Szenenablauf und Lebenszyklus
+section.scene-lifecycle|Szenenlebenszyklus
+profile.scene-flow.decide|Benennen Sie die Rollen und Schlüssel der angeforderten Szenen (Menü, Spiel, Pause oder Ergebnis nur, wenn sie zum Auftrag gehören). Legen Sie Eintritts- und Austrittsauslöser, Übergänge und die Zustandsverantwortung der Szenen oder einer gemeinsamen Sitzung fest; entscheiden Sie, wie Eingabehandler verbunden und entfernt werden. Bestimmen Sie, welcher Rundenzustand bei Übergängen oder Neustart zurückgesetzt wird und welcher Sitzungszustand erhalten bleibt. Planen Sie Pause und Fortsetzung nur, wenn unterstützt, einschließlich Zeitverhalten und gehaltener Eingaben. Lassen Sie unentschiedene Szenen und Zustandswerte offen.
+profile.scene-flow.existing|Bestätigen Sie vor Änderungen die vorhandenen Szenenschlüssel, Lebenszykluspunkte, Übergänge und Zustandsverantwortung; erhalten Sie nicht betroffene Szenen, Ressourcen und Steuerungen.
+profile.scene-flow.transition_check|Führen Sie jeden genehmigten Eintritts- und Austrittsauslöser und Übergang aus; prüfen Sie, dass die vorgesehene Szene Eingaben empfängt und keine unbeabsichtigt überlappenden Szenen oder doppelten Eingabehandler vorhanden sind.
+profile.scene-flow.state_check|Überprüfen Sie bei relevanten Übergängen, Neustart und Fortsetzung, welcher Rundenzustand zurückgesetzt wird und welcher Sitzungszustand erhalten bleibt; prüfen Sie hängende Eingaben und unbeabsichtigten Verlust oder Duplizieren anderer Spielzustände.
 """),
     "pt": _catalog("""
 step.new-game.core-loop|Escolha uma ação repetida do jogador, seu objetivo e a resposta imediata do jogo.
@@ -899,6 +947,12 @@ profile.tilemap.decide|Para o mapa de blocos solicitado, defina a largura e a al
 profile.tilemap.existing|Antes de alterar, confirme o formato do mapa existente, os identificadores de blocos, a origem da grade, a ordem das camadas e as regras de colisão; preserve camadas e dados do mapa não relacionados à alteração.
 profile.tilemap.grid_check|No tamanho de visualização previsto, verifique bordas de blocos adjacentes, alinhamento das camadas, identificadores corretos e ausência de lacunas ou deslocamentos indesejados. Na importação, verifique o alinhamento com a grade e as funções das camadas de origem.
 profile.tilemap.collision_check|Para o movimento ou interações com blocos no escopo, teste células permitidas e bloqueadas e o limite relevante do mapa; assegure que camadas decorativas não introduzam colisões indesejadas.
+profile.scene-flow.label|Fluxo e ciclo de vida das cenas
+section.scene-lifecycle|Ciclo de vida das cenas
+profile.scene-flow.decide|Nomeie as funções e chaves das cenas solicitadas (menu, jogo, pausa ou resultado somente se estiverem no escopo). Especifique os gatilhos de entrada e saída, as transições e quem possui o estado, a cena ou a sessão compartilhada; decida como os manipuladores de entrada são conectados e liberados. Determine qual estado da rodada é reiniciado e qual estado da sessão é preservado durante transições ou reinício. Planeje pausa e retomada somente se forem suportadas, incluindo o comportamento do tempo e de entradas mantidas. Deixe em aberto as cenas e os valores de estado ainda não decididos.
+profile.scene-flow.existing|Antes de alterar, confirme as chaves de cenas existentes, os pontos do ciclo de vida, as transições e a responsabilidade pelo estado; preserve as cenas, recursos e controles não relacionados à alteração.
+profile.scene-flow.transition_check|Execute cada gatilho de entrada, saída e transição aprovado; verifique se a cena prevista recebe a entrada e se não há sobreposição indesejada de cenas ou manipuladores de entrada duplicados.
+profile.scene-flow.state_check|Nas transições, reinícios e retomadas pertinentes, verifique qual estado da rodada é reiniciado e qual estado da sessão é preservado; confira se não há entradas travadas ou perda ou duplicação indesejada de outros estados.
 """),
 }
 

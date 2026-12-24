@@ -19,11 +19,13 @@ BRIEF_KINDS = tuple(_KIND_STEPS)
 BRIEF_CONTROLS = ("keyboard", "touch", "both")
 BRIEF_LAYOUTS = ("portrait", "landscape", "auto")
 BRIEF_GENRES = ("platformer", "top-down", "puzzle")
-_PROFILE_CHECKS = {
-    "sprite-animation": ("frames_check", "timing_check"),
-    "tilemap": ("grid_check", "collision_check"),
+_PROFILE_STEPS = {
+    "sprite-animation": ("sprite-animation", "frames_check", "timing_check"),
+    "tilemap": ("tilemap", "grid_check", "collision_check"),
+    # Distinguish this from the generic new-game "scene-flow" decision.
+    "scene-flow": ("scene-lifecycle", "transition_check", "state_check"),
 }
-BRIEF_PROFILES = tuple(_PROFILE_CHECKS)
+BRIEF_PROFILES = tuple(_PROFILE_STEPS)
 
 
 class BriefStep(TypedDict):
@@ -176,10 +178,9 @@ def build_game_brief(
         decision = t(f"{prefix}.decide")
         if kind != "new-game":
             decision += " " + t(f"{prefix}.existing")
-        brief["design_steps"].append({"section": profile, "decide": decision})
-        brief["acceptance_checks"].extend(
-            t(f"{prefix}.{check}") for check in _PROFILE_CHECKS[profile]
-        )
+        section, *checks = _PROFILE_STEPS[profile]
+        brief["design_steps"].append({"section": section, "decide": decision})
+        brief["acceptance_checks"].extend(t(f"{prefix}.{check}") for check in checks)
     return brief
 
 
