@@ -19,7 +19,11 @@ BRIEF_KINDS = tuple(_KIND_STEPS)
 BRIEF_CONTROLS = ("keyboard", "touch", "both")
 BRIEF_LAYOUTS = ("portrait", "landscape", "auto")
 BRIEF_GENRES = ("platformer", "top-down", "puzzle")
-BRIEF_PROFILES = ("sprite-animation",)
+_PROFILE_CHECKS = {
+    "sprite-animation": ("frames_check", "timing_check"),
+    "tilemap": ("grid_check", "collision_check"),
+}
+BRIEF_PROFILES = tuple(_PROFILE_CHECKS)
 
 
 class BriefStep(TypedDict):
@@ -166,16 +170,16 @@ def build_game_brief(
             decision += " " + t("palette.existing")
         brief["design_steps"].append({"section": "palette-budget", "decide": decision})
         brief["acceptance_checks"].append(t("palette.check", size=palette_size))
-    if profile == "sprite-animation":
+    if profile is not None:
         brief["profile"] = profile
-        decision = t("profile.sprite-animation.decide")
+        prefix = f"profile.{profile}"
+        decision = t(f"{prefix}.decide")
         if kind != "new-game":
-            decision += " " + t("profile.sprite-animation.existing")
-        brief["design_steps"].append({"section": "sprite-animation", "decide": decision})
-        brief["acceptance_checks"].extend((
-            t("profile.sprite-animation.frames_check"),
-            t("profile.sprite-animation.timing_check"),
-        ))
+            decision += " " + t(f"{prefix}.existing")
+        brief["design_steps"].append({"section": profile, "decide": decision})
+        brief["acceptance_checks"].extend(
+            t(f"{prefix}.{check}") for check in _PROFILE_CHECKS[profile]
+        )
     return brief
 
 

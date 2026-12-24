@@ -109,6 +109,12 @@ profile.sprite-animation.decide|For the requested animated sprites, specify fram
 profile.sprite-animation.existing|Confirm existing frame geometry, animation keys and timing first; preserve unrelated artwork and animation states.
 profile.sprite-animation.frames_check|Check the affected frames at the intended viewport size: logical frame geometry and alignment, correct frame order, and no unintended clipping or visual jitter.
 profile.sprite-animation.timing_check|Check playback at the chosen animation FPS or per-frame durations across different render rates; verify each relevant loop, one-shot completion and transition without resetting unrelated game state.
+profile.tilemap.label|Tilemap
+section.tilemap|Tilemap
+profile.tilemap.decide|For the requested tilemap, specify logical tile width and height, grid origin, map bounds in tiles where applicable, relevant tileset and tile IDs, and layer roles and draw order. Identify walkable and blocked cells or legal tile interactions without adding unrelated mechanics. If an import is in scope, decide how source tiles and layers align to the runtime grid. Leave undecided values open.
+profile.tilemap.existing|Confirm the existing map format, tileset IDs, grid origin, layer order and collision rules before making changes; preserve unrelated layers and map data.
+profile.tilemap.grid_check|At the intended viewport, check adjacent tile edges and layer alignment, correct tileset IDs, and absence of unintended gaps or offsets. When importing, verify import alignment with the source grid and layer roles.
+profile.tilemap.collision_check|For movement or tile interactions in scope, test permitted and blocked cells and the applicable map boundary; ensure decorative layers do not introduce unintended collisions.
 """),
     "tg": _catalog("""
 step.new-game.core-loop|Як амали такрории бозингар, ҳадафи он ва бозхӯрди фавриро муайян кунед.
@@ -201,6 +207,12 @@ profile.sprite-animation.decide|Барои спрайтҳои аниматсия
 profile.sprite-animation.existing|Аввал шаклу андозаи кадрҳо, калидҳои аниматсия ва вақти амалкунандаро тасдиқ кунед; графика ва ҳолатҳои аниматсияи ба ин кор иртиботнадоштаро нигоҳ доред.
 profile.sprite-animation.frames_check|Кадрҳои дахлдорро дар андозаи пешбинишудаи намоиш санҷед: шаклу андозаи мантиқӣ ва ҳамсафии кадрҳо, тартиби дурусти онҳо ва набудани буриш ё ларзиши номатлуб.
 profile.sprite-animation.timing_check|Иҷроро бо FPS-и интихобшудаи аниматсия ё давомнокии ҳар кадр дар суръатҳои гуногуни намоиш санҷед; ҳар такрор, анҷоми яккарата ва гузариши дахлдорро бе аз нав танзим кардани ҳолати дигари бозӣ тасдиқ кунед.
+profile.tilemap.label|Харитаи тайлӣ
+section.tilemap|Харитаи тайлӣ
+profile.tilemap.decide|Барои харитаи тайлии дархостшуда паҳно ва баландии мантиқии тайл, нуқтаи ибтидои шабака, ҳудуди харита бо тайлҳо дар ҷойҳои мувофиқ, маҷмӯаи тайлҳо ва шиносаҳои онҳо, инчунин вазифа ва тартиби намоиши қабатҳоро муайян кунед. Ҳуҷайраҳои роҳгузар ва басташуда ё амалҳои иҷозатдодашуда бо тайлҳоро муайян кунед, бе иловаи механикаи бегона. Агар воридкунии харита дар доираи дархост бошад, муайян кунед, ки тайлҳо ва қабатҳои манбаъ бо шабакаи бозӣ чӣ гуна ҳамоҳанг мешаванд. Қиматҳои ҳанӯз муайяннашударо худсарона таъин накунед.
+profile.tilemap.existing|Пеш аз тағйирот формати харитаи мавҷуда, шиносаҳои тайлҳо, нуқтаи ибтидои шабака, тартиби қабатҳо ва қоидаҳои бархӯрдро тасдиқ кунед; қабатҳо ва маълумоти харитаи ба ин кор иртиботнадоштаро нигоҳ доред.
+profile.tilemap.grid_check|Дар андозаи пешбинишудаи намоиш канорҳои тайлҳои ҳамсоя ва ҳамсафии қабатҳо, дурустии шиносаҳои тайлҳо ва набудани фосила ё ҷойивазшавии номатлубро санҷед. Ҳангоми воридкунӣ ҳамоҳангиро бо шабака ва вазифаи қабатҳои манбаъ тасдиқ кунед.
+profile.tilemap.collision_check|Барои ҳаракат ё амал бо тайлҳо дар доираи дархост ҳуҷайраҳои иҷозатдодашуда ва басташуда ва ҳудуди дахлдори харитаро санҷед; боварӣ ҳосил кунед, ки қабатҳои ороишӣ бархӯрди номатлуб ба вуҷуд намеоранд.
 """),
     "ru": _catalog("""
 step.new-game.core-loop|Выберите одно повторяющееся действие игрока, его цель и мгновенную обратную связь.
@@ -293,6 +305,12 @@ profile.sprite-animation.decide|Для запрошенных анимирова
 profile.sprite-animation.existing|Сначала подтвердите существующую геометрию кадров, ключи анимаций и тайминги; сохраните не относящиеся к задаче графику и состояния анимаций.
 profile.sprite-animation.frames_check|Проверьте затронутые кадры при целевом размере области просмотра: логическую геометрию и выравнивание, правильный порядок кадров, отсутствие нежелательного обрезания и визуального дрожания.
 profile.sprite-animation.timing_check|Проверьте воспроизведение с выбранной частотой анимации или длительностью отдельных кадров при разной частоте отрисовки; убедитесь, что нужные циклы, одноразовые анимации и переходы завершаются корректно без сброса постороннего состояния игры.
+profile.tilemap.label|Тайловая карта
+section.tilemap|Тайловая карта
+profile.tilemap.decide|Для запрошенной тайловой карты определите логическую ширину и высоту тайла, начало сетки, границы карты в тайлах, где это применимо, нужный набор тайлов и их идентификаторы, назначение слоёв и порядок отрисовки. Определите проходимые и заблокированные клетки или разрешённые действия с тайлами без добавления посторонних механик. Если импорт входит в задачу, решите, как тайлы и слои источника совмещаются с сеткой игры. Оставьте нерешённые параметры открытыми.
+profile.tilemap.existing|До изменений подтвердите существующий формат карты, идентификаторы тайлов, начало сетки, порядок слоёв и правила столкновений; сохраните не относящиеся к задаче слои и данные карты.
+profile.tilemap.grid_check|При целевом размере области просмотра проверьте соседние края тайлов, выравнивание слоёв, правильность идентификаторов и отсутствие нежелательных зазоров или смещений. При импорте проверьте совмещение с исходной сеткой и назначение слоёв.
+profile.tilemap.collision_check|Для движения или действий с тайлами в рамках задачи проверьте разрешённые и заблокированные клетки и соответствующую границу карты; убедитесь, что декоративные слои не создают нежелательных столкновений.
 """),
     "uz": _catalog("""
 step.new-game.core-loop|O‘yinchining takrorlanadigan bitta harakatini, uning maqsadini va darhol qaytariladigan javobni belgilang.
@@ -385,6 +403,12 @@ profile.sprite-animation.decide|So‘ralgan animatsiyali spraytlar uchun kadrnin
 profile.sprite-animation.existing|Avval mavjud kadr geometriyasi, animatsiya kalitlari va vaqt sozlamalarini tasdiqlang; vazifaga aloqasiz grafikani va animatsiya holatlarini saqlang.
 profile.sprite-animation.frames_check|Tegishli kadrlarni mo‘ljallangan ko‘rinish o‘lchamida tekshiring: mantiqiy geometriya va tekislanish, kadrlarning to‘g‘ri tartibi hamda ortiqcha kesilish yoki tasvir titrashi yo‘qligi.
 profile.sprite-animation.timing_check|Tanlangan animatsiya FPSida yoki har bir kadr davomiyligida turli chizish tezliklarida ijroni tekshiring; tegishli sikl, bir martalik ijroning tugashi va holat o‘tishini o‘yinning boshqa holatini qayta boshlatmasdan tekshiring.
+profile.tilemap.label|Tayl xaritasi
+section.tilemap|Tayl xaritasi
+profile.tilemap.decide|So‘ralgan tayl xaritasi uchun taylning mantiqiy eni va bo‘yini, to‘rning boshlanish nuqtasini, kerakli joylarda xarita chegaralarini tayllarda, tegishli tayllar to‘plami va identifikatorlarini, qatlamlar vazifasi hamda chizish tartibini belgilang. Begona mexanikalarni qo‘shmasdan o‘tish mumkin va to‘silgan kataklarni yoki ruxsat etilgan tayl amallarini aniqlang. Import vazifaga kirsa, manba tayllari va qatlamlarini o‘yin to‘riga qanday moslashni belgilang. Hali aniqlanmagan qiymatlarni ochiq qoldiring.
+profile.tilemap.existing|O‘zgartirishdan oldin mavjud xarita formati, tayl identifikatorlari, to‘r boshlanish nuqtasi, qatlamlar tartibi va to‘qnashuv qoidalarini tasdiqlang; vazifaga aloqasiz qatlamlar va xarita ma’lumotlarini saqlang.
+profile.tilemap.grid_check|Mo‘ljallangan ko‘rinish o‘lchamida qo‘shni tayl chetlari va qatlamlarning tekislanishini, tayl identifikatorlari to‘g‘riligini hamda keraksiz bo‘shliq yoki siljish yo‘qligini tekshiring. Importda manba to‘ri va qatlam vazifalariga moslashni tekshiring.
+profile.tilemap.collision_check|Vazifaga tegishli harakat yoki tayl amallarida ruxsat etilgan va to‘silgan kataklarni hamda mos xarita chegarasini sinang; bezak qatlamlari keraksiz to‘qnashuvlarga sabab bo‘lmasin.
 """),
     "tr": _catalog("""
 step.new-game.core-loop|Tekrarlanan bir oyuncu eylemini, hedefini ve anlık geri bildirimini belirleyin.
@@ -477,6 +501,12 @@ profile.sprite-animation.decide|İstenen hareketli sprite'lar için kare genişl
 profile.sprite-animation.existing|Önce mevcut kare geometrisini, animasyon anahtarlarını ve zamanlamayı doğrulayın; ilgisiz görselleri ve animasyon durumlarını koruyun.
 profile.sprite-animation.frames_check|Etkilenen kareleri hedef görüntü alanında kontrol edin: mantıksal kare geometrisi ve hizalama, doğru kare sırası, istenmeyen kırpılma veya görsel titreşimin olmaması.
 profile.sprite-animation.timing_check|Seçilen animasyon FPS değerinde veya kare sürelerinde farklı çizim hızlarıyla oynatmayı kontrol edin; ilgili her döngüyü, tek seferlik animasyonun tamamlanmasını ve geçişini ilgisiz oyun durumunu sıfırlamadan doğrulayın.
+profile.tilemap.label|Karo haritası
+section.tilemap|Karo haritası
+profile.tilemap.decide|İstenen karo haritası için mantıksal karo genişliği ve yüksekliğini, ızgara başlangıcını, uygun olduğunda karo cinsinden harita sınırlarını, ilgili karo setini ve kimliklerini, katman görevlerini ve çizim sırasını belirleyin. İlgisiz mekanikler eklemeden geçilebilir ve engelli hücreleri veya izin verilen karo etkileşimlerini tanımlayın. İçe aktarma kapsamdaysa kaynak karoların ve katmanların oyun ızgarasıyla nasıl hizalanacağını belirleyin. Kararlaştırılmamış değerleri açık bırakın.
+profile.tilemap.existing|Değişiklikten önce mevcut harita biçimini, karo kimliklerini, ızgara başlangıcını, katman sırasını ve çarpışma kurallarını doğrulayın; ilgisiz katmanları ve harita verilerini koruyun.
+profile.tilemap.grid_check|Hedef görüntü alanında komşu karo kenarlarını, katman hizalamasını, doğru karo kimliklerini ve istenmeyen boşluk veya kayma olmadığını kontrol edin. İçe aktarmada kaynak ızgarası ve katman görevleriyle hizalamayı doğrulayın.
+profile.tilemap.collision_check|Kapsamdaki hareket veya karo etkileşimleri için izin verilen ve engelli hücreleri ve ilgili harita sınırını test edin; dekoratif katmanların istenmeyen çarpışmalara yol açmadığından emin olun.
 """),
     "es": _catalog("""
 step.new-game.core-loop|Elige una acción repetida del jugador, su objetivo y la respuesta inmediata del juego.
@@ -569,6 +599,12 @@ profile.sprite-animation.decide|Para los sprites animados solicitados, define el
 profile.sprite-animation.existing|Confirma primero la geometría de los fotogramas, las claves de animación y los tiempos actuales; conserva el arte y los estados de animación ajenos al cambio.
 profile.sprite-animation.frames_check|Comprueba los fotogramas afectados al tamaño de visualización previsto: geometría lógica y alineación, orden correcto de fotogramas y ausencia de recortes o saltos visuales involuntarios.
 profile.sprite-animation.timing_check|Comprueba la reproducción con los FPS de animación o las duraciones por fotograma seleccionados a distintas frecuencias de renderizado; verifica cada bucle, finalización única y transición pertinentes sin reiniciar otros estados del juego.
+profile.tilemap.label|Mapa de teselas
+section.tilemap|Mapa de teselas
+profile.tilemap.decide|Para el mapa de teselas solicitado, define el ancho y alto lógicos de la tesela, el origen de la cuadrícula, los límites del mapa en teselas cuando corresponda, el conjunto de teselas y sus identificadores pertinentes, la función de las capas y su orden de renderizado. Identifica las celdas transitables y bloqueadas o las interacciones permitidas con las teselas sin añadir mecánicas ajenas. Si la importación está en el alcance, decide cómo se alinean las teselas y capas de origen con la cuadrícula del juego. Deja abiertos los valores sin decidir.
+profile.tilemap.existing|Antes de modificar, confirma el formato del mapa existente, los identificadores de teselas, el origen de la cuadrícula, el orden de capas y las reglas de colisión; conserva las capas y datos del mapa ajenos al cambio.
+profile.tilemap.grid_check|Al tamaño de visualización previsto, comprueba los bordes de teselas adyacentes, la alineación de capas, la corrección de los identificadores y la ausencia de huecos o desplazamientos involuntarios. Si importas, verifica la alineación con la cuadrícula y funciones de capas de origen.
+profile.tilemap.collision_check|Para el movimiento o las interacciones con teselas en alcance, prueba las celdas permitidas y bloqueadas y el límite del mapa correspondiente; asegúrate de que las capas decorativas no generen colisiones involuntarias.
 """),
     "fr": _catalog("""
 step.new-game.core-loop|Choisissez une action répétée du joueur, son objectif et son retour immédiat.
@@ -661,6 +697,12 @@ profile.sprite-animation.decide|Pour les sprites animés demandés, indiquez la 
 profile.sprite-animation.existing|Confirmez d’abord la géométrie des images, les clés d’animation et les durées existantes ; préservez les graphismes et les états d’animation sans rapport avec la demande.
 profile.sprite-animation.frames_check|Vérifiez les images concernées à la taille d’affichage prévue : géométrie logique et alignement, ordre correct des images, absence de rognage ou de sautillement visuel involontaire.
 profile.sprite-animation.timing_check|Vérifiez la lecture avec la fréquence d’animation ou les durées par image choisies à différentes cadences de rendu ; contrôlez chaque boucle, fin d’animation unique et transition pertinentes sans réinitialiser d’autres états du jeu.
+profile.tilemap.label|Carte de tuiles
+section.tilemap|Carte de tuiles
+profile.tilemap.decide|Pour la carte de tuiles demandée, définissez la largeur et la hauteur logiques d’une tuile, l’origine de la grille, les limites de la carte en tuiles si pertinent, le jeu de tuiles et leurs identifiants, le rôle des couches et leur ordre de rendu. Identifiez les cellules praticables et bloquées ou les interactions autorisées avec les tuiles sans ajouter de mécaniques étrangères. Si l’importation est demandée, décidez comment les tuiles et couches source s’alignent sur la grille du jeu. Laissez ouvertes les valeurs non décidées.
+profile.tilemap.existing|Avant toute modification, confirmez le format de carte existant, les identifiants des tuiles, l’origine de la grille, l’ordre des couches et les règles de collision ; préservez les couches et données de carte hors du périmètre.
+profile.tilemap.grid_check|À la taille d’affichage prévue, vérifiez les bords des tuiles adjacentes, l’alignement des couches, les identifiants corrects et l’absence d’espaces ou de décalages involontaires. En cas d’importation, vérifiez l’alignement avec la grille et les rôles des couches source.
+profile.tilemap.collision_check|Pour les déplacements ou interactions avec les tuiles concernés, testez les cellules autorisées et bloquées et la limite de carte pertinente ; assurez-vous que les couches décoratives n’introduisent pas de collisions involontaires.
 """),
     "de": _catalog("""
 step.new-game.core-loop|Wähle eine wiederkehrende Spieleraktion, ihr Ziel und die unmittelbare Rückmeldung aus.
@@ -753,6 +795,12 @@ profile.sprite-animation.decide|Legen Sie für die angeforderten animierten Spri
 profile.sprite-animation.existing|Bestätigen Sie zuerst vorhandene Bildgeometrie, Animationsschlüssel und Zeitsteuerung; erhalten Sie nicht betroffene Grafiken und Animationszustände.
 profile.sprite-animation.frames_check|Prüfen Sie die betroffenen Einzelbilder in der vorgesehenen Darstellungsgröße: logische Geometrie und Ausrichtung, korrekte Bildreihenfolge und kein unbeabsichtigtes Abschneiden oder visuelles Zittern.
 profile.sprite-animation.timing_check|Prüfen Sie die Wiedergabe mit den gewählten Animations-FPS oder Einzelbilddauern bei verschiedenen Renderraten; überprüfen Sie relevante Schleifen, einmalige Animationsenden und Übergänge ohne Zurücksetzen anderer Spielzustände.
+profile.tilemap.label|Kachelkarte
+section.tilemap|Kachelkarte
+profile.tilemap.decide|Legen Sie für die angeforderte Kachelkarte die logische Kachelbreite und -höhe, den Gitterursprung, gegebenenfalls die Kartengrenzen in Kacheln, das relevante Tileset und die Kachelkennungen, die Aufgaben der Ebenen und die Zeichenreihenfolge fest. Bestimmen Sie begehbare und blockierte Zellen oder zulässige Kachelinteraktionen, ohne fremde Spielmechaniken hinzuzufügen. Gehört ein Import zum Auftrag, entscheiden Sie, wie Quellkacheln und -ebenen mit dem Spielgitter ausgerichtet werden. Lassen Sie unentschiedene Werte offen.
+profile.tilemap.existing|Bestätigen Sie vor Änderungen das vorhandene Kartenformat, die Kachelkennungen, den Gitterursprung, die Ebenenreihenfolge und die Kollisionsregeln; erhalten Sie nicht betroffene Ebenen und Kartendaten.
+profile.tilemap.grid_check|Prüfen Sie in der vorgesehenen Darstellungsgröße benachbarte Kachelkanten, Ebenenausrichtung, korrekte Kachelkennungen und das Fehlen unbeabsichtigter Lücken oder Versätze. Überprüfen Sie beim Import die Ausrichtung mit Quellgitter und Ebenenaufgaben.
+profile.tilemap.collision_check|Testen Sie bei betroffener Bewegung oder Kachelinteraktion erlaubte und blockierte Zellen sowie die relevante Kartengrenze; stellen Sie sicher, dass dekorative Ebenen keine unbeabsichtigten Kollisionen verursachen.
 """),
     "pt": _catalog("""
 step.new-game.core-loop|Escolha uma ação repetida do jogador, seu objetivo e a resposta imediata do jogo.
@@ -845,6 +893,12 @@ profile.sprite-animation.decide|Para os sprites animados solicitados, indique a 
 profile.sprite-animation.existing|Confirme primeiro a geometria dos quadros, as chaves de animação e os tempos existentes; preserve a arte e os estados de animação não relacionados à alteração.
 profile.sprite-animation.frames_check|Verifique os quadros afetados no tamanho de visualização previsto: geometria lógica e alinhamento, ordem correta dos quadros e ausência de recortes ou tremores visuais indesejados.
 profile.sprite-animation.timing_check|Verifique a reprodução com os FPS de animação ou as durações por quadro escolhidos a diferentes frequências de renderização; confirme cada loop, término de reprodução única e transição relevantes sem reiniciar outros estados do jogo.
+profile.tilemap.label|Mapa de blocos
+section.tilemap|Mapa de blocos
+profile.tilemap.decide|Para o mapa de blocos solicitado, defina a largura e a altura lógicas do bloco, a origem da grade, os limites do mapa em blocos quando aplicável, o conjunto de blocos e seus identificadores relevantes, a função das camadas e a ordem de renderização. Identifique as células transitáveis e bloqueadas ou as interações permitidas com blocos sem adicionar mecânicas não relacionadas. Se a importação estiver no escopo, decida como os blocos e camadas de origem se alinham à grade do jogo. Deixe em aberto os valores ainda não decididos.
+profile.tilemap.existing|Antes de alterar, confirme o formato do mapa existente, os identificadores de blocos, a origem da grade, a ordem das camadas e as regras de colisão; preserve camadas e dados do mapa não relacionados à alteração.
+profile.tilemap.grid_check|No tamanho de visualização previsto, verifique bordas de blocos adjacentes, alinhamento das camadas, identificadores corretos e ausência de lacunas ou deslocamentos indesejados. Na importação, verifique o alinhamento com a grade e as funções das camadas de origem.
+profile.tilemap.collision_check|Para o movimento ou interações com blocos no escopo, teste células permitidas e bloqueadas e o limite relevante do mapa; assegure que camadas decorativas não introduzam colisões indesejadas.
 """),
 }
 
