@@ -25,6 +25,10 @@ Return a concise editable plan in the user's requested language or the language 
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.
+- Only when persistent saves are requested, separate saved progress from transient round state.
+  Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
+  save/load, missing or corrupt save, and compatible older-save cases; never assume a migration
+  succeeds or propose silently erasing progress.
 - List observable acceptance checks as unchecked items; distinguish planned tests from results.
   Ask only about unresolved decisions that block or materially change the plan.
 - Separate interpretation of this request from actual implementation. Do not claim that

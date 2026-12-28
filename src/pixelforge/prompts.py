@@ -78,6 +78,10 @@ _GAME_RULES = """## Game state, timing, and input checks
   which session state persists. If pause/resume is supported, check its intended time policy
   (for example, no round-time advance during a pause) and that held input does not become stuck.
   Do not add saves or background simulation unless requested.
+- When persistent saves are requested, distinguish persistent progress from transient round state.
+  Preserve existing slots and save format unless migration is explicitly requested. Plan checks for
+  save/load round trips, a missing or corrupt save, and compatible older saves; never silently
+  erase player progress or treat a proposed migration as tested.
 - For input changes, distinguish one-shot presses from held actions, release, and cancellation.
   Test the relevant keyboard/touch sequence without duplicating one action or changing unrelated
   controls. Include only checks relevant to the requested change.

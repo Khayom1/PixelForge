@@ -141,6 +141,9 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "which session state persists", "check its intended time policy", "held input does not become stuck",
         "Do not add saves or background", "one-shot presses from held actions",
         "Include only checks relevant to the requested change",
+        "When persistent saves are requested", "transient round state",
+        "Preserve existing slots and save format", "missing or corrupt save",
+        "erase player progress",
     ):
         assert rule in rules
     assert "## Pixel-art direction and visual checks" in rules

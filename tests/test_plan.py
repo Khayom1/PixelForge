@@ -74,6 +74,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "explicit requirements", "assumptions", "core loop", "controls",
             "touch", "pixel-art", "scene", "acceptance checks", "unchecked",
             "Do not claim", "No tools", "no project context", "user's requested language",
+            "Only when persistent saves are requested", "transient round state",
+            "Preserve existing slots and format", "missing or corrupt save",
+            "silently erasing progress",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
