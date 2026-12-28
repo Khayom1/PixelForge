@@ -249,3 +249,21 @@ def test_plan_rejects_interactive_stdin_before_configuration(monkeypatch, capsys
     captured = capsys.readouterr()
     assert error.value.code == 1 and not captured.out
     assert "Pipe or redirect prompt text" in captured.err
+
+
+@pytest.mark.parametrize("errors", ["strict", "replace", "ignore", "backslashreplace"])
+def test_plan_refuses_lossy_ascii_output(errors, monkeypatch, capsys, guarded_transport):
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY})
+    raw = io.BytesIO()
+    terminal = io.TextIOWrapper(raw, encoding="ascii", errors=errors, write_through=True)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    with monkeypatch.context() as stream:
+        stream.setattr(sys, "stdout", terminal)
+        with pytest.raises(SystemExit) as error:
+            cli.main()
+        assert error.value.code == 2
+        assert sys.stdout is terminal and terminal.encoding == "ascii"
+    assert raw.getvalue() == b""
+    assert capsys.readouterr().err == "PixelForge plan: use a UTF-8 terminal for the reply.\n"
+    assert len(payloads) == 1
+    guarded_transport()
