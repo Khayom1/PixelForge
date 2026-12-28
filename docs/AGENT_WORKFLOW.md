@@ -510,6 +510,37 @@ scope. This offline plan neither creates nor inspects a camera, code,
 renderer, project, asset or device; it makes no model call and certifies no
 physical display or rendering quality. Keep checks open until tested.
 
+#### Repair touch selection after scrolling
+
+A garden tile puzzle may select the wrong tile after the camera moves.
+Describe where the player taps, what tile should be selected, and the
+camera state when the problem occurs. Preserve the HUD, collision rules
+and art. That symptom is not proof of a particular implementation error.
+
+```sh
+pixelforge brief --kind fix --controls touch --profile camera-scaling --format markdown --prompt "In an existing garden puzzle, tapping a tile after scrolling selects the wrong tile. Plan a screen-to-world coordinate fix; preserve the HUD, art, and tile rules. Do not add zoom."
+pixelforge plan --preview --prompt "In an existing garden puzzle, tapping a tile after scrolling selects the wrong tile. Plan a screen-to-world coordinate fix; preserve the HUD, art, and tile rules. Do not add zoom."
+```
+
+For a Tajik-language brief and the same literal plan request:
+
+```sh
+pixelforge brief --kind fix --controls touch --profile camera-scaling --lang tg --format markdown --prompt "Дар муаммои пикселии боғ пас аз ҳаракати камера ламс ба ҳуҷайраи нодуруст мерасад. Нақшаи ислоҳи координатаҳоро деҳ; интерфейс, тасвир ва қоидаҳои ҳуҷайраҳоро нигоҳ дор. Масштабро тағйир надеҳ."
+pixelforge plan --preview --prompt "Дар муаммои пикселии боғ пас аз ҳаракати камера ламс ба ҳуҷайраи нодуруст мерасад. Нақшаи ислоҳи координатаҳоро деҳ; интерфейс, тасвир ва қоидаҳои ҳуҷайраҳоро нигоҳ дор. Масштабро тағйир надеҳ."
+```
+
+These commands do not run a game, inspect a workspace, or contact a model.
+Review the literal preview and keep the proposed checks open:
+
+- [ ] Tap the same world tile before and after scrolling; its selection is consistent.
+- [ ] HUD controls remain reachable and do not issue an unintended tile action.
+- [ ] Level edges and any level smaller than the viewport follow the existing camera policy.
+- [ ] Re-entry to the scene preserves the intended framing and input mapping.
+
+Only test zoom or rotation when the existing game supports it and the
+change actually affects it. The requested game still determines coordinates,
+viewport size and bounds; do not infer them from the example.
+
 ## 2. Turn the draft into a decision you can test
 
 Replace the generic suggestions with choices for your game. For Seed Catcher:

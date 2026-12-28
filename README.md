@@ -344,8 +344,9 @@ redirection, supported-version checks and exit codes.
 
 Explore [first steps in all 15 languages](docs/FIRST_STEPS.md) and the
 [complete localized planning examples](docs/AGENT_WORKFLOW.md). For existing-game fixes, start with
-[save compatibility planning](docs/SAVE_PLANNING.md) or
-[timing and pause planning](docs/TIMING_PLANNING.md).
+[save compatibility planning](docs/SAVE_PLANNING.md),
+[timing and pause planning](docs/TIMING_PLANNING.md), or
+[repairing touch selection after scrolling](docs/AGENT_WORKFLOW.md#repair-touch-selection-after-scrolling).
 
 ## Command reference
 
@@ -376,7 +377,8 @@ pixelforge inspect --workspace ./star-runner --json
 
 Both forms show at most 200 eligible project-relative paths. Partial listings
 still succeed and write a warning to stderr; JSON remains parseable on stdout.
-Text output escapes nonprinting characters. Inspect a narrower folder when
+Text output escapes nonprinting characters and, in current source revisions,
+filenames the terminal cannot represent. JSON preserves exact names. Inspect a narrower folder when
 you need more detail. A listing is not a project validation or build.
 
 ### Read a verification report
