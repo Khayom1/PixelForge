@@ -82,6 +82,12 @@ _GAME_RULES = """## Game state, timing, and input checks
   which session state persists. If pause/resume is supported, check its intended time policy
   (for example, no round-time advance during a pause) and that held input does not become stuck.
   Do not add saves or background simulation unless requested.
+- When level progression or scoring is in scope, state the completion and retry conditions,
+  score changes, any carried session state, and the existing progression order.
+  A completion event must advance exactly once according to the game's stated rules.
+  Plan checks for first completion, repeated or simultaneous completion inputs, retry,
+  and the final level or stated ending. Preserve named levels and limits; do not add levels, rewards, or persistence
+  unless requested. Leave unspecified difficulty and numeric rewards open.
 - When persistent saves are requested, distinguish persistent progress from transient round state.
   Preserve existing slots and save format unless migration is explicitly requested. Plan checks for
   save/load round trips, a missing or corrupt save, and compatible older saves; never silently
