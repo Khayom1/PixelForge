@@ -111,6 +111,10 @@ _GAME_RULES = """## Game state, timing, and input checks
 - For added art, identify its provenance: original or authorized local assets, with known license
   conditions where applicable. Flag unknown permission before use; do not fetch or copy unapproved
   assets or introduce an unrelated new art style.
+- If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
+  frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
+  and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
+  frame boundaries, transitions and completion without adding unrelated animations.
 - Propose visual acceptance checks at the requested viewport sizes: crisp sprite edges, consistent
   pixel scale and palette, and readable HUD/controls. A plan for these checks is not a claim that
   they have run.

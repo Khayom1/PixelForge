@@ -83,6 +83,8 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "same play duration", "which round state resets",
             "which session state persists", "held input does not become stuck",
             "Do not add background simulation",
+            "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
+            "state transitions", "Preserve existing timing",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()

@@ -154,6 +154,8 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "nearest-neighbor filtering", "pixel-aligned positions", "integer scaling where the target viewport permits",
         "authorized local assets", "Flag unknown permission before use", "do not fetch or copy unapproved",
         "crisp sprite edges", "readable HUD/controls", "not a claim that",
+        "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
+        "state transitions", "Preserve existing timing",
     ):
         assert rule in rules
     for rule in (
