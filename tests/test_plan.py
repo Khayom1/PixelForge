@@ -258,6 +258,9 @@ def test_plan_refuses_lossy_ascii_output(errors, monkeypatch, capsys, guarded_tr
         assert error.value.code == 2
         assert sys.stdout is terminal and terminal.encoding == "ascii"
     assert raw.getvalue() == b""
-    assert capsys.readouterr().err == "PixelForge plan: use a UTF-8 terminal for the reply.\n"
+    assert capsys.readouterr().err == (
+        "PixelForge plan: the reply requires UTF-8 output. The model request may already have completed; "
+        "check your output destination before making another request.\n"
+    )
     assert len(payloads) == 1
     guarded_transport()

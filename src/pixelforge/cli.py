@@ -382,6 +382,35 @@ def _require_model_reply_stream(command: str) -> None:
         raise SystemExit(2)
 
 
+
+def _write_model_reply(command: str, content: str) -> None:
+    """Report incomplete output without implying a model request can be repeated safely."""
+    stream = sys.stdout
+    payload = content + "\n"
+    recovery = (
+        "The model request may already have completed; "
+        + ("check the workspace before retrying." if command == "ask"
+           else "check your output destination before making another request.")
+    )
+    try:
+        encoding = getattr(stream, "encoding", None)
+        if encoding:
+            payload.encode(encoding, errors="strict")
+        if stream.write(payload) != len(payload):
+            raise OSError("incomplete reply write")
+        stream.flush()
+    except UnicodeEncodeError:
+        _fixed_output_diagnostic(
+            f"PixelForge {command}: the reply requires UTF-8 output. {recovery}"
+        )
+        raise SystemExit(2) from None
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        _fixed_output_diagnostic(
+            f"PixelForge {command}: could not write the complete reply to stdout. {recovery}"
+        )
+        raise SystemExit(2) from None
+
+
 def main() -> None:
     args = build_parser().parse_args()
     try:
@@ -608,11 +637,7 @@ def main() -> None:
                 settings.base_url, settings.model, settings.api_key, settings.timeout_seconds,
             )
             content = generate_game_plan(provider, prompt)
-            try:
-                _print_lossless_human_output(f"{PLAN_NOTICE}\n\n{content}")
-            except UnicodeEncodeError:
-                print("PixelForge plan: use a UTF-8 terminal for the reply.", file=sys.stderr)
-                raise SystemExit(2) from None
+            _write_model_reply("plan", f"{PLAN_NOTICE}\n\n{content}")
             return
 
         if args.command == "ask":
@@ -671,14 +696,7 @@ def main() -> None:
                     print(json.dumps({"review_evidence": evidence.as_dict()}), file=sys.stderr)
         else:
             reply = runtime.run(prompt)
-        try:
-            _print_lossless_human_output(reply)
-        except UnicodeEncodeError:
-            _fixed_output_diagnostic(
-                "PixelForge ask: the reply requires UTF-8 output. "
-                "The model request may already have completed; check the workspace before retrying."
-            )
-            raise SystemExit(2) from None
+        _write_model_reply("ask", reply)
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:
         print(f"PixelForge error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
