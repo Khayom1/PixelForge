@@ -66,6 +66,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
         (
             (
+                "The final stage of my garden puzzle advances twice when two completion "
+                "events happen together. Plan a fix; preserve all three stages, existing "
+                "score rules and retry action. Do not add rewards or edit files yet."
+            ),
+            ("final stage", "all three stages", "retry action"),
+        ),
+        (
+            (
                 "A locked tile in my garden puzzle only gives a red flash. Plan a clearer cue "
                 "for players who cannot distinguish red or who play muted. Keep the existing HUD "
                 "and layout; no extra buttons or code edits yet."
@@ -77,7 +85,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
-        "camera-input-coordinate-fix", "clear-feedback-without-extra-mechanics",
+        "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -167,6 +175,9 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
         "HUD anchored to the viewport", "screen-to-world input mapping", "smaller than the viewport",
         "Do not introduce camera motion",
+        "When level progression or scoring is in scope", "completion and retry conditions",
+        "advance exactly once", "final level", "existing progression order",
+        "do not add levels, rewards, or persistence",
     ):
         assert rule in rules
     for rule in (

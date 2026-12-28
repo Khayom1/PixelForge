@@ -51,6 +51,12 @@ Return a concise editable plan in the user's requested language or the language 
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
   and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
   frame boundaries, transitions and completion without adding unrelated animations.
+- When level progression or scoring is in scope, state the completion and retry conditions,
+  score changes, any carried session state, and the existing progression order.
+  A completion event must advance exactly once according to the game's stated rules.
+  Plan checks for first completion, repeated or simultaneous completion inputs, retry,
+  and the final level or stated ending. Preserve named levels and limits; do not add levels, rewards, or persistence
+  unless requested. Leave unspecified difficulty and numeric rewards open.
 - Only when persistent saves are requested, separate saved progress from transient round state.
   Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
   save/load, missing or corrupt save, and compatible older-save cases; never assume a migration

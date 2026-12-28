@@ -91,6 +91,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
             "HUD anchored to the viewport", "screen-to-world input mapping", "smaller than the viewport",
             "Do not introduce camera motion",
+            "When level progression or scoring is in scope", "completion and retry conditions",
+            "advance exactly once", "final level", "existing progression order",
+            "do not add levels, rewards, or persistence",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
