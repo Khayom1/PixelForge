@@ -10,6 +10,8 @@ sends a reviewed idea to your configured model, even before a project exists. Us
 Start with the [15-language first-step walkthrough](FIRST_STEPS.md) for an
 ordinary prompt, an offline brief and optional offline request preview,
 with clearly separated model-assisted planning and read-only review.
+For an existing game with a save/load bug, follow the
+[save compatibility planning example](SAVE_PLANNING.md).
 The walkthrough explains how to check installed help on older revisions;
 its offline steps do not require a provider.
 
