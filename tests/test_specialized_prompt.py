@@ -58,6 +58,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
         (
             (
+                "In my garden puzzle the tap selects the wrong tile after scrolling. "
+                "Plan a camera-coordinate fix. Preserve the existing HUD and every tile rule; "
+                "do not add zoom or scrolling to other scenes."
+            ),
+            ("wrong tile after scrolling", "existing HUD", "every tile rule"),
+        ),
+        (
+            (
                 "A locked tile in my garden puzzle only gives a red flash. Plan a clearer cue "
                 "for players who cannot distinguish red or who play muted. Keep the existing HUD "
                 "and layout; no extra buttons or code edits yet."
@@ -69,7 +77,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
-        "clear-feedback-without-extra-mechanics",
+        "camera-input-coordinate-fix", "clear-feedback-without-extra-mechanics",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -156,6 +164,9 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "crisp sprite edges", "readable HUD/controls", "not a claim that",
         "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
         "state transitions", "Preserve existing timing",
+        "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
+        "HUD anchored to the viewport", "screen-to-world input mapping", "smaller than the viewport",
+        "Do not introduce camera motion",
     ):
         assert rule in rules
     for rule in (

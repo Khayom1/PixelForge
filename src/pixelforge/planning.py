@@ -41,6 +41,12 @@ Return a concise editable plan in the user's requested language or the language 
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.
+- When camera or scrolling is in scope, distinguish world coordinates from screen coordinates
+  and define viewport bounds, follow/clamp behavior, and the HUD anchored to the viewport.
+  Preserve the existing camera and collision rules. Plan checks for screen-to-world input mapping
+  after scrolling or zoom, level edges, a level smaller than the viewport, and scene entry.
+  Leave unspecified zoom, follow lag, and viewport dimensions open. Do not introduce camera motion
+  or zoom in unrelated scenes or claim a visual check has run.
 - If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
   and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct

@@ -88,6 +88,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "recovering from a blocked input", "Do not add unrelated menus",
             "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
             "state transitions", "Preserve existing timing",
+            "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
+            "HUD anchored to the viewport", "screen-to-world input mapping", "smaller than the viewport",
+            "Do not introduce camera motion",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
