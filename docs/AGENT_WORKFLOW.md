@@ -12,6 +12,8 @@ ordinary prompt, an offline brief and optional offline request preview,
 with clearly separated model-assisted planning and read-only review.
 For an existing game with a save/load bug, follow the
 [save compatibility planning example](SAVE_PLANNING.md).
+For a movement-speed or pause bug, follow the
+[timing and pause planning example](TIMING_PLANNING.md).
 The walkthrough explains how to check installed help on older revisions;
 its offline steps do not require a provider.
 
