@@ -94,6 +94,12 @@ _GAME_RULES = """## Game state, timing, and input checks
   and version; do not promise identical results across engines or generator versions.
   Plan checks using several representative seeds and invalid layouts, not just one successful run.
   Preserve existing randomization and retry rules; do not add procedural generation to authored levels.
+- When inventory, pickups, or consumable items are requested, state the item state, capacity,
+  and the rules for acquiring, using or dropping items. Define the successful change and the
+  no-change outcome for blocked actions, so one accepted input changes the inventory exactly once.
+  Plan checks for full and empty inventory, duplicate input, and cancelled or invalid actions;
+  preserve stated quantities and leave unspecified limits open. Do not add inventory or saving
+  to games that do not request it.
 - When persistent saves are requested, distinguish persistent progress from transient round state.
   Preserve existing slots and save format unless migration is explicitly requested. Plan checks for
   save/load round trips, a missing or corrupt save, and compatible older saves; never silently

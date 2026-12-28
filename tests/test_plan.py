@@ -97,6 +97,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When procedural layouts or randomness are requested", "reachability and solvability",
             "fixed seed", "same generation inputs", "invalid layouts",
             "do not add procedural generation to authored levels",
+            "When inventory, pickups, or consumable items are requested",
+            "inventory exactly once", "full and empty inventory", "duplicate input",
+            "Do not add inventory or saving",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
