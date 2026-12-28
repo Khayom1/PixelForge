@@ -635,12 +635,20 @@ def main() -> None:
         )
         if args.read_only:
             try:
-                print(runtime.run(prompt, system_prompt=REVIEW_SYSTEM_PROMPT))
+                reply = runtime.run(prompt, system_prompt=REVIEW_SYSTEM_PROMPT)
             finally:
                 if evidence is not None:
                     print(json.dumps({"review_evidence": evidence.as_dict()}), file=sys.stderr)
         else:
-            print(runtime.run(prompt))
+            reply = runtime.run(prompt)
+        try:
+            _print_lossless_human_output(reply)
+        except UnicodeEncodeError:
+            _fixed_output_diagnostic(
+                "PixelForge ask: the reply requires UTF-8 output. "
+                "The model request may already have completed; check the workspace before retrying."
+            )
+            raise SystemExit(2) from None
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:
         print(f"PixelForge error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
