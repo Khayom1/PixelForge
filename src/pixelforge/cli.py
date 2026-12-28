@@ -210,7 +210,8 @@ def build_parser() -> argparse.ArgumentParser:
         "inspect",
         help="List files in an existing game project.",
         description=f"List up to {INSPECT_FILE_LIMIT} project files. "
-        "If more are available, the warning goes to stderr.",
+        "If more are available, the warning goes to stderr. "
+        "Names the terminal cannot display are escaped; --json preserves exact paths.",
     )
     inspect.add_argument(
         "--workspace", required=True, type=_explicit_workspace, help="Path to an existing project directory"
@@ -282,8 +283,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _display_inspect_path(path: str) -> str:
-    """Keep each text listing row intact, with exact original names available in --json."""
-    return path if path.isprintable() else json.dumps(path)
+    """Keep each listing row intact, escaping names the terminal cannot represent."""
+    if not path.isprintable():
+        return json.dumps(path)
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding:
+        try:
+            path.encode(encoding, errors="strict")
+        except UnicodeEncodeError:
+            # Reversible ASCII JSON escaping also avoids silent replacement.
+            return json.dumps(path)
+    return path
 
 
 def _project_navigation_hint(output: PurePath) -> str:
