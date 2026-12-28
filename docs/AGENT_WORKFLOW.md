@@ -426,7 +426,8 @@ items open until actual game behavior is tested.
 
 For a repeated level-completion or incorrect retry bug, see the [level progression recipe](PROGRESSION_PLANNING.md). For generated
 levels with dead ends, use the [reproducible layout planning recipe](PROCEDURAL_LAYOUT_PLANNING.md). For duplicate pickups or blocked
-item actions, see [inventory planning](INVENTORY_PLANNING.md).
+item actions, see [inventory planning](INVENTORY_PLANNING.md). For conversation nodes and repeated
+choices, see [dialogue planning](DIALOGUE_PLANNING.md).
 
 Choose `--profile scene-flow` for an existing lifecycle problem or an
 explicitly requested scene plan. For example:
