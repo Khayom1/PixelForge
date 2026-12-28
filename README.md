@@ -346,7 +346,7 @@ Explore [first steps in all 15 languages](docs/FIRST_STEPS.md) and the
 [complete localized planning examples](docs/AGENT_WORKFLOW.md). For existing-game fixes, start with
 [save compatibility planning](docs/SAVE_PLANNING.md),
 [timing and pause planning](docs/TIMING_PLANNING.md), or
-[repairing touch selection after scrolling](docs/AGENT_WORKFLOW.md#repair-touch-selection-after-scrolling).
+[repairing touch selection after scrolling](docs/AGENT_WORKFLOW.md#repair-touch-selection-after-scrolling). For repeated completion or incorrect retry, use the [level progression recipe](docs/PROGRESSION_PLANNING.md).
 
 ## Command reference
 
