@@ -122,17 +122,21 @@ class OpenAICompatibleProvider:
 
         try:
             data = self._request_json("/models")
-            models_ok = isinstance(data, dict) and isinstance(data.get("data"), list)
-            if models_ok:
-                ids = [
-                    item.get("id")
-                    for item in data["data"]
-                    if isinstance(item, dict) and isinstance(item.get("id"), str)
-                ]
+            if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+                diagnostics.append("/models returned an unexpected JSON shape.")
+            elif any(
+                not isinstance(item, dict)
+                or not isinstance(item.get("id"), str)
+                or not item["id"].strip()
+                for item in data["data"]
+            ):
+                diagnostics.append("/models returned a malformed model list.")
+            else:
+                # Keep the original IDs; an empty, well-formed list is valid.
+                ids = [item["id"] for item in data["data"]]
+                models_ok = True
                 model_ids = tuple(ids[:100])
                 diagnostics.append(f"/models returned {len(ids)} model id(s).")
-            else:
-                diagnostics.append("/models returned an unexpected JSON shape.")
         except ProviderError as exc:
             diagnostics.append(f"/models unavailable: {exc}")
 
