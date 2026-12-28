@@ -96,6 +96,8 @@ def test_review_uses_guarded_read_tools_and_rejects_unavailable_mutations(
             "defaults as proposals, not approved requirements",
             "nearest-neighbor filtering",
             "Do not rely only on color or sound",
+            "When procedural layouts or randomness are requested",
+            "do not add procedural generation to authored levels",
         ))
         requests.append(payload)
         if len(requests) == 1:

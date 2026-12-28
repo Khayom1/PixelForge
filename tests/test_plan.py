@@ -94,6 +94,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When level progression or scoring is in scope", "completion and retry conditions",
             "advance exactly once", "final level", "existing progression order",
             "do not add levels, rewards, or persistence",
+            "When procedural layouts or randomness are requested", "reachability and solvability",
+            "fixed seed", "same generation inputs", "invalid layouts",
+            "do not add procedural generation to authored levels",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
