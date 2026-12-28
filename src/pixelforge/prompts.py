@@ -88,6 +88,12 @@ _GAME_RULES = """## Game state, timing, and input checks
   Plan checks for first completion, repeated or simultaneous completion inputs, retry,
   and the final level or stated ending. Preserve named levels and limits; do not add levels, rewards, or persistence
   unless requested. Leave unspecified difficulty and numeric rewards open.
+- When procedural layouts or randomness are requested, define valid generated outcomes,
+  including reachability and solvability where relevant, and what happens if generation fails.
+  For reproducible bug reports, propose a fixed seed and a replay of the same generation inputs
+  and version; do not promise identical results across engines or generator versions.
+  Plan checks using several representative seeds and invalid layouts, not just one successful run.
+  Preserve existing randomization and retry rules; do not add procedural generation to authored levels.
 - When persistent saves are requested, distinguish persistent progress from transient round state.
   Preserve existing slots and save format unless migration is explicitly requested. Plan checks for
   save/load round trips, a missing or corrupt save, and compatible older saves; never silently

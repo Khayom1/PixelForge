@@ -80,12 +80,21 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
             ),
             ("locked tile", "red flash", "no extra buttons"),
         ),
+        (
+            (
+                "Some randomly generated garden puzzles have no route to the flower. "
+                "Plan a reproducible fix; keep the authored tutorial and current retry rule. "
+                "Do not introduce new rewards, levels or saves."
+            ),
+            ("route to the flower", "authored tutorial", "current retry rule"),
+        ),
     ],
     ids=[
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
         "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
+        "procedural-puzzle-solvability",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -178,6 +187,9 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "When level progression or scoring is in scope", "completion and retry conditions",
         "advance exactly once", "final level", "existing progression order",
         "do not add levels, rewards, or persistence",
+        "When procedural layouts or randomness are requested", "reachability and solvability",
+        "fixed seed", "same generation inputs", "invalid layouts",
+        "do not add procedural generation to authored levels",
     ):
         assert rule in rules
     for rule in (
