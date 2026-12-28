@@ -69,6 +69,12 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for full and empty inventory, duplicate input, and cancelled or invalid actions;
   preserve stated quantities and leave unspecified limits open. Do not add inventory or saving
   to games that do not request it.
+- When dialogue or branching choices are requested, identify the conversation node, available choices,
+  conditions for each choice, and its valid next node or ending. Separate the displayed choice from
+  any resulting game-state change; a blocked or cancelled choice must preserve state unless stated otherwise.
+  Plan checks for repeated input, unavailable choices, reaching the ending and re-entering the conversation.
+  Preserve the existing dialogue text and language unless changes are requested. Do not add dialogue or story branches
+  to unrelated games, and leave unspecified outcomes open.
 - Only when persistent saves are requested, separate saved progress from transient round state.
   Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
   save/load, missing or corrupt save, and compatible older-save cases; never assume a migration

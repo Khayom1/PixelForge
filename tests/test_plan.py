@@ -100,6 +100,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When inventory, pickups, or consumable items are requested",
             "inventory exactly once", "full and empty inventory", "duplicate input",
             "Do not add inventory or saving",
+            "When dialogue or branching choices are requested", "available choices",
+            "valid next node or ending", "blocked or cancelled choice",
+            "re-entering the conversation", "Do not add dialogue or story branches",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()

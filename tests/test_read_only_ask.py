@@ -101,6 +101,9 @@ def test_review_uses_guarded_read_tools_and_rejects_unavailable_mutations(
             "When inventory, pickups, or consumable items are requested",
             "inventory exactly once", "full and empty inventory", "duplicate input",
             "Do not add inventory or saving",
+            "When dialogue or branching choices are requested", "available choices",
+            "valid next node or ending", "blocked or cancelled choice",
+            "re-entering the conversation", "Do not add dialogue or story branches",
         ))
         requests.append(payload)
         if len(requests) == 1:
