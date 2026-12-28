@@ -48,6 +48,11 @@ def test_documentation_commands_and_navigation_match_fixed_offline_examples():
     assert "Choose fresh output" in doc
     assert "can truncate an existing file" in doc
     assert "Do not add `--utf8` to JSON" in doc
+    assert "Prompt is not valid UTF-8 text." in doc
+    assert "Planning reply is not valid UTF-8 text." in doc
+    assert "before model configuration or a request" in doc
+    assert "the request already occurred" in doc
+    assert "does not dispatch tools" in doc
     assert "](UTF8_OUTPUT.md)" in (ROOT / "docs" / "FIRST_STEPS.md").read_text("utf-8")
     for path, _, fragment in (
         target.partition("#") for target in re.findall(r"\]\(([^)]+)\)", doc)

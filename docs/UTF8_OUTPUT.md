@@ -88,7 +88,24 @@ the model request has completed. Do not treat a missing or partial output
 file as evidence that no request occurred. Check the destination, exit
 status and stderr first. With an editing `ask`, inspect the workspace
 before deciding whether another request is needed. The command does not
-automatically retry a failed reply write. A read-only review evidence record
+automatically retry a failed reply write.
+
+On revisions with explicit invalid-Unicode handling in the planning
+command, these errors are distinct from a terminal display problem:
+
+| Planning error | What happened | Safe next step |
+|---|---|---|
+| `Prompt is not valid UTF-8 text.` | The inline prompt was rejected before model configuration or a request, including in preview mode. | Save a fresh UTF-8 plain-text copy of the idea and review it using offline `plan --preview`. |
+| `Planning reply is not valid UTF-8 text.` | The configured provider returned text that cannot be encoded as UTF-8; the request already occurred. | Do not use the invalid reply or automatically repeat the model request; check the provider response format separately. |
+| UTF-8 terminal or output error | Valid reply text could not be written to the selected output stream. | Check stderr and the destination; a completed request may have occurred. |
+
+Invalid Unicode is not fixed by a font change. The planning command
+prints no partial model reply for the invalid-response case, performs no
+workspace edits, and does not dispatch tools. These distinctions are
+covered by [scripted planning regressions](../tests/test_plan.py), not a
+live-provider or device test; older revisions may use different wording.
+
+A read-only review evidence record
 can report that a final reply was received even if stdout could not save
 it; neither record confirms the proposed game changes work.
 
