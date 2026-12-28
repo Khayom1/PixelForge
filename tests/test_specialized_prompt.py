@@ -193,6 +193,9 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "When inventory, pickups, or consumable items are requested",
         "inventory exactly once", "full and empty inventory", "duplicate input",
         "Do not add inventory or saving",
+            "When dialogue or branching choices are requested", "available choices",
+            "valid next node or ending", "blocked or cancelled choice",
+            "re-entering the conversation", "Do not add dialogue or story branches",
     ):
         assert rule in rules
     for rule in (

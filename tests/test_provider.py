@@ -214,3 +214,28 @@ def test_provider_preserves_missing_null_and_empty_optional_fields(monkeypatch, 
     ))
     result = OpenAICompatibleProvider("https://fixture.invalid/v1", "test").complete([], [])
     assert result.content == "" and result.tool_calls == []
+
+
+@pytest.mark.parametrize("chat_body", [
+    {"error": "synthetic-private-response"},
+    {"choices": []},
+    {"choices": [{"message": {"content": False}}]},
+    {"choices": [{"message": {"content": "", "tool_calls": {}}}]},
+    {"choices": [{"message": {"content": None, "tool_calls": [{"id": "unexpected"}]}}]},
+])
+def test_capability_probe_does_not_certify_malformed_or_unrequested_tool_reply(
+    monkeypatch, chat_body
+) -> None:
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        body = {"data": [{"id": "model"}]} if request.full_url.endswith("/models") else chat_body
+        return FakeResponse(json.dumps(body).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "test").discover_capabilities()
+    assert result.models is True and result.chat_completions is False
+    assert len(calls) == 2
+    assert any("/chat/completions unavailable:" in entry for entry in result.diagnostics)
+    assert "synthetic-private-response" not in str(result.diagnostics)
