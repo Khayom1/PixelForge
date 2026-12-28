@@ -14,6 +14,8 @@ For an existing game with a save/load bug, follow the
 [save compatibility planning example](SAVE_PLANNING.md).
 For a movement-speed or pause bug, follow the
 [timing and pause planning example](TIMING_PLANNING.md).
+For a blocked game action or unclear player feedback, follow the
+[readable action feedback recipe](FEEDBACK_PLANNING.md).
 The walkthrough explains how to check installed help on older revisions;
 its offline steps do not require a provider.
 
