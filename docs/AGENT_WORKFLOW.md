@@ -147,7 +147,11 @@ does not decide your move limit or translate the supplied labels; review the
 design choices yourself.
 
 Use either `--stdin` with piped or redirected text or `--prompt` with inline
-text, not both. `--stdin` rejects a terminal, blank text, non-UTF-8 input, and
+text, not both. Recent source also gives fixed recovery guidance for a closed
+or unavailable input stream before setup: reopen the redirected UTF-8 input
+or use `--prompt`. No model request or workspace creation is required to
+recover from this input error. `--stdin` rejects a terminal, blank text,
+non-UTF-8 input, and
 more than 64 KiB (65,536 bytes), including line breaks. It does not read other
 files by itself. Use JSON output if your console cannot display the Markdown
 text. Do not put private information in idea files you intend to share or
@@ -421,7 +425,8 @@ items open until actual game behavior is tested.
 ### Plan scene flow
 
 For a repeated level-completion or incorrect retry bug, see the [level progression recipe](PROGRESSION_PLANNING.md). For generated
-levels with dead ends, use the [reproducible layout planning recipe](PROCEDURAL_LAYOUT_PLANNING.md).
+levels with dead ends, use the [reproducible layout planning recipe](PROCEDURAL_LAYOUT_PLANNING.md). For duplicate pickups or blocked
+item actions, see [inventory planning](INVENTORY_PLANNING.md).
 
 Choose `--profile scene-flow` for an existing lifecycle problem or an
 explicitly requested scene plan. For example:
