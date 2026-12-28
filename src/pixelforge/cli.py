@@ -617,8 +617,8 @@ def main() -> None:
 
         if args.read_only and not args.workspace.strip():
             raise ValueError("Choose an existing workspace directory for --read-only.")
-        workspace = Workspace(args.workspace, create=not args.read_only)
         settings.validate_for_model_use()
+        workspace = Workspace(args.workspace, create=not args.read_only)
         provider = OpenAICompatibleProvider(
             settings.base_url,
             settings.model,
