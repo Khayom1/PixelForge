@@ -45,6 +45,30 @@ def _is_loopback_host(host: str | None) -> bool:
         return False
 
 
+def _parse_chat_reply(data: Any) -> ModelReply:
+    try:
+        message = data["choices"][0]["message"]
+        if not isinstance(message, dict):
+            raise TypeError("message must be an object")
+        content = message.get("content")
+        tool_calls = message.get("tool_calls")
+        # Optional fields may be absent or null, but a falsey wrong type
+        # is still a malformed protocol response.
+        if content is None:
+            content = ""
+        if tool_calls is None:
+            tool_calls = []
+        if not isinstance(content, str):
+            raise TypeError("message content must be text")
+        if not isinstance(tool_calls, list) or any(
+            not isinstance(call, dict) for call in tool_calls
+        ):
+            raise TypeError("tool_calls must be a list of objects")
+        return ModelReply(content, tool_calls)
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ProviderError("Invalid Chat Completions response.") from exc
+
+
 class OpenAICompatibleProvider:
     def __init__(
         self,
@@ -115,7 +139,7 @@ class OpenAICompatibleProvider:
         if self.model.strip():
             try:
                 # A deliberately tiny request verifies the chat route without exposing content.
-                self._request_json(
+                reply = _parse_chat_reply(self._request_json(
                     "/chat/completions",
                     method="POST",
                     payload={
@@ -123,7 +147,9 @@ class OpenAICompatibleProvider:
                         "messages": [{"role": "user", "content": "ping"}],
                         "max_tokens": 1,
                     },
-                )
+                ))
+                if reply.tool_calls:
+                    raise ProviderError("Bounded chat probe returned unexpected tool calls.")
                 chat_ok = True
                 diagnostics.append("/chat/completions accepted a bounded probe.")
             except ProviderError as exc:
@@ -169,24 +195,4 @@ class OpenAICompatibleProvider:
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
-        try:
-            message = data["choices"][0]["message"]
-            if not isinstance(message, dict):
-                raise TypeError("message must be an object")
-            content = message.get("content")
-            tool_calls = message.get("tool_calls")
-            # Optional fields may be absent or null, but a falsey wrong type
-            # is still a malformed protocol response.
-            if content is None:
-                content = ""
-            if tool_calls is None:
-                tool_calls = []
-            if not isinstance(content, str):
-                raise TypeError("message content must be text")
-            if not isinstance(tool_calls, list) or any(
-                not isinstance(call, dict) for call in tool_calls
-            ):
-                raise TypeError("tool_calls must be a list of objects")
-            return ModelReply(content, tool_calls)
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError("Invalid Chat Completions response.") from exc
+        return _parse_chat_reply(data)
