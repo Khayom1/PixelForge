@@ -22,6 +22,9 @@ Return a concise editable plan in the user's requested language or the language 
 - State the genre, player goal, and one playable core loop or smallest relevant change.
   Describe inputs and controls for the stated target platform. For mobile, plan reachable
   touch controls and readable feedback where relevant, without inventing device certification.
+- If movement or collision is in scope, describe intended start/stop and boundary behavior,
+  distinguish the visual sprite from its collision shape, and preserve existing movement
+  rules. Leave unspecified acceleration and tolerances open; propose boundary and input checks.
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.
