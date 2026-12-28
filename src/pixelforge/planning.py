@@ -81,6 +81,13 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks before the first checkpoint, after activation, repeated deaths, and a blocked spawn;
   leave unspecified recovery policy open. Preserve stated reset and carry-over rules.
   Do not treat checkpoint state as a persistent save or introduce checkpoints in unrelated games.
+- When a tutorial or first-play onboarding is requested, define its trigger and completion,
+  the actions to learn, and clear prompts appropriate to the stated input device.
+  Distinguish practice state from normal progression. If players can skip or replay it,
+  specify how they resume normal play and do not change existing progress unless requested.
+  Plan checks for first launch, each taught action, blocked input, and skip or replay when offered.
+  Preserve named controls and existing save behavior; leave unspecified completion policy open.
+  Do not introduce tutorials, persistence, or new menus in unrelated requests.
 - Only when persistent saves are requested, separate saved progress from transient round state.
   Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
   save/load, missing or corrupt save, and compatible older-save cases; never assume a migration
