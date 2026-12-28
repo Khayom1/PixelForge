@@ -420,7 +420,8 @@ items open until actual game behavior is tested.
 
 ### Plan scene flow
 
-For a repeated level-completion or incorrect retry bug, see the [level progression recipe](PROGRESSION_PLANNING.md).
+For a repeated level-completion or incorrect retry bug, see the [level progression recipe](PROGRESSION_PLANNING.md). For generated
+levels with dead ends, use the [reproducible layout planning recipe](PROCEDURAL_LAYOUT_PLANNING.md).
 
 Choose `--profile scene-flow` for an existing lifecycle problem or an
 explicitly requested scene plan. For example:

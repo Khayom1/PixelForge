@@ -74,6 +74,24 @@ or an unavailable binary stream; a failed/incomplete write returns exit 1.
 A nonzero exit may leave a shell-created empty or partial output file.
 Do not treat the existence of that file as success.
 
+## Model reply output is separate
+
+`plan` and `ask` use the normal text output stream; the local
+`--utf8` flags above do not apply to them. Before deliberately
+requesting a configured model, choose a UTF-8-capable terminal or a fresh
+private output destination. These model commands are not offline.
+
+On revisions that check model reply writes, exit 2 with an open-stdout
+preflight error means no model request was made. In contrast, an encoding,
+short-write or flush error while displaying a reply can occur **after**
+the model request has completed. Do not treat a missing or partial output
+file as evidence that no request occurred. Check the destination, exit
+status and stderr first. With an editing `ask`, inspect the workspace
+before deciding whether another request is needed. The command does not
+automatically retry a failed reply write. A read-only review evidence record
+can report that a final reply was received even if stdout could not save
+it; neither record confirms the proposed game changes work.
+
 ## Fallback for an older installation
 
 If the installed help does not advertise `--utf8`, omit it. On POSIX
