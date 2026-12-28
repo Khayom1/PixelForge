@@ -43,3 +43,31 @@ real player save data to a model just to describe a format or symptom.
 Keep original saves untouched during testing. Mark each check complete only
 after it has actually been run on the implementation. An offline brief, model
 reply or static project verification does not prove a game can load its saves.
+
+## Examples in Tajik and Russian
+
+The `brief` language flag selects the language of its checklist, not a rewrite
+of the original request. For `plan --preview`, the prompt itself remains literal.
+Both commands are offline and leave the project and its saves untouched.
+
+### Тоҷикӣ
+
+Мушкилиро бо мисоли сохта нависед. Формати сабти пешина ва пешрафти бозингарро
+ҳифз кунед. `brief` танҳо рӯйхати санҷишҳоро медиҳад; `plan --preview` танҳо
+паёмҳои омодашудаи дархостро нишон медиҳад, ба модел намефиристад.
+
+```sh
+pixelforge brief --kind fix --controls undecided --lang tg --format markdown --prompt "Дар бозии муаммои пикселӣ сатҳи анҷомшуда пас аз аз нав оғоз кардан гум мешавад. Формати сабти пешина ва пешрафти бозингарро ҳифз кун; идоракуниро тағйир надеҳ."
+pixelforge plan --preview --prompt "Дар бозии муаммои пикселӣ сатҳи анҷомшуда пас аз аз нав оғоз кардан гум мешавад. Формати сабти пешина ва пешрафти бозингарро ҳифз кун; идоракуниро тағйир надеҳ."
+```
+
+### Русский
+
+Опишите проблему на вымышленном примере. Сохраните существующий формат
+сохранений и прогресс игрока. Команда `brief` создаёт только контрольный
+список, а `plan --preview` показывает запрос, не отправляя его модели.
+
+```sh
+pixelforge brief --kind fix --controls undecided --lang ru --format markdown --prompt "В пиксельной головоломке пройденный уровень исчезает после перезапуска. Сохрани существующий формат сохранений и прогресс игрока; не меняй управление."
+pixelforge plan --preview --prompt "В пиксельной головоломке пройденный уровень исчезает после перезапуска. Сохрани существующий формат сохранений и прогресс игрока; не меняй управление."
+```

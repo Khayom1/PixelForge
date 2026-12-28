@@ -17,12 +17,11 @@ def test_save_planning_examples_preserve_the_request_without_provider(monkeypatc
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(SAVE_PLANNING.md)" in workflow
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 2
-    assert commands[0][1:3] == ["brief", "--kind"]
-    assert commands[1][1:3] == ["plan", "--preview"]
-    prompt = commands[0][-1]
-    assert prompt == commands[1][-1] and "Preserve the existing save format" in prompt
+    assert len(commands) == 6
     assert guide.count("- [ ]") == 4 and "- [x]" not in guide
+    expected = (("en", "Preserve the existing save format"),
+                ("tg", "Формати сабти пешина ва пешрафти бозингар"),
+                ("ru", "Сохрани существующий формат сохранений"))
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("The save planning examples must remain offline and workspace-free")
@@ -35,14 +34,20 @@ def test_save_planning_examples_preserve_the_request_without_provider(monkeypatc
     monkeypatch.setattr(cli, "Workspace", forbidden)
     monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
     monkeypatch.setattr(cli.Settings, "from_env", forbidden)
-    monkeypatch.setattr(sys, "argv", commands[0])
-    cli.main()
-    out = capsys.readouterr()
-    assert prompt in out.out and "- [x]" not in out.out and not out.err
-    monkeypatch.setattr(sys, "argv", commands[1])
-    cli.main()
-    preview = capsys.readouterr()
-    messages = json.loads(preview.out)
-    assert messages[1] == {"role": "user", "content": prompt}
-    assert "no provider contacted" in preview.err
-    assert list(tmp_path.iterdir()) == []
+    for (locale, phrase), (brief, plan) in zip(expected, zip(commands[::2], commands[1::2])):
+        assert brief[1:3] == ["brief", "--kind"]
+        assert plan[1:3] == ["plan", "--preview"]
+        assert brief[-1] == plan[-1] and phrase in brief[-1]
+        if locale != "en":
+            assert brief[brief.index("--lang") + 1] == locale
+        monkeypatch.setattr(sys, "argv", brief)
+        cli.main()
+        out = capsys.readouterr()
+        assert brief[-1] in out.out and "- [x]" not in out.out and not out.err
+        monkeypatch.setattr(sys, "argv", plan)
+        cli.main()
+        preview = capsys.readouterr()
+        messages = json.loads(preview.out)
+        assert messages[1] == {"role": "user", "content": plan[-1]}
+        assert "no provider contacted" in preview.err
+        assert list(tmp_path.iterdir()) == []
