@@ -343,7 +343,9 @@ encoding or opens output files. See the
 redirection, supported-version checks and exit codes.
 
 Explore [first steps in all 15 languages](docs/FIRST_STEPS.md) and the
-[complete localized planning examples](docs/AGENT_WORKFLOW.md).
+[complete localized planning examples](docs/AGENT_WORKFLOW.md). For existing-game fixes, start with
+[save compatibility planning](docs/SAVE_PLANNING.md) or
+[timing and pause planning](docs/TIMING_PLANNING.md).
 
 ## Command reference
 
