@@ -183,3 +183,34 @@ def test_provider_diagnosis_is_bounded_when_models_endpoint_fails(monkeypatch) -
     assert result.models is False
     assert result.chat_completions is True
     assert any("/models unavailable" in item for item in result.diagnostics)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("content", False), ("content", 0), ("content", []), ("content", {}),
+    ("tool_calls", False), ("tool_calls", 0), ("tool_calls", ""), ("tool_calls", {}),
+])
+def test_provider_rejects_falsey_wrong_field_types(monkeypatch, field, value) -> None:
+    calls = []
+    message = {"content": "Valid text", "tool_calls": []}
+    message[field] = value
+
+    def fake_urlopen(*args, **kwargs):
+        calls.append(1)
+        return FakeResponse(json.dumps({"choices": [{"message": message}]}).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "test")
+    with pytest.raises(ProviderError, match="Invalid Chat Completions response"):
+        provider.complete([], [])
+    assert calls == [1]
+
+
+@pytest.mark.parametrize("message", [
+    {}, {"content": None, "tool_calls": None}, {"content": "", "tool_calls": []},
+])
+def test_provider_preserves_missing_null_and_empty_optional_fields(monkeypatch, message) -> None:
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: FakeResponse(
+        json.dumps({"choices": [{"message": message}]}).encode()
+    ))
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "test").complete([], [])
+    assert result.content == "" and result.tool_calls == []

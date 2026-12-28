@@ -173,8 +173,14 @@ class OpenAICompatibleProvider:
             message = data["choices"][0]["message"]
             if not isinstance(message, dict):
                 raise TypeError("message must be an object")
-            content = message.get("content") or ""
-            tool_calls = message.get("tool_calls") or []
+            content = message.get("content")
+            tool_calls = message.get("tool_calls")
+            # Optional fields may be absent or null, but a falsey wrong type
+            # is still a malformed protocol response.
+            if content is None:
+                content = ""
+            if tool_calls is None:
+                tool_calls = []
             if not isinstance(content, str):
                 raise TypeError("message content must be text")
             if not isinstance(tool_calls, list) or any(

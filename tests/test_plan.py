@@ -145,6 +145,7 @@ def test_plan_one_text_only_completion_preserves_prompt_and_prints_draft_notice(
     ({"content": "x" * (MAX_MODEL_CONTENT_BYTES + 1)}, "128 KiB"),
     ({"content": "\x1b[2J unsafe control text"}, "control characters"),
     ({"content": "embedded\x00NUL"}, "control characters"),
+    ({"content": "private synthetic prefix\ud800tail"}, "Planning reply is not valid UTF-8 text"),
     ({"content": {"invalid": "object"}}, "Invalid Chat Completions response"),
     (urllib.error.URLError("synthetic transport failure"), "Provider request failed"),
 ])
@@ -166,6 +167,7 @@ def test_plan_rejects_unsuitable_reply_without_followup_or_output(
     (["--prompt", " \n"], None, "Prompt cannot be empty."),
     (["--prompt", "x" * (MAX_PROMPT_BYTES + 1)], None, "64 KiB limit"),
     (["--prompt", "an embedded\x00NUL"], None, "NUL characters"),
+    (["--prompt", "synthetic\ud800text"], None, "Prompt is not valid UTF-8 text"),
     (["--stdin"], b"\xff", "UTF-8 text"),
     (["--stdin"], b"x" * (MAX_PROMPT_BYTES + 1), "64 KiB limit"),
     (["--stdin"], b"\x00", "NUL characters"),
