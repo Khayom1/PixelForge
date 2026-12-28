@@ -364,6 +364,24 @@ def _fixed_output_diagnostic(message: str) -> None:
         pass  # A failed diagnostic sink does not change the nonzero exit status.
 
 
+def _require_model_reply_stream(command: str) -> None:
+    """Refuse an already unavailable output stream before a model request."""
+    stream = sys.stdout
+    try:
+        ready = (stream is not None and not getattr(stream, "closed", False)
+                 and callable(getattr(stream, "write", None)))
+        if ready and callable(getattr(stream, "writable", None)):
+            ready = stream.writable()
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        ready = False
+    if not ready:
+        _fixed_output_diagnostic(
+            f"PixelForge {command}: an open stdout stream is required for the reply; "
+            "no model request was made."
+        )
+        raise SystemExit(2)
+
+
 def main() -> None:
     args = build_parser().parse_args()
     try:
@@ -583,6 +601,7 @@ def main() -> None:
                 print(PLAN_PREVIEW_NOTICE, file=sys.stderr)
                 return
             validate_plan_prompt(prompt)
+            _require_model_reply_stream("plan")
             settings = Settings.from_env()
             settings.validate_for_model_use()
             provider = OpenAICompatibleProvider(
@@ -606,6 +625,7 @@ def main() -> None:
                 if "\x00" in prompt:
                     raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
             validate_user_prompt(prompt)
+            _require_model_reply_stream("ask")
 
         settings = Settings.from_env()
         if args.command == "diagnose":
