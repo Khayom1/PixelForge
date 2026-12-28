@@ -77,6 +77,8 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "Only when persistent saves are requested", "transient round state",
             "Preserve existing slots and format", "missing or corrupt save",
             "silently erasing progress",
+            "If movement or collision is in scope", "collision shape",
+            "preserve existing movement", "boundary and input checks",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()

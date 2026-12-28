@@ -74,6 +74,10 @@ _GAME_RULES = """## Game state, timing, and input checks
   elapsed game time or the engine's simulation step rather than counting rendered frames. Plan a
   check that the same play duration gives the intended result at different frame rates; preserve
   stated speeds and game rules. This does not establish device performance or FPS.
+- If movement or collision changes are requested, separate visual sprite bounds from the
+  intended collision shape and preserve the existing movement model unless a change is stated.
+  Plan relevant start/stop, wall or platform edge, and simultaneous-input checks. Leave
+  acceleration, collision tolerance and other unspecified values as proposals.
 - When restart, pause, or scene transitions are affected, specify which round state resets and
   which session state persists. If pause/resume is supported, check its intended time policy
   (for example, no round-time advance during a pause) and that held input does not become stuck.

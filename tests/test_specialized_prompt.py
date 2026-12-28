@@ -144,6 +144,8 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "When persistent saves are requested", "transient round state",
         "Preserve existing slots and save format", "missing or corrupt save",
         "erase player progress",
+        "If movement or collision changes are requested", "intended collision shape",
+        "simultaneous-input checks", "collision tolerance",
     ):
         assert rule in rules
     assert "## Pixel-art direction and visual checks" in rules
