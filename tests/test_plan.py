@@ -83,6 +83,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "same play duration", "which round state resets",
             "which session state persists", "held input does not become stuck",
             "Do not add background simulation",
+            "successful, blocked, and pending", "recovery path", "state on invalid input",
+            "Do not rely only on color or sound", "visible keyboard focus", "reachable touch controls",
+            "recovering from a blocked input", "Do not add unrelated menus",
             "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
             "state transitions", "Preserve existing timing",
         ):

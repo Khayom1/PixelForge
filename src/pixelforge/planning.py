@@ -22,6 +22,13 @@ Return a concise editable plan in the user's requested language or the language 
 - State the genre, player goal, and one playable core loop or smallest relevant change.
   Describe inputs and controls for the stated target platform. For mobile, plan reachable
   touch controls and readable feedback where relevant, without inventing device certification.
+- When a game action or UI change is in scope, distinguish successful, blocked, and pending
+  action feedback and the player's recovery path. Preserve named controls and existing game
+  state on invalid input unless rules require otherwise. Do not rely only on color or sound;
+  pair important feedback with clear text, icon, or shape cues.
+  For relevant menus, plan visible keyboard focus or reachable touch controls at the stated
+  viewport, and checks for identifying the action and recovering from a blocked input.
+  Do not add unrelated menus, settings, or effects, or claim accessibility was tested.
 - If movement or collision is in scope, describe intended start/stop and boundary behavior,
   distinguish the visual sprite from its collision shape, and preserve existing movement
   rules. Leave unspecified acceleration and tolerances open; propose boundary and input checks.
