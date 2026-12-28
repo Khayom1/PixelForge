@@ -103,6 +103,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When dialogue or branching choices are requested", "available choices",
             "valid next node or ending", "blocked or cancelled choice",
             "re-entering the conversation", "Do not add dialogue or story branches",
+            "When checkpoints, respawns, or retry from a checkpoint are requested",
+            "activation conditions", "restore the last valid checkpoint",
+            "before the first checkpoint", "repeated deaths", "blocked spawn",
+            "Do not treat checkpoint state as a persistent save",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
@@ -271,3 +275,23 @@ def test_plan_rejects_interactive_stdin_before_configuration(monkeypatch, capsys
     captured = capsys.readouterr()
     assert error.value.code == 1 and not captured.out
     assert "Pipe or redirect prompt text" in captured.err
+
+
+def test_checkpoint_plan_preserves_explicit_state_and_only_plans(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "In my 2D pixel platformer, respawn at the last checkpoint after a fall. "
+        "Keep collected keys, reset moving platforms, and leave saving unchanged."
+    )
+    reply = {"content": SCRIPTED_REPLY}
+    payloads = _scripted_transport(monkeypatch, reply, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][1]["content"] == prompt
+    assert set(payloads[0]) == {"model", "messages"}
+    guarded_transport()
