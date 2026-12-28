@@ -34,6 +34,10 @@ Return a concise editable plan in the user's requested language or the language 
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.
+- If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
+  frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
+  and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
+  frame boundaries, transitions and completion without adding unrelated animations.
 - Only when persistent saves are requested, separate saved progress from transient round state.
   Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
   save/load, missing or corrupt save, and compatible older-save cases; never assume a migration
