@@ -200,3 +200,26 @@ def test_ask_stdin_rejects_unavailable_stream_before_setup(
     assert not captured.out
     assert ("Could not read prompt input" if kind == "read-error" else "terminal") in captured.err
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("command", ["brief", "plan", "preview", "ask"])
+def test_text_only_stdin_is_rejected_before_setup(command, tmp_path, monkeypatch, capsys):
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Text-only stdin must not initialize a provider or workspace")
+
+    monkeypatch.setattr("pixelforge.cli.Settings.from_env", forbidden)
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("synthetic-private-prompt"))
+    flags = {
+        "brief": ["brief"], "plan": ["plan"], "preview": ["plan", "--preview"],
+        "ask": ["ask", "--workspace", str(tmp_path / "missing")],
+    }[command]
+    monkeypatch.setattr(sys, "argv", ["pixelforge", *flags, "--stdin"])
+    with pytest.raises(SystemExit) as stopped:
+        main()
+    captured = capsys.readouterr()
+    assert stopped.value.code != 0
+    assert "Use an open UTF-8 binary stdin stream, or use --prompt." in captured.err
+    assert "synthetic-private-prompt" not in captured.err and not captured.out
+    assert not list(tmp_path.iterdir())
