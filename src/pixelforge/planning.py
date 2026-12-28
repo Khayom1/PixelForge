@@ -85,7 +85,10 @@ Return a concise editable plan in the user's requested language or the language 
 
 def validate_plan_prompt(prompt: str) -> None:
     """Keep input validation before configured model initialization."""
-    validate_user_prompt(prompt)
+    try:
+        validate_user_prompt(prompt)
+    except UnicodeEncodeError as exc:
+        raise ValueError("Prompt is not valid UTF-8 text.") from exc
     if "\x00" in prompt:
         raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
 
@@ -108,7 +111,11 @@ def generate_game_plan(provider: Provider, prompt: str) -> str:
         raise ProviderError("Planning response contained an unexpected tool call; no tools were run.")
     if not reply.content.strip():
         raise ProviderError("Provider returned an empty planning reply.")
-    if len(reply.content.encode("utf-8")) > MAX_MODEL_CONTENT_BYTES:
+    try:
+        reply_size = len(reply.content.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ProviderError("Planning reply is not valid UTF-8 text.") from exc
+    if reply_size > MAX_MODEL_CONTENT_BYTES:
         raise ProviderError("Planning reply exceeds the 128 KiB limit.")
     # Model text is untrusted. Reject control sequences instead of printing
     # terminal actions. Newlines and tabs are ordinary plan formatting.
