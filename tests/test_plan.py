@@ -79,6 +79,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "silently erasing progress",
             "If movement or collision is in scope", "collision shape",
             "preserve existing movement", "boundary and input checks",
+            "elapsed game time", "rather than counting rendered frames",
+            "same play duration", "which round state resets",
+            "which session state persists", "held input does not become stuck",
+            "Do not add background simulation",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()

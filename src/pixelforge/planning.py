@@ -25,6 +25,12 @@ Return a concise editable plan in the user's requested language or the language 
 - If movement or collision is in scope, describe intended start/stop and boundary behavior,
   distinguish the visual sprite from its collision shape, and preserve existing movement
   rules. Leave unspecified acceleration and tolerances open; propose boundary and input checks.
+- If movement, cooldown, or timer behavior is requested, specify units and elapsed game time
+  rather than counting rendered frames. Plan a check of the same play duration at different
+  frame rates; do not claim a measured FPS. For pause, restart, or scene changes in scope,
+  identify which round state resets and which session state persists. Plan a relevant check
+  that time follows the stated pause policy and held input does not become stuck.
+  Do not add background simulation unless requested.
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.
