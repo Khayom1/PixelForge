@@ -306,12 +306,16 @@ def _read_prompt_from_stdin() -> str:
     """Keep all stdin prompt routes byte-preserving and fail before setup."""
     stream = sys.stdin
     try:
-        if stream is None or stream.isatty():
-            raise ValueError("Pipe or redirect prompt text to --stdin; use --prompt in a terminal.")
-        binary = getattr(stream, "buffer", None)
-    except (OSError, AttributeError):
+        closed = stream is not None and getattr(stream, "closed", False)
+        terminal = stream is None or (not closed and stream.isatty())
+        binary = None if terminal or closed else getattr(stream, "buffer", None)
+        ready = (binary is not None and not getattr(binary, "closed", False)
+                 and callable(getattr(binary, "read", None)))
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
         raise ValueError("Could not read prompt input from stdin.") from None
-    if binary is None or getattr(binary, "closed", False) or not callable(getattr(binary, "read", None)):
+    if terminal:
+        raise ValueError("Pipe or redirect prompt text to --stdin; use --prompt in a terminal.")
+    if not ready:
         raise ValueError("Use an open UTF-8 binary stdin stream, or use --prompt.")
     return read_brief_input(binary)
 

@@ -190,6 +190,9 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "When procedural layouts or randomness are requested", "reachability and solvability",
         "fixed seed", "same generation inputs", "invalid layouts",
         "do not add procedural generation to authored levels",
+        "When inventory, pickups, or consumable items are requested",
+        "inventory exactly once", "full and empty inventory", "duplicate input",
+        "Do not add inventory or saving",
     ):
         assert rule in rules
     for rule in (

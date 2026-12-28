@@ -98,6 +98,9 @@ def test_review_uses_guarded_read_tools_and_rejects_unavailable_mutations(
             "Do not rely only on color or sound",
             "When procedural layouts or randomness are requested",
             "do not add procedural generation to authored levels",
+            "When inventory, pickups, or consumable items are requested",
+            "inventory exactly once", "full and empty inventory", "duplicate input",
+            "Do not add inventory or saving",
         ))
         requests.append(payload)
         if len(requests) == 1:
