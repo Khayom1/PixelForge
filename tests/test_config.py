@@ -1,6 +1,6 @@
 import pytest
 
-from pixelforge.config import Settings
+from pixelforge.config import Settings, check_model_setup
 
 
 def test_settings_read_environment(monkeypatch) -> None:
@@ -49,3 +49,28 @@ def test_settings_require_a_finite_bounded_timeout(timeout: float) -> None:
 def test_settings_reject_step_counts_outside_bounds() -> None:
     with pytest.raises(ValueError, match="MAX_STEPS"):
         Settings(model="test", max_agent_steps=33).validate_for_model_use()
+
+
+@pytest.mark.parametrize("port", ["not-a-port", "65536", "-1", "0"])
+def test_invalid_port_is_rejected_in_offline_setup_and_model_validation(monkeypatch, port) -> None:
+    endpoint = f"http://fixture.invalid:{port}/v1"
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", endpoint)
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    result = check_model_setup()
+    assert result["ok"] is False
+    checks = {check["setting"]: check for check in result["checks"]}
+    assert checks["PIXELFORGE_BASE_URL"]["ok"] is False
+    assert endpoint not in str(result)
+    with pytest.raises(ValueError, match="PIXELFORGE_BASE_URL") as error:
+        Settings(base_url=endpoint, model="fixture").validate_for_model_use()
+    assert endpoint not in str(error.value)
+
+
+@pytest.mark.parametrize("endpoint", [
+    "https://fixture.invalid/v1", "https://fixture.invalid:443/v1",
+    "http://127.0.0.1:8080/v1", "http://[::1]:65535/v1",
+])
+def test_valid_explicit_or_default_ports_still_accepted(endpoint) -> None:
+    Settings(base_url=endpoint, model="fixture").validate_for_model_use()

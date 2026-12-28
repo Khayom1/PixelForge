@@ -37,9 +37,12 @@ class Settings:
             yield "PIXELFORGE_MODEL", "PIXELFORGE_MODEL is required and must be at most 200 characters."
         try:
             parsed = urlsplit(self.base_url)
+            # Accessing port also rejects non-numeric and out-of-range values.
+            port = parsed.port
             valid_url = (
                 parsed.scheme in {"http", "https"}
                 and bool(parsed.hostname)
+                and (port is None or 1 <= port <= 65535)
                 and parsed.username is None
                 and parsed.password is None
                 and not parsed.query
