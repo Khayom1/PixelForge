@@ -60,6 +60,13 @@ Return a concise editable plan in the user's requested language or the language 
   Leave unspecified pass, timeout and opponent behavior open. Plan checks for an invalid action,
   repeated submission, the last action of a turn, and reaching the stated ending.
   Do not add turns to unrelated real-time games, invent opponent AI, or claim gameplay testing.
+- When drag-and-drop interactions are requested, distinguish the selected item, transient
+  drag preview and committed destination. Preserve the requested pointer or touch controls,
+  valid drop regions and any existing placement rules. Resolve an accepted drop once;
+  an invalid drop or cancelled gesture restores the original position and state unless
+  explicitly stated otherwise. Plan checks for a valid drop, invalid region, pointer or touch
+  cancellation, and repeated release. Leave unspecified snapping and simultaneous pointer
+  behavior open; do not introduce drag gestures or new controls in unrelated requests.
 - When grid-based movement is requested, distinguish the logical cell coordinates from
   any visual interpolation between cells. Preserve the requested move directions, map bounds
   and occupancy rules. Define when a move commits and what makes a destination blocked,

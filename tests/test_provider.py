@@ -801,3 +801,50 @@ def test_null_error_field_and_first_valid_choice_remain_compatible(monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", fake)
     reply = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture").complete([], [])
     assert reply.content == "Ready" and reply.tool_calls == []
+
+
+@pytest.mark.parametrize("error_value", [
+    "synthetic-private-response", {"message": "synthetic-private-response"}, [], {}, False, 0, "",
+])
+def test_models_error_envelope_cannot_certify_available_models(monkeypatch, error_value):
+    requests = []
+
+    def fake_urlopen(request, timeout):
+        requests.append((request.full_url, request.get_method()))
+        assert not request.has_header("Authorization")
+        body = (
+            {"data": [{"id": "synthetic-private-model"}], "error": error_value}
+            if request.full_url.endswith("/models")
+            else {"choices": [{"message": {"content": "Ready"}}]}
+        )
+        return FakeResponse(json.dumps(body).encode("utf-8"))
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture").discover_capabilities()
+    assert not result.models and result.model_ids == ()
+    assert result.chat_completions
+    assert result.diagnostics == (
+        "/models returned an error envelope.",
+        "/chat/completions accepted a bounded probe.",
+    )
+    assert "synthetic-private" not in repr(result)
+    assert requests == [
+        ("https://fixture.invalid/v1/models", "GET"),
+        ("https://fixture.invalid/v1/chat/completions", "POST"),
+    ]
+
+
+def test_models_null_error_remains_compatible(monkeypatch):
+    requests = []
+
+    def fake_urlopen(request, timeout):
+        requests.append(request.full_url)
+        return FakeResponse(json.dumps({
+            "data": [{"id": "fixture-model"}], "error": None,
+        }).encode("utf-8"))
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "").discover_capabilities()
+    assert result.models and result.model_ids == ("fixture-model",)
+    assert not result.chat_completions
+    assert requests == ["https://fixture.invalid/v1/models"]

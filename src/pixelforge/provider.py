@@ -183,7 +183,10 @@ class OpenAICompatibleProvider:
 
         try:
             data = self._request_json("/models")
-            if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+            if isinstance(data, dict) and data.get("error") is not None:
+                # Do not certify a model list supplied alongside a provider error.
+                diagnostics.append("/models returned an error envelope.")
+            elif not isinstance(data, dict) or not isinstance(data.get("data"), list):
                 diagnostics.append("/models returned an unexpected JSON shape.")
             elif any(
                 not isinstance(item, dict)
