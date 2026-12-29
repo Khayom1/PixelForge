@@ -134,7 +134,12 @@ class OpenAICompatibleProvider:
         data = None
         if payload is not None:
             headers["Content-Type"] = "application/json"
-            data = json.dumps(payload).encode("utf-8")
+            try:
+                # Refuse malformed caller payloads before any transport.
+                # The default encoder otherwise emits NaN/Infinity tokens.
+                data = json.dumps(payload, allow_nan=False).encode("utf-8")
+            except (TypeError, ValueError, OverflowError, RecursionError):
+                raise ProviderError("Provider request payload is not supported JSON.") from None
         request = urllib.request.Request(
             f"{self.base_url}{path}",
             data=data,

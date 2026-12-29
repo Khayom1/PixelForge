@@ -75,6 +75,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for an occupied cell, the map edge, rapid input during movement, and arrival
   at the intended cell. Where diagonal movement is requested, check the stated corner rule.
   Do not introduce grid movement to unrelated games or claim movement tests were completed.
+- When a tile-matching puzzle is requested, identify the allowed selection or swap and
+  the stated match rule. Separate the committed board from visual removal or falling tiles.
+  Resolve one accepted move once; if a swap is invalid, follow the stated rollback rule
+  without spending a move or changing score unless requested. Where cascades are specified,
+  resolve each matching group and its score once before returning to playable input.
+  Leave unspecified match size, refilling, dead-board recovery and cascade scoring open.
+  Plan checks for valid and invalid swaps, overlapping matches, repeated input during resolution,
+  and the stated end condition. Do not add matching or cascades to unrelated puzzles.
 - When undo or redo of puzzle moves is requested, identify the reversible action and the game
   state that must be restored, including the board, move count and affected score where stated.
   Record only committed moves in the undo history; a blocked or cancelled attempt creates no entry.

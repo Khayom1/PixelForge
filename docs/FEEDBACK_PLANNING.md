@@ -434,3 +434,42 @@ explicitly; inspect the messages in your installed version.
 ```sh
 pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷуда дар экрани ламсӣ кашидан ва гузоштани гулро ба нақша гир. То сар додани ангушт танҳо намоиши муваққатӣ нишон деҳ. Гузоштан ба гулдони холӣ танҳо як ҳаракатро тасдиқ кунад. Гузоштани нодуруст ё бекор шудани ламс мавқеи аввал ва шумораи ҳаракатҳоро барқарор кунад. Идоракунӣ, сатҳҳо, холҳо ва пешрафти сабтшударо ҳифз кун. Қоидаи часпидан ба шабака ва ламсҳои ҳамзамонро номуайян гузор."
 ```
+
+## Plan tile matches before accepting another move
+
+For a requested tile-matching puzzle, identify which swaps are legal,
+what constitutes a match and which state an accepted move changes.
+Visual removal or falling tiles do not by themselves commit a second
+move. In this example, invalid swaps restore the board and move count.
+Resolve any overlapping match cells and the stated cascade before
+accepting new input. Do not invent the score multiplier, refill algorithm,
+or recovery rule when the board has no legal moves.
+
+```sh
+pixelforge plan --preview --prompt "Plan a fix for my existing pixel tile-matching puzzle. Allow adjacent swaps only; a match needs three equal tiles. A swap without a match restores the original board and move count. Resolve matching cells once and finish the cascade before accepting another move. Keep existing scoring, board size, controls and saved progress. Leave cascade multipliers, refill rules and dead-board recovery undecided."
+```
+
+- [ ] An adjacent valid swap commits one move; an invalid swap or
+  cancelled selection leaves the original board and count unchanged.
+- [ ] Overlapping matching cells are resolved according to the stated
+  rule without awarding the same score twice.
+- [ ] During removal, refill and cascade animation, repeated input obeys
+  the agreed resolution rule and cannot commit an extra move.
+- [ ] Existing progression, scoring and controls are preserved; refill,
+  cascade multipliers and dead-board recovery remain open.
+
+These are proposed checks for the game after implementation, not
+executed gameplay tests. The offline preview displays the exact request
+without a model call or project modification.
+
+### Мувофиқати плиткаҳо
+
+Қоидаи ҷойивазкунии иҷозатшуда ва шумораи плиткаҳои ҳамрангро
+муайян кунед. Ҷойивазкунии нодуруст майдон ва шумораи ҳаракатҳоро
+барқарор кунад. Ҳангоми нестшавӣ ё афтидани плиткаҳо як ҳаракат ё хол
+дубора ҳисоб нашавад. Пешнамоиш танҳо матни дархост аст, на бозии
+сохташуда ё санҷиши воқеӣ.
+
+```sh
+pixelforge plan --preview --prompt "Барои муаммои пикселии мувофиқати плиткаҳои мавҷуда ислоҳро ба нақша гир. Танҳо ҷойивазкунии плиткаҳои ҳамсоя иҷозат бошад; се плиткаи якхела мувофиқат кунад. Ҷойивазкунии нодуруст майдон ва шумораи ҳаракатҳоро барқарор кунад. Ҳар плиткаи мувофиқро як бор ҳисоб кун ва то анҷоми занҷири мувофиқат ҳаракати дигарро қабул накун. Холҳо, андозаи майдон, идоракунӣ ва пешрафти сабтшударо нигоҳ дор. Қоидаи пур кардани майдон, зарби холҳо ва барқароркунии майдони бе ҳаракати иҷозатшударо номуайян гузор."
+```

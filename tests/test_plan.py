@@ -120,6 +120,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "consume a turn unless stated", "diagonal movement, corner crossing",
             "input buffering open", "rapid input during movement", "stated corner rule",
             "Do not introduce grid movement to unrelated games",
+            "When a tile-matching puzzle is requested", "stated match rule",
+            "committed board from visual removal or falling tiles", "stated rollback rule",
+            "resolve each matching group and its score once", "dead-board recovery",
+            "overlapping matches", "Do not add matching or cascades to unrelated puzzles",
             "When undo or redo of puzzle moves is requested", "reversible action",
             "board, move count and affected score", "only committed moves in the undo history",
             "blocked or cancelled attempt creates no entry", "requested history boundary",
@@ -669,6 +673,27 @@ def test_drag_and_drop_plan_keeps_preview_separate_from_committed_state(
         "the finger; release in a valid pot commits exactly one move. Dropping outside "
         "a pot or cancelling touch restores the original tile and move count. "
         "Keep existing levels, controls and saved progress; leave snapping undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_matching_plan_preserves_board_rules_and_unresolved_recovery(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a fix for my existing pixel tile-matching puzzle. Adjacent swaps only, "
+        "a match of three equal tiles is allowed. A swap without a match returns the "
+        "tiles without spending a move. Resolve a cascade before accepting another "
+        "input; keep the existing scoring rule, board size and saved progress. "
+        "Leave dead-board recovery and cascade scoring details undecided."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
