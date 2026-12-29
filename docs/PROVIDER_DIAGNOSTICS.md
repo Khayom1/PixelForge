@@ -133,6 +133,32 @@ does not prove completeness or quality. Older PixelForge revisions may
 not distinguish these reported reasons. The offline preview and
 `check-config` cannot establish whether a real model request will finish.
 
+## Distinguish transport failures from unreadable responses
+
+An endpoint can respond without returning a usable completion. Newer
+revisions classify failures with bounded diagnostics:
+
+| Diagnostic | Interpretation |
+| --- | --- |
+| `Provider returned HTTP 503.` | The HTTP status indicates a server-side failure; the body and remote reason phrase are not printed. |
+| `Provider returned an incomplete or malformed HTTP response.` | The native HTTP client could not read a valid status line or complete response. |
+| `Provider response was not valid UTF-8 JSON.` | The received response could not be decoded or parsed as JSON. |
+| `Invalid Chat Completions response.` | The JSON was readable but lacked the expected completion shape. |
+
+These are synthetic examples of errors, not proof of a particular
+provider's behavior. A failed completion does not return a partial
+answer or initiate a retry. The separate model-list and bounded chat
+checks may fail independently; read both results. Recent fixed
+diagnostics withhold raw response text, and older versions may
+describe the same failure as a generic request error.
+
+First review the endpoint using `pixelforge check-config` (offline),
+then inspect the configured provider's own logs or service status if
+you have access. Do not paste keys, private responses or full service
+logs into a bug report. Include the exact fixed diagnostic, local
+revision and whether the model-list or chat route failed. Another
+explicit provider request may incur charges.
+
 ## Example from synthetic data
 
 This illustrative response is not evidence of a live provider connection:

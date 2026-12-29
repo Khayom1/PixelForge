@@ -168,3 +168,20 @@ def test_documented_percent_escape_validation_is_syntax_only():
         "Older revisions may accept",
     ):
         assert term in section
+
+def test_documentation_separates_transport_response_and_protocol_failures():
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("## Distinguish transport failures from unreadable responses")[1]
+    section = section.split("## Example")[0]
+    for diagnostic in (
+        "Provider returned HTTP 503.",
+        "Provider returned an incomplete or malformed HTTP response.",
+        "Provider response was not valid UTF-8 JSON.",
+        "Invalid Chat Completions response.",
+    ):
+        assert f"`{diagnostic}`" in section
+    assert "failed completion does not return a partial" in section
+    assert "checks may fail independently" in section
+    assert "withhold raw response text" in section
+    assert "pixelforge check-config` (offline)" in section
+    assert "explicit provider request may incur charges" in section
