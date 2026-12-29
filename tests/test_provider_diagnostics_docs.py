@@ -121,3 +121,35 @@ def test_documented_encoded_endpoint_path_can_be_checked_offline(monkeypatch, ca
     assert not result.err
     assert json.loads(result.out)["ok"] is True
     assert "fixture.invalid" not in result.out and "synthetic-model" not in result.out
+
+
+def test_documentation_distinguishes_bounded_probe_and_model_completion(monkeypatch):
+    from pixelforge.provider import OpenAICompatibleProvider
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("## A bounded probe is not a finished model reply")[1].split("## Example")[0]
+    for phrase in (
+        "at most one token",
+        "finish_reason",
+        "`length`",
+        "`content_filter`",
+        "executing a partial tool call",
+        "automatically retry",
+        "not automatically rolled back",
+        "may incur charges",
+    ):
+        assert phrase in section
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        if request.full_url.endswith("/models"):
+            return io.BytesIO(b'{"data":[{"id":"fixture"}]}')
+        assert json.loads(request.data)["max_tokens"] == 1
+        return io.BytesIO(b'{"choices":[{"finish_reason":"length","message":{"content":"x"}}]}')
+
+    monkeypatch.setattr("urllib.request.urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    result = provider.discover_capabilities()
+    assert result.models and result.chat_completions
+    assert len(calls) == 2
