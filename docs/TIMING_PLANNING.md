@@ -67,3 +67,41 @@ pixelforge plan --preview --prompt "Дар бозии пикселии боғ а
 pixelforge brief --kind fix --controls undecided --profile scene-flow --lang ru --format markdown --prompt "В пиксельной головоломке про сад тележка на экране 120 Гц за то же время проезжает дальше, чем при 60 Гц. Составь план исправления: сохрани скорость 90 логических пикселей в секунду и остановку движения на паузе; не меняй очки и спрайты."
 pixelforge plan --preview --prompt "В пиксельной головоломке про сад тележка на экране 120 Гц за то же время проезжает дальше, чем при 60 Гц. Составь план исправления: сохрани скорость 90 логических пикселей в секунду и остановку движения на паузе; не меняй очки и спрайты."
 ```
+
+## Plan a pause overlay without changing unrelated state
+
+An overlay can be a feature request rather than a timing bug. Decide
+which input belongs to the menu, whether simulation and timers stop,
+and what Resume and Restart do. In this synthetic example, the existing
+touch and keyboard controls must be preserved; Resume keeps collected
+stars, while Restart resets only the current round. Leave other
+settings and save behavior unchanged.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Add a pause overlay to my existing pixel maze: Resume and Restart, stop the round timer while paused, keep collected stars when resuming, and reset the current round only on restart. Preserve touch and keyboard controls and saved progress."
+pixelforge plan --preview --prompt "Add a pause overlay to my existing pixel maze: Resume and Restart, stop the round timer while paused, keep collected stars when resuming, and reset the current round only on restart. Preserve touch and keyboard controls and saved progress."
+```
+
+Recent planning templates explicitly ask about separating modal input
+from gameplay, recovering focus and applying restart only once. With an
+older template, put these constraints in the prompt yourself. Neither
+offline command implements or verifies the overlay.
+
+Before accepting an actual implementation, keep these checks open:
+
+- [ ] Open and close the overlay repeatedly; the round timer follows the stated policy.
+- [ ] Tap or press a menu action without also moving the player underneath it.
+- [ ] Release a held action while paused, then resume and verify focus and input recovery.
+- [ ] Resume with stars intact, then restart once and verify only this round resets.
+
+### Тоҷикӣ: менюи таваққуф
+
+Дар меню тугмаҳои идома ва оғози даври навро аз идоракунии персонаж
+ҷудо кунед. Вақти таваққуф соати давр истад; баъди идома ситораҳои
+ҷамъшуда нигоҳ дошта шаванд. Оғози нав танҳо даври ҳозираро аз нав
+кунад, на сабтҳои бозиро. Ин пешнамоиш аст, на санҷиши бозӣ.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Ба бозии пикселии лабиринт менюи таваққуф илова кун: идома ва оғози даври нав. Соати давр дар таваққуф истад, ситораҳо баъди идома нигоҳ дошта шаванд. Танҳо даври ҳозира аз нав оғоз шавад. Идоракунии ламсӣ, клавиатура ва сабтҳо бетағйир монанд."
+pixelforge plan --preview --prompt "Ба бозии пикселии лабиринт менюи таваққуф илова кун: идома ва оғози даври нав. Соати давр дар таваққуф истад, ситораҳо баъди идома нигоҳ дошта шаванд. Танҳо даври ҳозира аз нав оғоз шавад. Идоракунии ламсӣ, клавиатура ва сабтҳо бетағйир монанд."
+```

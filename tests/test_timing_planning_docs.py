@@ -19,6 +19,7 @@ def test_timing_planning_examples_are_offline_and_literal(monkeypatch, capsys, t
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "(docs/TIMING_PLANNING.md)" in readme
     assert "(docs/SAVE_PLANNING.md)" in readme
+    guide = guide.split("## Plan a pause overlay without changing unrelated state")[0]
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
     assert len(commands) == 6
     assert guide.count("- [ ]") == 4 and "- [x]" not in guide
@@ -52,3 +53,38 @@ def test_timing_planning_examples_are_offline_and_literal(monkeypatch, capsys, t
         assert json.loads(output.out)[1] == {"role": "user", "content": preview[-1]}
         assert "no provider contacted" in output.err
         assert list(tmp_path.iterdir()) == []
+
+
+def test_pause_overlay_recipe_preserves_scope_and_is_offline(monkeypatch, capsys, tmp_path):
+    guide = (ROOT / "docs/TIMING_PLANNING.md").read_text(encoding="utf-8")
+    section = guide.split("## Plan a pause overlay without changing unrelated state")[1]
+    commands = [shlex.split(line) for line in section.splitlines() if line.startswith("pixelforge ")]
+    assert len(commands) == 4
+    assert section.count("- [ ]") == 4 and "- [x]" not in section
+    assert "without also moving the player" in section and "only this round resets" in section
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("Offline recipe must not use a workspace or provider")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    monkeypatch.setattr(cli, "Workspace", forbidden)
+    monkeypatch.setattr(cli.Settings, "from_env", forbidden)
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    for brief, preview in zip(commands[::2], commands[1::2]):
+        assert brief[-1] == preview[-1]
+        assert brief[brief.index("--kind") + 1] == "feature"
+        assert brief[brief.index("--controls") + 1] == "both"
+        monkeypatch.setattr(sys, "argv", brief)
+        cli.main()
+        result = capsys.readouterr()
+        assert brief[-1] in result.out and "- [ ]" in result.out
+        assert "- [x]" not in result.out and not result.err
+        monkeypatch.setattr(sys, "argv", preview)
+        cli.main()
+        result = capsys.readouterr()
+        assert json.loads(result.out)[1] == {"role": "user", "content": preview[-1]}
+        assert "no provider contacted" in result.err
+        assert not list(tmp_path.iterdir())
