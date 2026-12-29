@@ -137,6 +137,16 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for first completion, repeated or simultaneous completion inputs, retry,
   and the final level or stated ending. Preserve named levels and limits; do not add levels, rewards, or persistence
   unless requested. Leave unspecified difficulty and numeric rewards open.
+- When a level editor or authored map tool is requested, separate editing state from a
+  playable level and distinguish selected tile or object from committed placement.
+  Preserve the existing map format, grid, layer roles, object identities and runtime rules.
+  Define permitted edits and validate map bounds, required start/goal objects and relevant
+  collision or occupancy constraints before accepting a map. Reject invalid edits without
+  altering unrelated map data. If playtest is requested, identify a separate preview state
+  that does not overwrite the authored level or player saves. Leave unspecified export,
+  undo and unsaved-change policies open. Plan checks for blocked placement, layer selection,
+  validation failure and returning from any requested preview. Do not introduce an editor
+  or file-writing capability to unrelated requests, or claim a level has been tested.
 - When procedural layouts or randomness are requested, define valid generated outcomes,
   including reachability and solvability where relevant, and what happens if generation fails.
   For reproducible bug reports, propose a fixed seed and a replay of the same generation inputs

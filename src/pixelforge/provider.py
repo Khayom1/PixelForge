@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import math
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -51,6 +52,15 @@ def _reject_json_constant(_constant: str) -> None:
     # Python's decoder accepts NaN and infinities by default; they are not
     # JSON values and must not turn a malformed reply into a successful probe.
     raise ProviderError("Provider JSON response contained a non-standard numeric constant.") from None
+
+
+def _finite_json_float(token: str) -> float:
+    # A syntactically valid exponent can overflow Python's float range.
+    # Do not allow an infinite decoded value to certify a provider response.
+    value = float(token)
+    if not math.isfinite(value):
+        raise ProviderError("Provider JSON response contained a number outside the supported finite range.") from None
+    return value
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -141,7 +151,7 @@ class OpenAICompatibleProvider:
             raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
         try:
             return json.loads(body.decode("utf-8"), parse_constant=_reject_json_constant,
-                              object_pairs_hook=_unique_json_object)
+                              object_pairs_hook=_unique_json_object, parse_float=_finite_json_float)
         except (UnicodeDecodeError, json.JSONDecodeError):
             # Distinguish an unreadable reply from a failed connection.
             raise ProviderError("Provider response was not valid UTF-8 JSON.") from None
