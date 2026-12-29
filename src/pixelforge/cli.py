@@ -48,6 +48,26 @@ from pixelforge.workspace import Workspace
 INSPECT_FILE_LIMIT = 200
 
 
+def _read_prompt_stdin() -> str:
+    """Keep unavailable or closed stdin distinct from an empty prompt."""
+    stream = sys.stdin
+    if stream is None:
+        raise ValueError("Pipe or redirect prompt text to --stdin; use --prompt in a terminal.")
+    try:
+        interactive = stream.isatty()
+    except (OSError, ValueError):
+        raise ValueError("Could not read prompt input from stdin.") from None
+    if interactive:
+        raise ValueError("Pipe or redirect prompt text to --stdin; use --prompt in a terminal.")
+    try:
+        binary = getattr(stream, "buffer", None)
+    except (OSError, ValueError):
+        raise ValueError("Could not read prompt input from stdin.") from None
+    if binary is None:
+        raise ValueError("Could not read prompt input from stdin.")
+    return read_brief_input(binary)
+
+
 def _explicit_workspace(value: str) -> str:
     if not value:
         raise argparse.ArgumentTypeError("expected a non-empty path (use . for the current directory)")
@@ -483,11 +503,7 @@ def main() -> None:
                     raise SystemExit(2)
             try:
                 if args.stdin:
-                    if sys.stdin is None or sys.stdin.isatty():
-                        raise ValueError(
-                            "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
-                        )
-                    prompt = read_brief_input(sys.stdin.buffer)
+                    prompt = _read_prompt_stdin()
                 else:
                     prompt = args.prompt
                 draft = build_game_brief(
@@ -555,11 +571,7 @@ def main() -> None:
             # This independent route never constructs a workspace or an agent.
             prompt = args.prompt
             if args.stdin:
-                if sys.stdin is None or sys.stdin.isatty():
-                    raise ValueError(
-                        "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
-                    )
-                prompt = read_brief_input(sys.stdin.buffer)
+                prompt = _read_prompt_stdin()
             if args.preview:
                 # Share the exact validated message builder with actual planning.
                 # Escape control text using ASCII-safe JSON; never inspect model settings.
@@ -586,11 +598,7 @@ def main() -> None:
             # Invalid request text must not create directories or initialize a model.
             prompt = args.prompt
             if args.stdin:
-                if sys.stdin is None or sys.stdin.isatty():
-                    raise ValueError(
-                        "Pipe or redirect prompt text to --stdin; use --prompt in a terminal."
-                    )
-                prompt = read_brief_input(sys.stdin.buffer)
+                prompt = _read_prompt_stdin()
                 if "\x00" in prompt:
                     raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
             validate_user_prompt(prompt)
