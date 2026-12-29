@@ -103,6 +103,12 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "input policy during resolution", "stated turn order and win conditions",
             "pass, timeout and opponent behavior open", "repeated submission",
             "Do not add turns to unrelated real-time games", "invent opponent AI",
+            "When a level editor or authored map tool is requested", "editing state from a",
+            "committed placement", "existing map format, grid, layer roles",
+            "map bounds, required start/goal objects", "Reject invalid edits",
+            "separate preview state", "does not overwrite the authored level or player saves",
+            "unsaved-change policies open", "validation failure",
+            "Do not introduce an editor",
             "When grid-based movement is requested", "logical cell coordinates",
             "visual interpolation between cells", "requested move directions", "occupancy rules",
             "when a move commits", "blocked move does not change the logical position",
@@ -614,6 +620,28 @@ def test_grid_movement_plan_preserves_cell_occupancy_and_requested_directions(
         "or move count. The sprite may animate between cells, but the logical cell "
         "updates exactly once. Leave repeated input buffering undecided and keep "
         "the existing board size, controls and scoring."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_level_editor_plan_preserves_authored_map_and_preview_isolation(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a small tile map editor for my existing pixel garden. Keep the current map "
+        "format, grid and object IDs. Let the designer place paths and plants on the "
+        "existing layers, reject out-of-bounds placements, and require one start and "
+        "one goal before playtest. A preview must not overwrite the authored map or "
+        "saved player progress. Leave export and unsaved-change behavior undecided."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
