@@ -203,3 +203,42 @@ or test two-player gameplay.
 ```sh
 pixelforge plan --preview --prompt "Ҳамкории ду бозингарро дар як дастгоҳ барои муаммои пикселии боғ ба нақша гир. Яке клавиатура ва дигаре геймпади мавҷударо истифода барад. Обдиҳӣ муштарак аст; анҷоми ҳамзамон сатҳро танҳо як бор гузаронад. Камера ва пешрафти сабтшударо нигоҳ дор. Бозии онлайн илова накун."
 ```
+
+## Change an optional assistance setting at a round boundary
+
+A player who needs more time in a pixel-art puzzle may request an optional
+practice timer. Specify the default rule, the requested alternative, and
+when a selection takes effect. For example, the next round uses the
+selected time limit while the currently running round keeps its existing
+timer. Do not treat the option itself as permission to reset progress,
+change scoring, add difficulty levels, or persist new settings.
+
+Use the offline preview to preserve the exact request. The timer value is
+deliberately unresolved; the preview is not a balance test.
+
+```sh
+pixelforge plan --preview --prompt "In my existing pixel garden puzzle, plan an optional slower practice timer. Apply a selected option only at the next round boundary. Keep the default timer, current round, scoring, controls and saved progress unchanged. Leave the alternative timer duration and persistence undecided."
+```
+
+- [ ] The default timer still uses the existing rule; selecting practice
+  during play leaves the current round unchanged.
+- [ ] The next round applies the selected option exactly once; switching
+  back restores the default at the agreed boundary.
+- [ ] Invalid or cancelled selection leaves the previous choice and game
+  progress unchanged.
+- [ ] Scoring, controls and saved progress stay unchanged; unspecified
+  timer duration and persistence remain open for agreement.
+
+These checks are proposed, not actual balance, game or device test results.
+No model is contacted in preview mode.
+
+### Танзими вақти иловагӣ барои машқ
+
+Қоидаи пешфарз, интихоби нав ва вақти татбиқи онро ҷудо кунед.
+Интихоби вақти бештар набояд даври ҷориро аз нав оғоз кунад.
+Мӯҳлати дақиқ ва сабт шудани танзимро то тасдиқ номуайян гузоред.
+Ин танҳо пешнамоиши дархост аст, на санҷиши бозӣ.
+
+```sh
+pixelforge plan --preview --prompt "Дар муаммои пикселии боғи мавҷуда имкони вақти бештар барои машқро ба нақша гир. Интихобро танҳо дар оғози даври нав татбиқ кун. Вақти пешфарз, даври ҷорӣ, хол, идоракунӣ ва пешрафти сабтшударо ҳифз кун. Мӯҳлати нави вақт ва сабти ин танзимро номуайян гузор."
+```

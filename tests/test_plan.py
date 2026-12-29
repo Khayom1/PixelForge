@@ -97,6 +97,12 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "separate each player's input ownership", "shared and per-player state",
             "simultaneous interactions", "one completion event",
             "Do not introduce network play",
+            "When turn-based gameplay is requested", "active player or actor", "legal actions",
+            "rule that ends a turn", "selecting an action from committing it",
+            "must not consume the turn", "Resolve an accepted action once",
+            "input policy during resolution", "stated turn order and win conditions",
+            "pass, timeout and opponent behavior open", "repeated submission",
+            "Do not add turns to unrelated real-time games", "invent opponent AI",
             "When difficulty or optional gameplay assistance is requested",
             "separate the selected setting from the affected game rules",
             "when a change takes effect", "preserve current progress",
@@ -533,6 +539,28 @@ def test_difficulty_plan_preserves_current_round_and_requested_assistance(
         "Apply it to the next round, not a round already running. "
         "Keep the default timer, scoring, level order, controls and saved progress unchanged. "
         "Leave the practice timer value undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_turn_based_plan_preserves_turn_order_and_invalid_action_rules(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a local two-player turn-based pixel garden puzzle. "
+        "Players alternate placing one seed on an empty tile. "
+        "Tapping an occupied tile or cancelling selection keeps the current turn. "
+        "Each valid placement ends exactly one turn; preserve the existing win condition. "
+        "Do not add a timer, computer opponent or online multiplayer."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])

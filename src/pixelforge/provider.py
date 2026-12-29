@@ -47,6 +47,12 @@ def _is_loopback_host(host: str | None) -> bool:
         return False
 
 
+def _reject_json_constant(_constant: str) -> None:
+    # Python's decoder accepts NaN and infinities by default; they are not
+    # JSON values and must not turn a malformed reply into a successful probe.
+    raise ProviderError("Provider JSON response contained a non-standard numeric constant.") from None
+
+
 def _parse_chat_reply(data: Any) -> ModelReply:
     try:
         choice = data["choices"][0]
@@ -113,7 +119,7 @@ class OpenAICompatibleProvider:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
             if len(body) > MAX_RESPONSE_BYTES:
                 raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
-            return json.loads(body.decode("utf-8"))
+            return json.loads(body.decode("utf-8"), parse_constant=_reject_json_constant)
         except urllib.error.HTTPError as exc:
             # Keep the status; remote reason phrases can contain sensitive text.
             raise ProviderError(f"Provider returned HTTP {exc.code}.") from None

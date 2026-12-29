@@ -505,3 +505,54 @@ def test_completion_and_discovery_share_the_bounded_json_transport(monkeypatch):
     }
     assert requests[1][3] is None
     assert json.loads(requests[2][3])["max_tokens"] == 1
+
+
+@pytest.mark.parametrize("constant", [b"NaN", b"Infinity", b"-Infinity"])
+def test_nonstandard_json_constants_do_not_certify_provider(monkeypatch, constant):
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        body = (
+            b'{"data":[{"id":"fixture"}],"unused":'
+            if request.full_url.endswith("/models")
+            else b'{"choices":[{"message":{"content":"Ready"}}],"unused":'
+        )
+        return FakeResponse(body + constant + b"}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider JSON response contained a non-standard numeric constant."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == expected
+    assert caught.value.__suppress_context__
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions
+    assert result.model_ids == ()
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
+
+
+def test_json_constant_words_inside_strings_and_standard_numbers_are_valid(monkeypatch):
+    def fake(request, timeout):
+        if request.full_url.endswith("/models"):
+            return FakeResponse(b'{"data":[{"id":"NaN"}],"usage":0}')
+        return FakeResponse(
+            b'{"choices":[{"message":{"content":"Infinity -Infinity NaN"}}],"usage":2.5}'
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete([], []).content == "Infinity -Infinity NaN"
+    capabilities = provider.discover_capabilities()
+    assert capabilities.models and capabilities.chat_completions
+    assert capabilities.model_ids == ("NaN",)
