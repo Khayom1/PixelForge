@@ -65,7 +65,7 @@ class Settings:
                 parsed.scheme in {"http", "https"}
                 # urlsplit silently strips some raw controls and an empty
                 # query or fragment; those delimiters break appended API paths.
-                and not any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in self.base_url)
+                and not any(c.isspace() or category(c) in {"Cc", "Cs"} for c in self.base_url)
                 and "?" not in self.base_url
                 and "#" not in self.base_url
                 and bool(parsed.hostname)
