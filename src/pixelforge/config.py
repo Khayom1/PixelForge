@@ -49,6 +49,11 @@ class Settings:
             port = parsed.port
             valid_url = (
                 parsed.scheme in {"http", "https"}
+                # urlsplit silently strips some raw controls and an empty
+                # query or fragment; those delimiters break appended API paths.
+                and not any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in self.base_url)
+                and "?" not in self.base_url
+                and "#" not in self.base_url
                 and bool(parsed.hostname)
                 and (port is None or 1 <= port <= 65535)
                 and parsed.username is None
@@ -61,7 +66,10 @@ class Settings:
         if not valid_url:
             yield (
                 "PIXELFORGE_BASE_URL",
-                "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials.",
+                (
+                    "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
+                    "raw whitespace, control characters, query or fragment."
+                ),
             )
         if not isfinite(self.timeout_seconds) or not 1 <= self.timeout_seconds <= 600:
             yield "PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
