@@ -109,6 +109,11 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "separate preview state", "does not overwrite the authored level or player saves",
             "unsaved-change policies open", "validation failure",
             "Do not introduce an editor",
+            "When drag-and-drop interactions are requested", "transient",
+            "drag preview and committed destination", "valid drop regions",
+            "accepted drop once", "cancelled gesture restores the original position",
+            "pointer or touch", "cancellation, and repeated release",
+            "do not introduce drag gestures or new controls",
             "When grid-based movement is requested", "logical cell coordinates",
             "visual interpolation between cells", "requested move directions", "occupancy rules",
             "when a move commits", "blocked move does not change the logical position",
@@ -642,6 +647,27 @@ def test_level_editor_plan_preserves_authored_map_and_preview_isolation(
         "existing layers, reject out-of-bounds placements, and require one start and "
         "one goal before playtest. A preview must not overwrite the authored map or "
         "saved player progress. Leave export and unsaved-change behavior undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_drag_and_drop_plan_keeps_preview_separate_from_committed_state(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a touch drag-and-drop feature for my existing pixel garden puzzle. "
+        "Drag a flower tile from its original spot to an empty pot. Preview follows "
+        "the finger; release in a valid pot commits exactly one move. Dropping outside "
+        "a pot or cancelling touch restores the original tile and move count. "
+        "Keep existing levels, controls and saved progress; leave snapping undecided."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
