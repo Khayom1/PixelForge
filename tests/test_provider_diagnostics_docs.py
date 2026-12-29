@@ -185,3 +185,60 @@ def test_documentation_separates_transport_response_and_protocol_failures():
     assert "withhold raw response text" in section
     assert "pixelforge check-config` (offline)" in section
     assert "explicit provider request may incur charges" in section
+
+
+def test_documented_fixed_transport_and_invalid_shape_errors_reach_cli_without_raw_details(
+    monkeypatch, capsys,
+):
+    import sys
+    import urllib.error
+
+    import pytest
+
+    from pixelforge import cli
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("### Read a failed completion without exposing provider details")[1].split(
+        "## Example")[0]
+    for phrase in (
+        "ordinary displayed Python traceback",
+        "debugger inspection or custom logging",
+        "non-null top-level `error`",
+        "Older revisions may handle these shapes differently",
+        "nonempty `choices` array",
+    ):
+        assert phrase in section
+
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_API_KEY", "")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    calls = []
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Planning does not create a workspace")
+
+    monkeypatch.setattr(cli, "Workspace", forbidden)
+    for fail_transport, expected in (
+        (True, "Provider request failed: URLError."),
+        (False, "Invalid Chat Completions response."),
+    ):
+        calls.clear()
+
+        def fake(request, timeout, fail_transport=fail_transport):
+            calls.append((request.full_url, request.get_method()))
+            if fail_transport:
+                raise urllib.error.URLError("synthetic-private-message")
+            return io.BytesIO(b'{"choices":[],"detail":"synthetic-private-message"}')
+
+        monkeypatch.setattr("urllib.request.urlopen", fake)
+        monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", "A garden puzzle"])
+        with pytest.raises(SystemExit) as exited:
+            cli.main()
+        assert exited.value.code == 1
+        result = capsys.readouterr()
+        assert result.out == ""
+        assert result.err == "PixelForge error: " + expected + "\n"
+        assert "synthetic-private-message" not in result.err
+        assert calls == [("https://fixture.invalid/v1/chat/completions", "POST")]

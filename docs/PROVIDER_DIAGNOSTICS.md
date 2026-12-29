@@ -140,6 +140,7 @@ revisions classify failures with bounded diagnostics:
 
 | Diagnostic | Interpretation |
 | --- | --- |
+| `Provider request failed: URLError.` | The native transport raised an error before a usable reply was available; the class is not proof of a particular cause. |
 | `Provider returned HTTP 503.` | The HTTP status indicates a server-side failure; the body and remote reason phrase are not printed. |
 | `Provider returned an incomplete or malformed HTTP response.` | The native HTTP client could not read a valid status line or complete response. |
 | `Provider response was not valid UTF-8 JSON.` | The received response could not be decoded or parsed as JSON. |
@@ -151,6 +152,26 @@ answer or initiate a retry. The separate model-list and bounded chat
 checks may fail independently; read both results. Recent fixed
 diagnostics withhold raw response text, and older versions may
 describe the same failure as a generic request error.
+
+### Read a failed completion without exposing provider details
+
+The class-only `Provider request failed: URLError.` message does not
+identify whether the cause was DNS, timeout, TLS or something else.
+Newer provider revisions also suppress the native chained message in
+the ordinary displayed Python traceback. This is not a guarantee that
+debugger inspection or custom logging cannot access underlying error
+context. Older versions may display the native exception chain if a
+library caller prints a traceback; report the fixed message instead.
+
+For `Invalid Chat Completions response.`, check the adapter's expected
+nonempty `choices` array and the first choice's message. Newer revisions
+reject a contradictory non-null top-level `error` even if a choice
+looks valid. A missing or malformed choice cannot certify chat support.
+A compatible response may omit `error` or set it to null. Do not treat
+an error-bearing partial answer as a completed plan or execute a tool
+from it. Older revisions may handle these shapes differently. A fixed
+diagnostic does not include the provider's response contents.
+
 
 First review the endpoint using `pixelforge check-config` (offline),
 then inspect the configured provider's own logs or service status if
