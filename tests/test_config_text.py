@@ -210,3 +210,29 @@ def test_invalid_model_text_has_specific_localized_guidance(language, value, mon
     assert model_line.endswith(_MODEL_TEXT_BAD[language])
     assert "private-example" not in rendered and "private-" not in rendered
     assert set(_MODEL_TEXT_BAD) == set(CONFIG_TEXT_LANGUAGES)
+
+
+@pytest.mark.parametrize("language", CONFIG_TEXT_LANGUAGES)
+@pytest.mark.parametrize("value", [
+    "http://private-example.invalid/a b",
+    "http://private-example.invalid/a\t",
+    "http://private-example.invalid/v1?",
+    "http://private-example.invalid/v1#",
+])
+def test_invalid_endpoint_has_complete_localized_guidance(language, value, monkeypatch):
+    from pixelforge.config_text import _ENDPOINT_URL_BAD
+
+    _fixture(monkeypatch, "valid-default")
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", value)
+    result = check_model_setup()
+    assert not result["ok"]
+    endpoint = next(row for row in result["checks"] if row["setting"] == "PIXELFORGE_BASE_URL")
+    assert endpoint["detail"] == (
+        "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
+        "raw whitespace, control characters, query or fragment."
+    )
+    rendered = render_config_text(result, language)
+    row = next(line for line in rendered.splitlines() if line.startswith("  PIXELFORGE_BASE_URL "))
+    assert row.endswith(_ENDPOINT_URL_BAD[language])
+    assert "private-example" not in rendered
+    assert set(_ENDPOINT_URL_BAD) == set(CONFIG_TEXT_LANGUAGES)
