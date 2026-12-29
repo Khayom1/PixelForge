@@ -469,3 +469,39 @@ def test_over_nested_response_is_a_bounded_provider_failure(monkeypatch):
         "https://fixture.invalid/v1/models",
         "https://fixture.invalid/v1/chat/completions",
     ]
+
+
+def test_completion_and_discovery_share_the_bounded_json_transport(monkeypatch):
+    from unittest.mock import patch
+
+    reads = []
+    requests = []
+
+    class RecordedResponse(FakeResponse):
+        def read(self, limit=-1):
+            reads.append(limit)
+            return super().read(limit)
+
+    def fake(request, timeout):
+        requests.append((request.full_url, request.get_method(), timeout, request.data))
+        if request.full_url.endswith("/models"):
+            return RecordedResponse(b'{"data":[{"id":"fixture"}]}')
+        return RecordedResponse(b'{"choices":[{"message":{"content":"Ready"}}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture", timeout_seconds=5)
+    with patch.object(provider, "_request_json", wraps=provider._request_json) as transport:
+        assert provider.complete([{"role": "user", "content": "Pixel garden"}], []).content == "Ready"
+        capability = provider.discover_capabilities()
+    assert capability.models and capability.chat_completions
+    assert [call.args[0] for call in transport.call_args_list] == [
+        "/chat/completions", "/models", "/chat/completions",
+    ]
+    assert reads == [MAX_RESPONSE_BYTES + 1] * 3
+    assert [item[1] for item in requests] == ["POST", "GET", "POST"]
+    assert [item[2] for item in requests] == [5] * 3
+    assert json.loads(requests[0][3]) == {
+        "model": "fixture", "messages": [{"role": "user", "content": "Pixel garden"}],
+    }
+    assert requests[1][3] is None
+    assert json.loads(requests[2][3])["max_tokens"] == 1
