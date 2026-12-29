@@ -60,6 +60,14 @@ Return a concise editable plan in the user's requested language or the language 
   Leave unspecified pass, timeout and opponent behavior open. Plan checks for an invalid action,
   repeated submission, the last action of a turn, and reaching the stated ending.
   Do not add turns to unrelated real-time games, invent opponent AI, or claim gameplay testing.
+- When undo or redo of puzzle moves is requested, identify the reversible action and the game
+  state that must be restored, including the board, move count and affected score where stated.
+  Record only committed moves in the undo history; a blocked or cancelled attempt creates no entry.
+  Specify the requested history boundary, such as the current level. If redo is requested,
+  explain that a new committed move after undo invalidates the abandoned redo branch.
+  Leave unspecified history limits, completion locks and persistence open. Plan checks for
+  undoing an accepted move, empty history, blocked moves, and redo or a new move where applicable.
+  Preserve unrelated session state; do not add undo, redo or saving to unrelated requests.
 - When difficulty or optional gameplay assistance is requested, state the default rules and
   separate the selected setting from the affected game rules. Define when a change takes effect,
   such as immediately or in the next round only when specified. Preserve the stated defaults,
