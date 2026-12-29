@@ -52,3 +52,39 @@ existing art and controls. These checks are proposals, not test results.
 pixelforge brief --kind fix --controls both --profile input-accessibility --lang tg --format markdown --prompt "Дар бозии пикселии боғ ҳаракати манъшудаи ароба танҳо бо ранги сурх нишон дода мешавад. Нақшаи аломати фаҳмо ва роҳи барқароршавиро деҳ; хол, тасвирҳо, идоракунии клавиатура ва ламсро ҳифз кун."
 pixelforge plan --preview --prompt "Дар бозии пикселии боғ ҳаракати манъшудаи ароба танҳо бо ранги сурх нишон дода мешавад. Нақшаи аломати фаҳмо ва роҳи барқароршавиро деҳ; хол, тасвирҳо, идоракунии клавиатура ва ламсро ҳифз кун."
 ```
+
+## Rebind an action without leaving it held
+
+For an existing keyboard-controlled puzzle, a player may want to assign a
+different key without changing movement or saving. State the logical
+action separately from its physical binding. Identify conflicting keys,
+and preserve the previous binding on cancellation or invalid input.
+A requested controller can be discussed in the prompt, but the brief's
+`--controls` choice does not certify controller support.
+
+```sh
+pixelforge brief --kind fix --controls keyboard --profile input-accessibility --format markdown --prompt "In my existing 2D pixel puzzle, plan keyboard action rebinding. Keep arrow movement and existing gamepad bindings unchanged. When the window loses focus or a device disconnects, release held actions without changing saved progress."
+pixelforge plan --preview --prompt "In my existing 2D pixel puzzle, plan keyboard action rebinding. Keep arrow movement and existing gamepad bindings unchanged. When the window loses focus or a device disconnects, release held actions without changing saved progress."
+```
+
+- [ ] A successful rebind changes only the specified logical action.
+- [ ] A conflicting or cancelled rebind preserves the existing binding
+  until the agreed conflict rule is applied.
+- [ ] Repeated input, loss of focus, or a disconnected supported device
+  does not leave the action held; returning to play requires fresh input.
+- [ ] Existing movement, other device bindings and saved progress remain
+  unchanged. No device compatibility or accessibility is certified.
+
+Leave unspecified conflict rules and supported hardware open. These
+are unchecked acceptance criteria, not a completed implementation.
+
+### Тағйири тугмаҳои идоракунӣ
+
+Амали бозиро аз тугмаи интихобшуда ҷудо кунед. Ҳангоми бекоркунӣ
+тугмаи пешина боқӣ монад; ҳангоми гум шудани фокус ё қатъи дастгоҳ
+амали дар ҳоли иҷро қатъ шавад. Ин пешнамоиш санҷиши воқеии дастгоҳ нест.
+
+```sh
+pixelforge brief --kind fix --controls keyboard --profile input-accessibility --lang tg --format markdown --prompt "Дар бозии пикселии мавҷуда тағйири тугмаи амалро ба нақша гир. Ҳаракат бо тирчаҳо ва тугмаҳои геймпади мавҷударо ҳифз кун. Ҳангоми гум шудани фокус ё қатъи дастгоҳ амали нигоҳдошташударо қатъ кун, бе тағйири пешрафти сабтшуда."
+pixelforge plan --preview --prompt "Дар бозии пикселии мавҷуда тағйири тугмаи амалро ба нақша гир. Ҳаракат бо тирчаҳо ва тугмаҳои геймпади мавҷударо ҳифз кун. Ҳангоми гум шудани фокус ё қатъи дастгоҳ амали нигоҳдошташударо қатъ кун, бе тағйири пешрафти сабтшуда."
+```
