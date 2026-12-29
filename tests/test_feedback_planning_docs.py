@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 36 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 40 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 26
+    assert len(commands) == 28
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -97,6 +97,15 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     assert "Ҳаракати диагоналӣ илова накун" in commands[25][-1]
     assert "Rapid input during animation follows the agreed input policy" in guide
     assert "not measured game behavior" in guide
+    assert "Plan a level editor without changing the authored map during preview" in guide
+    assert "separate temporary" in guide
+    assert "temporary play state does not become authored data or saved progress" in guide
+    assert "storage format and overwrite policy remain undecided" in guide
+    assert "only the selected cell and layer once" in commands[26][-1]
+    assert "Leaving preview restores the authored map with its edits" in commands[26][-1]
+    assert "ҳуҷайра ва қабати интихобшударо як бор тағйир диҳад" in commands[27][-1]
+    assert "харитаи таҳриршуда нигоҳ дошта шавад" in commands[27][-1]
+    assert "no editor, project files or model calls" in guide
     for preview in commands[16:]:
         assert preview[1:4] == ["plan", "--preview", "--prompt"]
         monkeypatch.setattr(sys, "argv", preview)
