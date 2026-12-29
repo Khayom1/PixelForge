@@ -410,3 +410,21 @@ def test_audio_settings_plan_preserves_requested_channels_and_game_state(
     assert set(payloads[0]) == {"model", "messages"}
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+@pytest.mark.parametrize(("encoding", "reply"), [("utf-8", SCRIPTED_REPLY), ("ascii", "Plan garden puzzle.")])
+def test_plan_preserves_reply_when_stdout_can_encode_it(
+    encoding, reply, monkeypatch, capsys, guarded_transport,
+):
+    requests = _scripted_transport(monkeypatch, {"content": reply})
+    output = io.BytesIO()
+    stream = io.TextIOWrapper(output, encoding=encoding, errors="replace", newline="\n")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    with monkeypatch.context() as context:
+        context.setattr(sys, "stdout", stream)
+        cli.main()
+    stream.flush()
+    assert output.getvalue().decode(encoding) == NOTICE + "\n\n" + reply + "\n"
+    assert not capsys.readouterr().err
+    assert len(requests) == 1
+    guarded_transport()
