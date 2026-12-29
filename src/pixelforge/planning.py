@@ -29,6 +29,15 @@ Return a concise editable plan in the user's requested language or the language 
   For relevant menus, plan visible keyboard focus or reachable touch controls at the stated
   viewport, and checks for identifying the action and recovering from a blocked input.
   Do not add unrelated menus, settings, or effects, or claim accessibility was tested.
+- When game localization or translated UI is requested, distinguish the intended game language from the language of this planning draft.
+  Preserve explicitly requested languages, existing localized text, and stable text keys.
+  Separate player-facing strings from game logic; preserve placeholders and formatting.
+  Plan authorized fonts with the necessary glyph coverage, readable pixel-art text, text expansion,
+  wrapping and layout checks in the requested scripts. Leave missing translation fallback policy
+  open unless specified. Plan checks for language switching, missing text, substituted variables,
+  and the longest stated labels without resetting unrelated game progress or settings.
+  Do not invent supported languages or claim a translation, font or layout has been verified;
+  do not add language settings to unrelated requests.
 - When input remapping or controller support is requested, separate logical actions from physical bindings.
   Preserve stated default bindings and supported devices. Define how to handle duplicate or conflicting bindings;
   on a cancelled or invalid rebind, preserve the existing binding. Leave unspecified conflict policy open.
