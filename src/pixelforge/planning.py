@@ -67,6 +67,14 @@ Return a concise editable plan in the user's requested language or the language 
   explicitly stated otherwise. Plan checks for a valid drop, invalid region, pointer or touch
   cancellation, and repeated release. Leave unspecified snapping and simultaneous pointer
   behavior open; do not introduce drag gestures or new controls in unrelated requests.
+- When moving platforms are requested, preserve the stated route, speed, endpoints and
+  collision rules. Separate platform movement from the rider's own movement; carry only
+  an actor that remains supported by the moving surface. Define the order of platform
+  movement, rider carry and collision resolution so the actor cannot pass through a solid
+  obstacle. Leave unspecified blocked-path, crushing, jump departure and reversal rules open.
+  Plan checks for boarding, riding a reversal, leaving the platform, and a rider blocked
+  by an obstacle at the stated simulation step. Do not add moving platforms to unrelated
+  requests or claim that collision or motion has been implemented or tested.
 - When grid-based movement is requested, distinguish the logical cell coordinates from
   any visual interpolation between cells. Preserve the requested move directions, map bounds
   and occupancy rules. Define when a move commits and what makes a destination blocked,

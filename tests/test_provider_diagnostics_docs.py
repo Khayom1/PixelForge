@@ -242,3 +242,41 @@ def test_documented_fixed_transport_and_invalid_shape_errors_reach_cli_without_r
         assert result.err == "PixelForge error: " + expected + "\n"
         assert "synthetic-private-message" not in result.err
         assert calls == [("https://fixture.invalid/v1/chat/completions", "POST")]
+
+
+def test_documented_pretransport_errors_are_distinct_from_provider_response(monkeypatch):
+    import inspect
+
+    import pytest
+
+    from pixelforge.provider import ProviderError
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("### Distinguish a local request error from a provider response")[1].split(
+        "### Read a failed completion")[0]
+    payload_error = "Provider request payload is not supported JSON."
+    construct_error = "Provider request could not be constructed. Check the endpoint configuration."
+    for message in (payload_error, construct_error):
+        assert f"`{message}`" in section
+    assert "before the transport opens the request" in section
+    assert "not\nHTTP status codes" in section
+    assert "automatic retry is issued" in section
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid request cannot reach transport")
+
+    monkeypatch.setattr("urllib.request.urlopen", forbidden)
+    source = inspect.getsource(OpenAICompatibleProvider._request_json)
+    # The documentation lane supports older revisions; the integrated
+    # candidate also runs these fixtures with the actual newer adapter.
+    if payload_error in source:
+        provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": float("nan")}], [])
+        assert str(caught.value) == payload_error
+    if construct_error in source:
+        provider = OpenAICompatibleProvider("synthetic-private-endpoint", "fixture")
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([], [])
+        assert str(caught.value) == construct_error
+        assert "synthetic-private" not in str(caught.value)

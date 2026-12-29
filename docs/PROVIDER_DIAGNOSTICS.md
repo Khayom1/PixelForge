@@ -153,6 +153,22 @@ checks may fail independently; read both results. Recent fixed
 diagnostics withhold raw response text, and older versions may
 describe the same failure as a generic request error.
 
+### Distinguish a local request error from a provider response
+
+Newer source revisions can reject a malformed outgoing payload or fail
+to construct the HTTP request itself before transport:
+
+| Fixed diagnostic | Next step |
+| --- | --- |
+| `Provider request payload is not supported JSON.` | Inspect the caller's local data types; use finite JSON numbers and serializable values. |
+| `Provider request could not be constructed. Check the endpoint configuration.` | Review the endpoint format with the offline configuration check before another request. |
+
+These errors occur before the transport opens the request. They are not
+HTTP status codes, provider refusals or malformed received JSON. No
+automatic retry is issued. In older revisions the same caller error
+may appear as a native exception. Do not paste native exceptions,
+private endpoint details, or payloads into a bug report.
+
 ### Read a failed completion without exposing provider details
 
 The class-only `Provider request failed: URLError.` message does not

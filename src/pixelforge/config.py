@@ -59,6 +59,8 @@ class Settings:
                 "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text.",
             )
         try:
+            if not isinstance(self.base_url, str):
+                raise TypeError("Endpoint must be text")
             parsed = urlsplit(self.base_url)
             # Accessing port also rejects non-numeric and out-of-range values.
             port = parsed.port
@@ -76,7 +78,7 @@ class Settings:
                 and not parsed.query
                 and not parsed.fragment
             )
-        except ValueError:
+        except (ValueError, TypeError):
             valid_url = False
         if not valid_url:
             yield (
@@ -99,9 +101,14 @@ class Settings:
                 "PIXELFORGE_BASE_URL",
                 "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH).",
             )
-        if not isfinite(self.timeout_seconds) or not 1 <= self.timeout_seconds <= 600:
+        # Direct callers do not pass through the environment string parser.
+        # Reject booleans, non-numeric types and fractional step counts.
+        # Check the range before isfinite to avoid overflowing a huge integer.
+        if (type(self.timeout_seconds) not in (int, float)
+                or not 1 <= self.timeout_seconds <= 600
+                or not isfinite(self.timeout_seconds)):
             yield "PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
-        if not 1 <= self.max_agent_steps <= 32:
+        if type(self.max_agent_steps) is not int or not 1 <= self.max_agent_steps <= 32:
             yield "PIXELFORGE_MAX_STEPS", "PIXELFORGE_MAX_STEPS must be between 1 and 32."
 
 

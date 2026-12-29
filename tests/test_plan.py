@@ -114,6 +114,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "accepted drop once", "cancelled gesture restores the original position",
             "pointer or touch", "cancellation, and repeated release",
             "do not introduce drag gestures or new controls",
+            "When moving platforms are requested", "route, speed, endpoints",
+            "rider's own movement", "remains supported", "movement, rider carry and collision resolution",
+            "blocked-path, crushing, jump departure and reversal rules open",
+            "riding a reversal", "rider blocked", "Do not add moving platforms to unrelated",
             "When grid-based movement is requested", "logical cell coordinates",
             "visual interpolation between cells", "requested move directions", "occupancy rules",
             "when a move commits", "blocked move does not change the logical position",
@@ -694,6 +698,27 @@ def test_matching_plan_preserves_board_rules_and_unresolved_recovery(
         "tiles without spending a move. Resolve a cascade before accepting another "
         "input; keep the existing scoring rule, board size and saved progress. "
         "Leave dead-board recovery and cascade scoring details undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_moving_platform_plan_keeps_rider_and_platform_rules_separate(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a moving platform in my pixel garden platformer. It travels sideways "
+        "between two existing markers, reverses at each end, and carries a player "
+        "while standing on it. Leave jump momentum and blocked-route behavior "
+        "undecided. Preserve the current collision layers, levels, controls and saves."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
