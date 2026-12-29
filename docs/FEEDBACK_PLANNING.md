@@ -278,3 +278,42 @@ turn system nor proves its behavior.
 ```sh
 pixelforge plan --preview --prompt "Муаммои пикселии боғи мавҷудаи дунафара ва навбатиро ба нақша гир. Бозингарон бо навбат ба ҳуҷайраи холӣ як тухм мегузоранд. Ҳуҷайраи банд ё интихоби бекоршуда майдон ва навбатро бетағйир гузорад. Ҳар амали дуруст танҳо як навбатро анҷом диҳад. Шарти ғолибият ва идоракунии мавҷударо ҳифз кун; қоидаи гузаштани навбат ва маҳдудияти вақтро номуайян гузор. Бозии онлайн ё рақиби компютерӣ илова накун."
 ```
+
+## Plan undo and redo of committed puzzle moves
+
+An undo request needs a precise history boundary and the state to restore,
+not a blanket reset of the game. In this existing tile puzzle, a committed
+move changes the board and move count. Undo restores those values within
+the current level; a blocked or cancelled input never enters history.
+A new committed move after undo clears the abandoned redo branch. Other
+levels' scores and saved progress are unrelated and must not change.
+
+Use the preview to keep those decisions in the literal planning request.
+The history length and persistence rules remain open unless specified.
+
+```sh
+pixelforge plan --preview --prompt "Plan undo and redo for my existing pixel garden puzzle in the current level only. Record committed moves, not blocked or cancelled attempts. Undo restores the board and move count; redo reapplies the same committed move. A valid new move after undo clears the redo branch. Keep other levels' scores and saved progress unchanged. Leave the history length and persistence undecided."
+```
+
+- [ ] A committed move can be undone and redone with the exact board and
+  move count restored, without replaying unrelated rewards.
+- [ ] Blocked and cancelled moves create no history; trying undo with
+  empty history leaves game state unchanged.
+- [ ] A valid new move after undo clears the abandoned redo branch.
+- [ ] Other levels' scores and saved progress stay unchanged; history
+  length and persistence remain unresolved until agreed.
+
+These are proposed acceptance checks, not executed puzzle tests.
+The offline preview neither implements undo/redo nor contacts a model.
+
+### Бекор ва аз нав иҷро кардани ҳаракати муаммо
+
+Таърихи ҳаракатҳои тасдиқшуда ва ҳолати барқароршавандаро дар сатҳи
+ҷорӣ муайян кунед. Амали басташуда ё бекоршуда ба таърих дохил нашавад.
+Ҳаракати нави дуруст пас аз бекоркунӣ таърихи аз нав иҷрошавандаро
+тоза кунад. Пешрафти дигар сатҳҳоро нигоҳ доред. Ин танҳо пешнамоиши
+дархост аст, на санҷиши воқеии бозӣ.
+
+```sh
+pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷуда танҳо дар сатҳи ҷорӣ бекор ва аз нав иҷро кардани ҳаракатҳоро ба нақша гир. Танҳо ҳаракатҳои тасдиқшударо сабт кун, на амалҳои басташуда ё бекоршуда. Бекоркунӣ майдон ва шумораи ҳаракатҳоро барқарор кунад; аз нав иҷро кардан ҳамон ҳаракати тасдиқшударо такрор кунад. Ҳаракати нави дуруст пас аз бекоркунӣ таърихи аз нав иҷрошавандаро тоза кунад. Холҳои сатҳҳои дигар ва пешрафти сабтшударо ҳифз кун. Дарозии таърих ва сабт шудани онро номуайян гузор."
+```
