@@ -848,3 +848,47 @@ def test_models_null_error_remains_compatible(monkeypatch):
     assert result.models and result.model_ids == ("fixture-model",)
     assert not result.chat_completions
     assert requests == ["https://fixture.invalid/v1/models"]
+
+
+@pytest.mark.parametrize("invalid", [float("nan"), float("inf"), -float("inf"), {"fixture": object()},
+                                     {("synthetic-private-field",): "value"}])
+def test_non_json_request_payload_is_rejected_before_transport(monkeypatch, invalid):
+    import traceback
+
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("invalid caller payload must not reach transport")
+
+    monkeypatch.setattr("urllib.request.urlopen", unexpected)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match=r"^Provider request payload is not supported JSON\.$") as error:
+        provider.complete([{"role": "user", "content": invalid}], [])
+    assert error.value.__suppress_context__
+    display = "".join(traceback.format_exception(type(error.value), error.value, error.value.__traceback__))
+    assert "synthetic-private-field" not in display
+
+
+def test_circular_request_payload_is_rejected_without_transport(monkeypatch):
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("circular caller payload must not reach transport")
+
+    monkeypatch.setattr("urllib.request.urlopen", unexpected)
+    circular = []
+    circular.append(circular)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match=r"^Provider request payload is not supported JSON\.$"):
+        provider.complete([{"role": "user", "content": circular}], [])
+
+
+def test_finite_request_payload_remains_exact(monkeypatch):
+    requests = []
+    messages = [{"role": "user", "content": "Боғ 🌱", "fixture": [1.25, 0, None, True]}]
+
+    def fake_urlopen(request, timeout):
+        requests.append(json.loads(request.data))
+        return FakeResponse(b'{"choices":[{"message":{"content":"Ready"}}]}')
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    reply = provider.complete(messages, [])
+    assert reply.content == "Ready"
+    assert requests == [{"model": "fixture", "messages": messages}]
