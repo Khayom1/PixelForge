@@ -395,3 +395,42 @@ results. The offline preview makes no editor, project files or model calls.
 ```sh
 pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷудаи 2D таҳриргари сатҳро ба нақша гир. Андозаи шабака ва қабатҳои плиткаҳоро нигоҳ дор. Ҷойгиркунии дуруст танҳо ҳуҷайра ва қабати интихобшударо як бор тағйир диҳад; амали нодуруст ё бекоршуда харитаро тағйир надиҳад. Пешнамоиши бозӣ ҳолати муваққатии ҷудогона дошта бошад. Пас аз баромадан харитаи таҳриршуда нигоҳ дошта шавад, на хол ё мавқеи муваққатии бозингар. Дигар харитаҳо ва пешрафти мавҷударо ҳифз кун. Формати сабт ва қоидаи аз нав навиштанро номуайян гузор."
 ```
+
+## Plan drag-and-drop without committing a preview
+
+For a touch-driven tile puzzle, distinguish the original logical
+position, the transient dragged image and the committed destination.
+A preview following a finger is not a move. A release in an allowed
+region should commit one move; an invalid release or cancelled touch
+restores the original state without spending a move. Keep the existing
+level, scoring and controls while leaving unspecified snapping and
+simultaneous-touch rules open.
+
+```sh
+pixelforge plan --preview --prompt "Plan drag-and-drop for my existing pixel garden puzzle on touch screens. Drag a flower tile toward an empty pot; show only a transient preview until release. A valid release commits exactly one move. An invalid release or cancelled touch restores the original tile and move count. Keep existing controls, levels, scoring and saved progress. Leave snapping and simultaneous-touch behavior undecided."
+```
+
+- [ ] While the finger moves, the preview follows it but the original
+  logical tile and move count remain unchanged.
+- [ ] A release in the permitted empty pot commits exactly one move,
+  even if the release event repeats.
+- [ ] An occupied pot, outside drop or cancelled touch restores the
+  original tile without changing the move count or unrelated state.
+- [ ] The current controls and saved progress remain unchanged;
+  snapping and simultaneous-touch behavior remain undecided.
+
+These are proposed game checks, not executed tests. Offline preview
+shows the literal planning request and does not create or run a game.
+Newer planning instructions describe drag preview and committed state
+explicitly; inspect the messages in your installed version.
+
+### Кашидан ва гузоштани объект
+
+Намоиши муваққатии объект ҳангоми кашидан ҳанӯз ҳаракати тасдиқшуда
+нест. Танҳо гузоштан ба ҷойи дуруст як ҳаракатро сабт кунад. Ҳангоми
+гузоштани нодуруст ё бекор шудани ламс, мавқеи аввал ва шумораи
+ҳаракатҳо барқарор шаванд. Пешрафт ва идоракунии мавҷударо нигоҳ доред.
+
+```sh
+pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷуда дар экрани ламсӣ кашидан ва гузоштани гулро ба нақша гир. То сар додани ангушт танҳо намоиши муваққатӣ нишон деҳ. Гузоштан ба гулдони холӣ танҳо як ҳаракатро тасдиқ кунад. Гузоштани нодуруст ё бекор шудани ламс мавқеи аввал ва шумораи ҳаракатҳоро барқарор кунад. Идоракунӣ, сатҳҳо, холҳо ва пешрафти сабтшударо ҳифз кун. Қоидаи часпидан ба шабака ва ламсҳои ҳамзамонро номуайян гузор."
+```

@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 40 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 44 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 28
+    assert len(commands) == 30
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -106,6 +106,12 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     assert "ҳуҷайра ва қабати интихобшударо як бор тағйир диҳад" in commands[27][-1]
     assert "харитаи таҳриршуда нигоҳ дошта шавад" in commands[27][-1]
     assert "no editor, project files or model calls" in guide
+    assert "Plan drag-and-drop without committing a preview" in guide
+    assert "A preview following a finger is not a move." in guide
+    assert "the release event repeats" in guide
+    assert "not executed tests" in guide
+    assert "An invalid release or cancelled touch restores the original tile and move count." in commands[28][-1]
+    assert "Гузоштани нодуруст ё бекор шудани ламс" in commands[29][-1]
     for preview in commands[16:]:
         assert preview[1:4] == ["plan", "--preview", "--prompt"]
         monkeypatch.setattr(sys, "argv", preview)
