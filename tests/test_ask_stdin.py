@@ -23,7 +23,7 @@ def _forbid_network(monkeypatch):
 
 class BoundedBytes(io.BytesIO):
     def read(self, size=-1):
-        assert size == MAX_PROMPT_BYTES + 1
+        assert size == MAX_PROMPT_BYTES + 1 - self.tell()
         return super().read(size)
 
 

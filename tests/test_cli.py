@@ -509,7 +509,7 @@ def test_cli_brief_stdin_preserves_a_multiline_utf8_prompt_at_the_byte_limit(
 
     class BoundedBytes(BytesIO):
         def read(self, size=-1):
-            assert size == MAX_PROMPT_BYTES + 1
+            assert size == MAX_PROMPT_BYTES + 1 - self.tell()
             return super().read(size)
 
     stdin = TextIOWrapper(BoundedBytes(raw), encoding="ascii")

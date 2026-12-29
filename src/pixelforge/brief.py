@@ -62,8 +62,21 @@ class GameBrief(TypedDict):
 
 def read_brief_input(stream: BinaryIO) -> str:
     """Read only a caller-supplied stream, keeping the prompt byte limit before decoding."""
+    data = bytearray()
     try:
-        data = stream.read(MAX_PROMPT_BYTES + 1)
+        # Raw streams may return fewer bytes than requested without reaching
+        # EOF. Keep reading to EOF or the one-byte overflow sentinel, so a
+        # split UTF-8 character or a short initial read cannot truncate a brief.
+        while len(data) <= MAX_PROMPT_BYTES:
+            remaining = MAX_PROMPT_BYTES + 1 - len(data)
+            chunk = stream.read(remaining)
+            if not isinstance(chunk, bytes):
+                raise OSError("Invalid binary stream read")
+            if len(chunk) > remaining:
+                raise ValueError("Prompt input from stdin exceeds the 64 KiB limit.")
+            if not chunk:
+                break
+            data.extend(chunk)
     except OSError:
         raise ValueError("Could not read prompt input from stdin.") from None
     if len(data) > MAX_PROMPT_BYTES:
