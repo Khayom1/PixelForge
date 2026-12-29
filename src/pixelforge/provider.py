@@ -140,14 +140,20 @@ class OpenAICompatibleProvider:
                 data = json.dumps(payload, allow_nan=False).encode("utf-8")
             except (TypeError, ValueError, OverflowError, RecursionError):
                 raise ProviderError("Provider request payload is not supported JSON.") from None
-        request = urllib.request.Request(
-            f"{self.base_url}{path}",
-            data=data,
-            headers=headers,
-            method=method,
-        )
-        if self.api_key:
-            request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
+        try:
+            request = urllib.request.Request(
+                f"{self.base_url}{path}",
+                data=data,
+                headers=headers,
+                method=method,
+            )
+            if self.api_key:
+                request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
+        except (TypeError, ValueError):
+            # Request construction can fail before urlopen (for example
+            # when a direct library caller supplied a URL without a scheme).
+            # Native errors can contain the endpoint; keep guidance fixed.
+            raise ProviderError("Provider request could not be constructed. Check the endpoint configuration.") from None
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
