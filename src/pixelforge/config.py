@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from math import isfinite
+from unicodedata import category
 from urllib.parse import urlsplit
 
 
@@ -43,6 +44,11 @@ class Settings:
     def _model_setting_errors(self) -> Iterator[tuple[str, str]]:
         if not isinstance(self.model, str) or not self.model.strip() or len(self.model) > 200:
             yield "PIXELFORGE_MODEL", "PIXELFORGE_MODEL is required and must be at most 200 characters."
+        elif self.model != self.model.strip() or any(category(c) in {"Cc", "Cs"} for c in self.model):
+            yield (
+                "PIXELFORGE_MODEL",
+                "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text.",
+            )
         try:
             parsed = urlsplit(self.base_url)
             # Accessing port also rejects non-numeric and out-of-range values.
