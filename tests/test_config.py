@@ -196,3 +196,43 @@ def test_model_names_preserve_internal_spaces_and_unicode():
     assert settings.model == model
     with pytest.raises(ValueError, match="PIXELFORGE_MODEL"):
         Settings(model="fixture\ud800").validate_for_model_use()
+
+
+@pytest.mark.parametrize("character", ["\x80", "\x9f", "\udcff"])
+def test_endpoint_rejects_non_ascii_control_and_invalid_unicode(character):
+    endpoint = "https://fixture.invalid/v" + character + "1"
+    with pytest.raises(ValueError, match="PIXELFORGE_BASE_URL") as error:
+        Settings(base_url=endpoint, model="fixture").validate_for_model_use()
+    assert "fixture.invalid" not in str(error.value)
+
+
+@pytest.mark.parametrize("character", ["\x80", "\x9f"])
+def test_endpoint_non_ascii_controls_are_rejected_offline_and_before_diagnose(
+    character, monkeypatch, capsys,
+):
+    import sys
+
+    from pixelforge import cli
+
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v" + character + "1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    result = check_model_setup()
+    checks = {row["setting"]: row for row in result["checks"]}
+    assert result["ok"] is False
+    assert checks["PIXELFORGE_BASE_URL"]["ok"] is False
+    assert "fixture.invalid" not in str(result)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid endpoint must not construct a provider")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "diagnose"])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    captured = capsys.readouterr()
+    assert not captured.out and "PIXELFORGE_BASE_URL" in captured.err
+    assert "fixture.invalid" not in captured.err

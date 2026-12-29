@@ -65,7 +65,7 @@ class Settings:
                 parsed.scheme in {"http", "https"}
                 # urlsplit silently strips some raw controls and an empty
                 # query or fragment; those delimiters break appended API paths.
-                and not any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in self.base_url)
+                and not any(c.isspace() or category(c) in {"Cc", "Cs"} for c in self.base_url)
                 and "?" not in self.base_url
                 and "#" not in self.base_url
                 and bool(parsed.hostname)
@@ -84,6 +84,13 @@ class Settings:
                     "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
                     "raw whitespace, control characters, query or fragment."
                 ),
+            )
+        elif not parsed.path.isascii():
+            # http.client serializes the request target as ASCII. Do not
+            # rewrite the user's configured path or start a provider request.
+            yield (
+                "PIXELFORGE_BASE_URL",
+                "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8.",
             )
         if not isfinite(self.timeout_seconds) or not 1 <= self.timeout_seconds <= 600:
             yield "PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
