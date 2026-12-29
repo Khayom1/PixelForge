@@ -40,6 +40,33 @@ revisions still permit listing models without a selected model name.
 That is an explicit provider request, not an offline substitute for
 `check-config`; the chat probe remains skipped. Do not run it automatically.
 
+### When the base URL contains a non-ASCII path
+
+The configured HTTP client requires an ASCII request path. Newer local
+validation reports an unencoded non-ASCII path before a capability or
+model request. Use the provider's documented base URL; if its path
+contains non-ASCII characters, use the corresponding percent-encoded
+UTF-8 path rather than replacing characters or changing the host.
+
+These are synthetic examples, not endpoints to contact:
+
+| Endpoint example | Interpretation |
+| --- | --- |
+| `https://fixture.invalid/боғ/v1` | Unencoded path; it can fail before an HTTP request is sent. |
+| `https://fixture.invalid/%D0%B1%D0%BE%D2%93/v1` | ASCII request path containing percent-encoded Unicode. |
+
+The offline check does not silently rewrite the URL. Percent encoding the
+path is different from encoding an entire URL, which would destroy its
+scheme and separators. It does not establish that the provider accepts the
+path, that a model is available, or that the service is reachable.
+Model identifiers can still contain supported Unicode text.
+
+**Check again locally:** `pixelforge check-config` or
+`pixelforge check-config --lang tg`. A recent revision explains the path
+encoding problem in the selected supported interface language without
+printing the configured URL. Older revisions may not detect it until
+request construction. Do not run a provider command just to verify syntax.
+
 ## Read the existing JSON fields
 
 | Field | What it records |

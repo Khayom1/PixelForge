@@ -87,3 +87,37 @@ def test_setup_recovery_examples_remain_offline(monkeypatch, capsys):
             }
         else:
             assert "танзимоти маҳаллии модел" in result.out
+
+def test_documented_encoded_endpoint_path_can_be_checked_offline(monkeypatch, capsys):
+    import sys
+    from urllib.parse import unquote, urlsplit
+
+    from pixelforge import cli
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text(encoding="utf-8")
+    section = doc.split("### When the base URL contains a non-ASCII path")[1].split("## Read")[0]
+    urls = re.findall(r"^\| `(https://fixture\.invalid/[^`]+)` \|", section, re.MULTILINE)
+    assert len(urls) == 2
+    raw, encoded = map(urlsplit, urls)
+    assert not raw.path.isascii() and encoded.path.isascii()
+    assert unquote(encoded.path) == raw.path
+    assert raw.netloc == encoded.netloc and raw.scheme == encoded.scheme
+    assert "does not silently rewrite" in section
+    assert "Do not run a provider command just to verify syntax" in section
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("offline config check must not contact the provider")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr("urllib.request.urlopen", forbidden)
+    monkeypatch.setattr(cli, "Workspace", forbidden)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", urls[1])
+    monkeypatch.setenv("PIXELFORGE_MODEL", "synthetic-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "check-config"])
+    cli.main()
+    result = capsys.readouterr()
+    assert not result.err
+    assert json.loads(result.out)["ok"] is True
+    assert "fixture.invalid" not in result.out and "synthetic-model" not in result.out
