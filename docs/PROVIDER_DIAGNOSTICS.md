@@ -20,6 +20,17 @@ Exit 2 means local settings need attention. The JSON report names the
 setting to correct without printing its raw value. The human-readable
 Tajik option describes the same checks. Neither establishes connectivity.
 
+If the model name is present but has surrounding whitespace or invalid
+control text, remove those characters without replacing the identifier with
+a guessed name. If the URL has raw whitespace, control characters, a query
+or a fragment, check the intended base URL against the provider's
+documentation. Recent revisions give specific recovery guidance in all
+15 supported setup-report languages; older human-readable reports may
+show only a generic setting error. Use the default JSON report for the
+exact known validation message if the human guidance is too general.
+Both formats omit the configured values; neither tests credentials,
+connectivity or model availability.
+
 | Setting | Check before choosing a provider request |
 | --- | --- |
 | `PIXELFORGE_BASE_URL` | Absolute HTTP(S) endpoint; no embedded credentials, raw whitespace, control characters, query or fragment. Use the base URL, not a completion-route URL. |
