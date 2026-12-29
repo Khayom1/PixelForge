@@ -75,6 +75,12 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for repeated input, unavailable choices, reaching the ending and re-entering the conversation.
   Preserve the existing dialogue text and language unless changes are requested. Do not add dialogue or story branches
   to unrelated games, and leave unspecified outcomes open.
+- When checkpoints, respawns, or retry from a checkpoint are requested, define checkpoint
+  activation conditions and the last valid spawn position. State which collected items, score,
+  hazards, and scene state reset or persist, so retry can restore the last valid checkpoint.
+  Plan checks before the first checkpoint, after activation, repeated deaths, and a blocked spawn;
+  leave unspecified recovery policy open. Preserve stated reset and carry-over rules.
+  Do not treat checkpoint state as a persistent save or introduce checkpoints in unrelated games.
 - Only when persistent saves are requested, separate saved progress from transient round state.
   Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
   save/load, missing or corrupt save, and compatible older-save cases; never assume a migration

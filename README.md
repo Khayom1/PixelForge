@@ -135,6 +135,7 @@ generated projects, or committed files.
 contacting the provider. It does not validate credentials or model availability.
 The optional `pixelforge diagnose` command does make real capability requests
 to the configured endpoint and may incur provider charges.
+See [provider diagnostics](docs/PROVIDER_DIAGNOSTICS.md) for how to read the independent results and their limits.
 
 ### 3. Request a text-only planning draft
 

@@ -239,3 +239,43 @@ def test_capability_probe_does_not_certify_malformed_or_unrequested_tool_reply(
     assert len(calls) == 2
     assert any("/chat/completions unavailable:" in entry for entry in result.diagnostics)
     assert "synthetic-private-response" not in str(result.diagnostics)
+
+
+@pytest.mark.parametrize("model_data", [
+    [{"id": ""}], [{"id": "   "}], [{"id": None}], [{"id": 42}], [{}],
+    ["synthetic-private-response"], [None], [{"id": "valid"}, {"id": []}],
+])
+def test_capabilities_reject_malformed_model_list_entries(monkeypatch, model_data) -> None:
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.get_method())
+        body = {"data": model_data} if request.full_url.endswith("/models") else {
+            "choices": [{"message": {"content": "ok"}}]
+        }
+        return FakeResponse(json.dumps(body).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "test").discover_capabilities()
+    assert result.models is False and result.model_ids == ()
+    assert result.chat_completions is True
+    assert result.diagnostics[0] == "/models returned a malformed model list."
+    assert "synthetic-private-response" not in str(result.diagnostics)
+    assert calls == ["GET", "POST"]
+
+
+@pytest.mark.parametrize("count", [0, 2, 105])
+def test_capability_model_list_retains_valid_ids_and_existing_bound(monkeypatch, count) -> None:
+    ids = [f"local/model-{i}" for i in range(count)]
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.get_method())
+        return FakeResponse(json.dumps({"data": [{"id": item} for item in ids]}).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "").discover_capabilities()
+    assert result.models is True and result.model_ids == tuple(ids[:100])
+    assert result.diagnostics[0] == f"/models returned {count} model id(s)."
+    assert result.chat_completions is False
+    assert calls == ["GET"]
