@@ -126,3 +126,41 @@ proposals, not actual playback, accessibility or device test results.
 pixelforge brief --kind fix --controls both --profile input-accessibility --lang tg --format markdown --prompt "Дар бозии пикселии боғ танзими ҷудогонаи садои эффект ва хомӯш кардани онро ба нақша гир. Ҳангоми фаъол кардан баландии пешинаро барқарор кун; мусиқӣ ва пешрафти сабтшударо ҳифз кун. Натиҷаи обдиҳӣ бе садо ҳам фаҳмо бошад."
 pixelforge plan --preview --prompt "Дар бозии пикселии боғ танзими ҷудогонаи садои эффект ва хомӯш кардани онро ба нақша гир. Ҳангоми фаъол кардан баландии пешинаро барқарор кун; мусиқӣ ва пешрафти сабтшударо ҳифз кун. Натиҷаи обдиҳӣ бе садо ҳам фаҳмо бошад."
 ```
+
+## Resize the viewport without resetting a game
+
+A mobile pixel-art puzzle may have correctly drawn tiles but misplaced
+touch targets after a display resize. Describe the existing logical
+canvas separately from the display viewport and keep the aspect ratio.
+If the display cannot fit integer scaling, leave the letterbox, crop
+or fractional-scaling choice open for the owner. Keep touch coordinates
+mapped through the chosen viewport offset and scale, and keep the HUD
+inside the stated safe areas.
+
+```sh
+pixelforge brief --kind fix --controls touch --profile input-accessibility --format markdown --prompt "In my existing mobile pixel-art puzzle, a resize shifts touch hit regions away from their tiles. Plan the coordinate mapping repair while keeping the logical canvas, aspect ratio, controls and progress. Leave the scaling policy open."
+pixelforge plan --preview --prompt "In my existing mobile pixel-art puzzle, a resize shifts touch hit regions away from their tiles. Plan the coordinate mapping repair while keeping the logical canvas, aspect ratio, controls and progress. Leave the scaling policy open."
+```
+
+- [ ] At both smallest and largest requested viewports, a touch selects
+  the intended tile, including near the viewport edges.
+- [ ] The stated logical canvas, aspect ratio and pixel-art constraints
+  remain unchanged; the agreed scaling policy is applied consistently.
+- [ ] The HUD and hit regions remain usable within the stated safe areas.
+- [ ] Resizing during play preserves the current round and progress,
+  without introducing unsupported orientations or devices.
+
+Leave unspecified viewport sizes open. These are proposed checks,
+not measured rendering, device-compatibility or accessibility results.
+The offline preview does not contact a provider or create a game.
+
+### Тағйири андозаи экран
+
+Андозаи мантиқии бозӣ ва андозаи намоишро аз ҳам ҷудо кунед.
+Ҳангоми тағйири андозаи экран ҷойи ламс бояд ба ҳуҷайраи дуруст
+мувофиқ шавад ва пешрафти бозӣ боқӣ монад. Ин танҳо пешнамоиш аст.
+
+```sh
+pixelforge brief --kind fix --controls touch --profile input-accessibility --lang tg --format markdown --prompt "Дар муаммои пикселии телефон пас аз тағйири андозаи экран ҷойи ламс аз ҳуҷайра дур мешавад. Нақшаи ислоҳи координатаҳоро деҳ. Андозаи мантиқӣ, таносуб, идоракунӣ ва пешрафтро ҳифз кун; интихоби масштабро боз гузор."
+pixelforge plan --preview --prompt "Дар муаммои пикселии телефон пас аз тағйири андозаи экран ҷойи ламс аз ҳуҷайра дур мешавад. Нақшаи ислоҳи координатаҳоро деҳ. Андозаи мантиқӣ, таносуб, идоракунӣ ва пешрафтро ҳифз кун; интихоби масштабро боз гузор."
+```

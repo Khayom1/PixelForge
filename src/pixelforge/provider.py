@@ -124,6 +124,9 @@ class OpenAICompatibleProvider:
         except (UnicodeDecodeError, json.JSONDecodeError):
             # Distinguish an unreadable reply from a failed connection.
             raise ProviderError("Provider response was not valid UTF-8 JSON.") from None
+        except RecursionError:
+            # Decoder nesting limits differ by Python version.
+            raise ProviderError("Provider JSON response exceeded the supported nesting depth.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
@@ -218,6 +221,9 @@ class OpenAICompatibleProvider:
         except (UnicodeDecodeError, json.JSONDecodeError):
             # Distinguish an unreadable reply from a failed connection.
             raise ProviderError("Provider response was not valid UTF-8 JSON.") from None
+        except RecursionError:
+            # Decoder nesting limits differ by Python version.
+            raise ProviderError("Provider JSON response exceeded the supported nesting depth.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 

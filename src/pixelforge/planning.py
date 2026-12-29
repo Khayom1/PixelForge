@@ -44,6 +44,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for rebind, repeated press, device disconnect or focus loss; release held actions when
   input is no longer active without changing game progress. Do not add devices or remapping menus
   to unrelated requests, invent controller compatibility, or claim device testing was completed.
+- When local co-op or shared-device play is requested, preserve the stated player count,
+  supported devices and camera rules. Plan how to separate each player's input ownership
+  and shared and per-player state, with independent movement or actions where requested.
+  Define shared goals and how simultaneous interactions resolve without processing
+  one completion event twice. Leave unspecified player join, leave, retry and disconnect
+  policies open. Plan checks for both players acting together, conflicting inputs,
+  and preservation of the stated shared progress. Do not introduce network play,
+  additional controllers or multiplayer to unrelated requests, or claim device testing.
 - When audio or volume settings are requested, distinguish master and individual channels if in scope.
   Describe how a player can adjust, mute and restore the previous volume according to the stated rules.
   Keep essential action feedback understandable with a visual or text cue when audio is muted.

@@ -93,6 +93,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "logical actions from physical bindings", "duplicate or conflicting bindings",
             "device disconnect or focus loss", "release held actions",
             "preserve the existing binding", "Do not add devices or remapping menus",
+            "When local co-op or shared-device play is requested",
+            "separate each player's input ownership", "shared and per-player state",
+            "simultaneous interactions", "one completion event",
+            "Do not introduce network play",
             "When audio or volume settings are requested",
             "master and individual channels", "mute and restore the previous volume",
             "visual or text cue", "pause or scene transitions",
@@ -495,4 +499,24 @@ def test_plan_rejects_carriage_rewrites_and_unsafe_mixed_line_endings(
     captured = capsys.readouterr()
     assert captured.out == "" and "control characters" in captured.err
     assert len(payloads) == 1
+    guarded_transport()
+
+def test_local_coop_plan_preserves_requested_player_roles_and_shared_state(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan local two-player cooperation for my existing pixel garden. "
+        "Player one uses the keyboard; player two uses the existing gamepad. "
+        "Watering is shared, and simultaneous success must advance the level once. "
+        "Keep the same camera and do not add online play."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
