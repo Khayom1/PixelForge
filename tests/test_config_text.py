@@ -56,6 +56,8 @@ _CASES = {
     "invalid-all": {"PIXELFORGE_MODEL": "", "PIXELFORGE_BASE_URL": "synthetic-invalid-url",
                     "PIXELFORGE_TIMEOUT": "synthetic-invalid-timeout",
                     "PIXELFORGE_MAX_STEPS": "synthetic-invalid-steps"},
+    "malformed-text": {"PIXELFORGE_MODEL": " synthetic-model-marker",
+                       "PIXELFORGE_BASE_URL": "https://synthetic-host.invalid/v1?"},
     "mixed": {"PIXELFORGE_MODEL": "synthetic-model-marker", "PIXELFORGE_TIMEOUT": "601",
               "PIXELFORGE_MAX_STEPS": "5"},
 }

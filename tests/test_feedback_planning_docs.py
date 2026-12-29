@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 4 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 12 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 4
+    assert len(commands) == 12
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -31,10 +31,20 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     monkeypatch.setattr(cli, "Workspace", forbidden)
     monkeypatch.setattr(cli.Settings, "from_env", forbidden)
     monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
-    for locale, brief, preview in zip(("en", "tg"), commands[::2], commands[1::2]):
+    assert "Rebind an action without leaving it held" in guide
+    assert "does not certify controller support" in guide
+    assert "Keep gameplay understandable when sound is muted" in guide
+    assert "creates no\naudio or music" in guide
+    for (locale, controls), brief, preview in zip(
+        (
+            ("en", "both"), ("tg", "both"), ("en", "keyboard"), ("tg", "keyboard"),
+            ("en", "both"), ("tg", "both"),
+        ),
+        commands[::2], commands[1::2],
+    ):
         assert brief[-1] == preview[-1]
         assert brief[brief.index("--kind") + 1] == "fix"
-        assert brief[brief.index("--controls") + 1] == "both"
+        assert brief[brief.index("--controls") + 1] == controls
         assert brief[brief.index("--profile") + 1] == "input-accessibility"
         if locale == "tg":
             assert brief[brief.index("--lang") + 1] == locale

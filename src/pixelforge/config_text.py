@@ -35,10 +35,12 @@ _COPY = {
         "PixelForge - local model settings", "Local settings passed these checks.",
         "Local settings need changes.", "OK", "CHANGE NEEDED", "UNKNOWN",
         "No recognized explanation for this check.",
-        "A model name is configured.", "Set a model name of at most 200 characters.",
+        "A model name is configured.", "Set a model name of at most 200 characters."
+        " Avoid surrounding whitespace and invalid control text.",
         "Using the default hosted endpoint. For a local server, set PIXELFORGE_BASE_URL.",
         "The configured endpoint has the expected HTTP(S) format.",
-        "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials.",
+        "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials."
+        " No raw whitespace, control characters, query or fragment.",
         "The timeout is between 1 and 600 seconds.",
         "Set a timeout between 1 and 600 seconds.",
         "PixelForge will use {steps} agent steps (supported range: 1-32).",
@@ -49,11 +51,13 @@ _COPY = {
         "PixelForge — танзимоти маҳаллии модел", "Танзимоти маҳаллӣ аз ин санҷишҳо гузашт.",
         "Танзимоти маҳаллӣ ислоҳ мехоҳад.", "ДУРУСТ", "ИСЛОҲ ЛОЗИМ", "НОМАЪЛУМ",
         "Шарҳи шинохташуда барои ин санҷиш дастрас нест.",
-        "Номи модел танзим шудааст.", "Номи моделро бо ҳадди аксар 200 аломат таъин кунед.",
+        "Номи модел танзим шудааст.", "Номи моделро бо ҳадди аксар 200 аломат таъин кунед."
+        " Фосила дар аввалу охир ва аломатҳои идоракунии нодурустро истифода набаред.",
         "Нуқтаи дастрасии пешфарзи хидмати мизбонӣ истифода мешавад. Барои сервери маҳаллӣ "
         "PIXELFORGE_BASE_URL-ро таъин кунед.",
         "Нуқтаи дастрасии танзимшуда шакли дурусти HTTP(S) дорад.",
-        "PIXELFORGE_BASE_URL бояд суроғаи мутлақи HTTP(S) бе маълумоти воридшавии дарунсохт бошад.",
+        "PIXELFORGE_BASE_URL бояд суроғаи мутлақи HTTP(S) бе маълумоти воридшавии дарунсохт бошад."
+        " Суроға набояд фосилаи хом, аломатҳои идоракунӣ, дархост ё фрагмент дошта бошад.",
         "Муҳлати интизорӣ аз 1 то 600 сония аст.", "Муҳлати интизориро аз 1 то 600 сония таъин кунед.",
         "PixelForge {steps} қадами агентро истифода мебарад (доираи дастгиришаванда: 1–32).",
         "Шумораи қадамҳои агент бояд аз 1 то 32 бошад.",
@@ -64,11 +68,13 @@ _COPY = {
         "PixelForge — локальные настройки модели", "Локальные настройки прошли эти проверки.",
         "Локальные настройки требуют изменений.", "В ПОРЯДКЕ", "НУЖНО ИЗМЕНИТЬ", "НЕИЗВЕСТНО",
         "Распознанное пояснение для этой проверки отсутствует.",
-        "Имя модели задано.", "Задайте имя модели длиной не более 200 символов.",
+        "Имя модели задано.", "Задайте имя модели длиной не более 200 символов."
+        " Не используйте пробелы по краям и недопустимые управляющие символы.",
         "Используется размещённая конечная точка по умолчанию. Для локального сервера задайте "
         "PIXELFORGE_BASE_URL.",
         "Настроенная конечная точка имеет ожидаемый формат HTTP(S).",
-        "PIXELFORGE_BASE_URL должен быть абсолютным HTTP(S)-адресом без встроенных учётных данных.",
+        "PIXELFORGE_BASE_URL должен быть абсолютным HTTP(S)-адресом без встроенных учётных данных."
+        " Без необработанных пробелов, управляющих символов, запроса и фрагмента.",
         "Время ожидания составляет от 1 до 600 секунд.", "Задайте время ожидания от 1 до 600 секунд.",
         "PixelForge будет использовать {steps} шагов агента (поддерживаемый диапазон: 1–32).",
         "Количество шагов агента должно быть от 1 до 32.",
@@ -79,11 +85,13 @@ _COPY = {
         "PixelForge — mahalliy model sozlamalari", "Mahalliy sozlamalar bu tekshiruvlardan o‘tdi.",
         "Mahalliy sozlamalarni o‘zgartirish kerak.", "TO‘G‘RI", "TUZATISH KERAK", "NOMA’LUM",
         "Bu tekshiruv uchun tanilgan izoh mavjud emas.",
-        "Model nomi sozlangan.", "Ko‘pi bilan 200 belgidan iborat model nomini belgilang.",
+        "Model nomi sozlangan.", "Ko‘pi bilan 200 belgidan iborat model nomini belgilang."
+        " Nom boshida yoki oxirida bo‘sh joy va yaroqsiz boshqaruv belgilarini ishlatmang.",
         "Standart joylashtirilgan ulanish nuqtasi ishlatilmoqda. Mahalliy server uchun "
         "PIXELFORGE_BASE_URL ni belgilang.",
         "Sozlangan ulanish nuqtasi kutilgan HTTP(S) formatida.",
-        "PIXELFORGE_BASE_URL ichki hisob ma’lumotlarisiz mutlaq HTTP(S) URL bo‘lishi kerak.",
+        "PIXELFORGE_BASE_URL ichki hisob ma’lumotlarisiz mutlaq HTTP(S) URL bo‘lishi kerak."
+        " Kodlanmagan bo‘sh joy, boshqaruv belgisi, so‘rov yoki fragment bo‘lmasin.",
         "Kutish vaqti 1–600 soniya oralig‘ida.", "Kutish vaqtini 1–600 soniya oralig‘ida belgilang.",
         "PixelForge agentning {steps} qadamidan foydalanadi (qo‘llanadigan oraliq: 1–32).",
         "Agent qadamlari soni 1–32 oralig‘ida bo‘lishi kerak.",
@@ -94,10 +102,12 @@ _COPY = {
         "PixelForge — yerel model ayarları", "Yerel ayarlar bu denetimlerden geçti.",
         "Yerel ayarlar değişiklik gerektiriyor.", "UYGUN", "DEĞİŞİKLİK GEREKLİ", "BİLİNMİYOR",
         "Bu denetim için tanınan bir açıklama yok.",
-        "Model adı yapılandırılmış.", "En fazla 200 karakterden oluşan bir model adı belirleyin.",
+        "Model adı yapılandırılmış.", "En fazla 200 karakterden oluşan bir model adı belirleyin."
+        " Başta veya sonda boşluk ve geçersiz denetim karakterleri kullanmayın.",
         "Varsayılan barındırılan uç nokta kullanılıyor. Yerel sunucu için PIXELFORGE_BASE_URL belirleyin.",
         "Yapılandırılmış uç nokta beklenen HTTP(S) biçiminde.",
-        "PIXELFORGE_BASE_URL, gömülü kimlik bilgisi içermeyen mutlak bir HTTP(S) URL'si olmalıdır.",
+        "PIXELFORGE_BASE_URL, gömülü kimlik bilgisi içermeyen mutlak bir HTTP(S) URL'si olmalıdır."
+        " Kodlanmamış boşluk, denetim karakteri, sorgu veya parça içermemelidir.",
         "Zaman aşımı 1 ile 600 saniye arasında.", "Zaman aşımını 1 ile 600 saniye arasında belirleyin.",
         "PixelForge {steps} ajan adımı kullanacak (desteklenen aralık: 1–32).",
         "Ajan adımı sayısı 1 ile 32 arasında olmalıdır.", "Ajan adımı sayısı tam sayı olmalıdır.",
@@ -107,11 +117,13 @@ _COPY = {
         "PixelForge — ajustes locales del modelo", "Los ajustes locales superaron estas comprobaciones.",
         "Los ajustes locales necesitan cambios.", "CORRECTO", "REQUIERE CAMBIOS", "DESCONOCIDO",
         "No hay una explicación reconocida para esta comprobación.",
-        "Hay un nombre de modelo configurado.", "Configure un nombre de modelo de hasta 200 caracteres.",
+        "Hay un nombre de modelo configurado.", "Configure un nombre de modelo de hasta 200 caracteres."
+        " Evite espacios al principio o al final y caracteres de control no válidos.",
         "Se usa el punto de acceso alojado predeterminado. Para un servidor local, configure "
         "PIXELFORGE_BASE_URL.",
         "El punto de acceso configurado tiene el formato HTTP(S) esperado.",
-        "PIXELFORGE_BASE_URL debe ser una URL HTTP(S) absoluta sin credenciales incrustadas.",
+        "PIXELFORGE_BASE_URL debe ser una URL HTTP(S) absoluta sin credenciales incrustadas."
+        " Sin espacios sin codificar, caracteres de control, consulta ni fragmento.",
         "El tiempo de espera está entre 1 y 600 segundos.",
         "Configure un tiempo de espera entre 1 y 600 segundos.",
         "PixelForge usará {steps} pasos del agente (intervalo admitido: 1–32).",
@@ -122,11 +134,13 @@ _COPY = {
         "PixelForge — réglages locaux du modèle", "Les réglages locaux ont passé ces vérifications.",
         "Les réglages locaux doivent être modifiés.", "VALIDE", "À MODIFIER", "INCONNU",
         "Aucune explication reconnue pour cette vérification.",
-        "Un nom de modèle est configuré.", "Définissez un nom de modèle de 200 caractères maximum.",
+        "Un nom de modèle est configuré.", "Définissez un nom de modèle de 200 caractères maximum."
+        " Évitez les espaces en début ou fin de nom et les caractères de contrôle invalides.",
         "Le point d’accès hébergé par défaut est utilisé. Pour un serveur local, définissez "
         "PIXELFORGE_BASE_URL.",
         "Le point d’accès configuré a le format HTTP(S) attendu.",
-        "PIXELFORGE_BASE_URL doit être une URL HTTP(S) absolue sans identifiants intégrés.",
+        "PIXELFORGE_BASE_URL doit être une URL HTTP(S) absolue sans identifiants intégrés."
+        " Sans espaces non encodés, caractères de contrôle, requête ni fragment.",
         "Le délai d’attente est compris entre 1 et 600 secondes.",
         "Définissez un délai d’attente entre 1 et 600 secondes.",
         "PixelForge utilisera {steps} étapes d’agent (plage prise en charge : 1–32).",
@@ -139,11 +153,13 @@ _COPY = {
         "PixelForge — lokale Modelleinstellungen", "Die lokalen Einstellungen haben diese Prüfungen bestanden.",
         "Die lokalen Einstellungen müssen geändert werden.", "OK", "ÄNDERUNG NÖTIG", "UNBEKANNT",
         "Für diese Prüfung ist keine bekannte Erklärung verfügbar.",
-        "Ein Modellname ist konfiguriert.", "Legen Sie einen Modellnamen mit höchstens 200 Zeichen fest.",
+        "Ein Modellname ist konfiguriert.", "Legen Sie einen Modellnamen mit höchstens 200 Zeichen fest."
+        " Vermeiden Sie Leerraum am Anfang oder Ende sowie ungültige Steuerzeichen.",
         "Der standardmäßig gehostete Endpunkt wird verwendet. Legen Sie für einen lokalen Server "
         "PIXELFORGE_BASE_URL fest.",
         "Der konfigurierte Endpunkt hat das erwartete HTTP(S)-Format.",
-        "PIXELFORGE_BASE_URL muss eine absolute HTTP(S)-URL ohne eingebettete Zugangsdaten sein.",
+        "PIXELFORGE_BASE_URL muss eine absolute HTTP(S)-URL ohne eingebettete Zugangsdaten sein."
+        " Ohne unkodierten Leerraum, Steuerzeichen, Abfrage oder Fragment.",
         "Die Zeitüberschreitung liegt zwischen 1 und 600 Sekunden.",
         "Legen Sie eine Zeitüberschreitung zwischen 1 und 600 Sekunden fest.",
         "PixelForge verwendet {steps} Agentenschritte (unterstützter Bereich: 1–32).",
@@ -155,11 +171,13 @@ _COPY = {
         "PixelForge — definições locais do modelo", "As definições locais passaram estas verificações.",
         "As definições locais precisam de alterações.", "VÁLIDO", "ALTERAÇÃO NECESSÁRIA", "DESCONHECIDO",
         "Não existe uma explicação reconhecida para esta verificação.",
-        "Está configurado um nome de modelo.", "Defina um nome de modelo com até 200 caracteres.",
+        "Está configurado um nome de modelo.", "Defina um nome de modelo com até 200 caracteres."
+        " Evite espaços no início ou no fim e caracteres de controlo inválidos.",
         "Está a ser utilizado o ponto de acesso alojado predefinido. Para um servidor local, defina "
         "PIXELFORGE_BASE_URL.",
         "O ponto de acesso configurado tem o formato HTTP(S) esperado.",
-        "PIXELFORGE_BASE_URL deve ser um URL HTTP(S) absoluto sem credenciais incorporadas.",
+        "PIXELFORGE_BASE_URL deve ser um URL HTTP(S) absoluto sem credenciais incorporadas."
+        " Sem espaços não codificados, caracteres de controlo, consulta ou fragmento.",
         "O tempo limite está entre 1 e 600 segundos.", "Defina um tempo limite entre 1 e 600 segundos.",
         "O PixelForge utilizará {steps} passos do agente (intervalo suportado: 1–32).",
         "O número de passos do agente deve estar entre 1 e 32.",
@@ -170,10 +188,12 @@ _COPY = {
         "PixelForge — impostazioni locali del modello", "Le impostazioni locali hanno superato questi controlli.",
         "Le impostazioni locali richiedono modifiche.", "VALIDO", "DA MODIFICARE", "SCONOSCIUTO",
         "Nessuna spiegazione riconosciuta per questo controllo.",
-        "È configurato un nome di modello.", "Imposta un nome di modello di massimo 200 caratteri.",
+        "È configurato un nome di modello.", "Imposta un nome di modello di massimo 200 caratteri."
+        " Evita spazi iniziali o finali e caratteri di controllo non validi.",
         "È in uso l’endpoint ospitato predefinito. Per un server locale imposta PIXELFORGE_BASE_URL.",
         "L’endpoint configurato ha il formato HTTP(S) previsto.",
-        "PIXELFORGE_BASE_URL deve essere un URL HTTP(S) assoluto senza credenziali incorporate.",
+        "PIXELFORGE_BASE_URL deve essere un URL HTTP(S) assoluto senza credenziali incorporate."
+        " Senza spazi non codificati, caratteri di controllo, query o frammento.",
         "Il tempo di attesa è compreso tra 1 e 600 secondi.", "Imposta un tempo di attesa tra 1 e 600 secondi.",
         "PixelForge userà {steps} passi dell’agente (intervallo supportato: 1–32).",
         "Il numero di passi dell’agente deve essere tra 1 e 32.",
@@ -184,10 +204,12 @@ _COPY = {
         "PixelForge — pengaturan model lokal", "Pengaturan lokal telah lulus pemeriksaan ini.",
         "Pengaturan lokal perlu diubah.", "VALID", "PERLU DIUBAH", "TIDAK DIKETAHUI",
         "Tidak ada penjelasan yang dikenal untuk pemeriksaan ini.",
-        "Nama model telah diatur.", "Tetapkan nama model dengan panjang maksimal 200 karakter.",
+        "Nama model telah diatur.", "Tetapkan nama model dengan panjang maksimal 200 karakter."
+        " Hindari spasi di awal atau akhir dan karakter kontrol yang tidak valid.",
         "Endpoint terkelola bawaan sedang digunakan. Untuk server lokal, tetapkan PIXELFORGE_BASE_URL.",
         "Endpoint yang dikonfigurasi memiliki format HTTP(S) yang diharapkan.",
-        "PIXELFORGE_BASE_URL harus berupa URL HTTP(S) absolut tanpa kredensial tertanam.",
+        "PIXELFORGE_BASE_URL harus berupa URL HTTP(S) absolut tanpa kredensial tertanam."
+        " Tanpa spasi mentah, karakter kontrol, kueri, atau fragmen.",
         "Batas waktu berada antara 1 dan 600 detik.", "Tetapkan batas waktu antara 1 dan 600 detik.",
         "PixelForge akan menggunakan {steps} langkah agen (rentang yang didukung: 1–32).",
         "Jumlah langkah agen harus antara 1 dan 32.", "Jumlah langkah agen harus berupa bilangan bulat.",
@@ -197,10 +219,12 @@ _COPY = {
         "PixelForge — yerli model sazlamaları", "Yerli sazlamalar bu yoxlamalardan keçdi.",
         "Yerli sazlamalarda dəyişiklik tələb olunur.", "DÜZGÜN", "DƏYİŞİKLİK LAZIMDIR", "NAMƏLUM",
         "Bu yoxlama üçün tanınan izah yoxdur.",
-        "Model adı sazlanıb.", "Ən çox 200 simvoldan ibarət model adı təyin edin.",
+        "Model adı sazlanıb.", "Ən çox 200 simvoldan ibarət model adı təyin edin."
+        " Əvvəldə və ya sonda boşluq və etibarsız idarəetmə simvollarından istifadə etməyin.",
         "Standart yerləşdirilmiş giriş nöqtəsi istifadə olunur. Yerli server üçün PIXELFORGE_BASE_URL təyin edin.",
         "Sazlanmış giriş nöqtəsi gözlənilən HTTP(S) formatındadır.",
-        "PIXELFORGE_BASE_URL daxili giriş məlumatları olmayan mütləq HTTP(S) URL olmalıdır.",
+        "PIXELFORGE_BASE_URL daxili giriş məlumatları olmayan mütləq HTTP(S) URL olmalıdır."
+        " Kodlaşdırılmamış boşluq, idarəetmə simvolları, sorğu və fraqment olmamalıdır.",
         "Gözləmə müddəti 1–600 saniyə arasındadır.", "Gözləmə müddətini 1–600 saniyə arasında təyin edin.",
         "PixelForge {steps} agent addımından istifadə edəcək (dəstəklənən aralıq: 1–32).",
         "Agent addımlarının sayı 1 ilə 32 arasında olmalıdır.", "Agent addımlarının sayı tam ədəd olmalıdır.",
@@ -210,10 +234,12 @@ _COPY = {
         "PixelForge — 本地模型设置", "本地设置已通过这些检查。",
         "本地设置需要修改。", "正常", "需要修改", "未知",
         "没有此检查的已知说明。",
-        "已配置模型名称。", "请设置不超过 200 个字符的模型名称。",
+        "已配置模型名称。", "请设置不超过 200 个字符的模型名称。"
+        " 请勿使用首尾空白或无效控制字符。",
         "正在使用默认托管端点。若使用本地服务器，请设置 PIXELFORGE_BASE_URL。",
         "已配置的端点符合预期的 HTTP(S) 格式。",
-        "PIXELFORGE_BASE_URL 必须是无内嵌凭据的绝对 HTTP(S) URL。",
+        "PIXELFORGE_BASE_URL 必须是无内嵌凭据的绝对 HTTP(S) URL。"
+        " 不得包含未编码的空白、控制字符、查询或片段。",
         "超时值介于 1 至 600 秒之间。", "请将超时值设置为 1 至 600 秒。",
         "PixelForge 将使用 {steps} 个代理步骤（支持范围：1–32）。",
         "代理步骤数必须介于 1 至 32 之间。", "代理步骤数必须为整数。",
@@ -223,10 +249,12 @@ _COPY = {
         "PixelForge — स्थानीय मॉडल सेटिंग", "स्थानीय सेटिंग इन जाँचों में सफल रहीं।",
         "स्थानीय सेटिंग में बदलाव आवश्यक है।", "सही", "बदलाव आवश्यक", "अज्ञात",
         "इस जाँच के लिए कोई ज्ञात विवरण उपलब्ध नहीं है।",
-        "मॉडल का नाम कॉन्फ़िगर किया गया है।", "अधिकतम 200 अक्षरों का मॉडल नाम सेट करें।",
+        "मॉडल का नाम कॉन्फ़िगर किया गया है।", "अधिकतम 200 अक्षरों का मॉडल नाम सेट करें।"
+        " आरंभ या अंत में खाली स्थान और अमान्य नियंत्रण वर्ण न रखें।",
         "डिफ़ॉल्ट होस्टेड एंडपॉइंट उपयोग में है। स्थानीय सर्वर के लिए PIXELFORGE_BASE_URL सेट करें।",
         "कॉन्फ़िगर किया गया एंडपॉइंट अपेक्षित HTTP(S) फ़ॉर्मैट में है।",
-        "PIXELFORGE_BASE_URL बिना अंतर्निहित क्रेडेंशियल वाला पूर्ण HTTP(S) URL होना चाहिए।",
+        "PIXELFORGE_BASE_URL बिना अंतर्निहित क्रेडेंशियल वाला पूर्ण HTTP(S) URL होना चाहिए।"
+        " बिना एन्कोड किए खाली स्थान, नियंत्रण वर्ण, क्वेरी या फ़्रैगमेंट न हों।",
         "समय-सीमा 1 से 600 सेकंड के बीच है।", "समय-सीमा 1 से 600 सेकंड के बीच सेट करें।",
         "PixelForge {steps} एजेंट चरणों का उपयोग करेगा (समर्थित सीमा: 1–32)।",
         "एजेंट चरणों की संख्या 1 से 32 के बीच होनी चाहिए।", "एजेंट चरणों की संख्या पूर्णांक होनी चाहिए।",
@@ -236,10 +264,12 @@ _COPY = {
         "PixelForge — ローカルモデル設定", "ローカル設定はこれらのチェックに合格しました。",
         "ローカル設定の変更が必要です。", "正常", "変更が必要", "不明",
         "このチェックに対応する既知の説明はありません。",
-        "モデル名が設定されています。", "200 文字以内のモデル名を設定してください。",
+        "モデル名が設定されています。", "200 文字以内のモデル名を設定してください。"
+        " 名前の前後の空白や無効な制御文字は使わないでください。",
         "既定のホスト型エンドポイントを使用しています。ローカルサーバーの場合は PIXELFORGE_BASE_URL を設定してください。",
         "設定されたエンドポイントは想定された HTTP(S) 形式です。",
-        "PIXELFORGE_BASE_URL は認証情報を埋め込まない絶対 HTTP(S) URL である必要があります。",
+        "PIXELFORGE_BASE_URL は認証情報を埋め込まない絶対 HTTP(S) URL である必要があります。"
+        " 未エンコードの空白、制御文字、クエリ、フラグメントを含めないでください。",
         "タイムアウトは 1～600 秒の範囲内です。", "タイムアウトを 1～600 秒の範囲に設定してください。",
         "PixelForge は {steps} ステップでエージェントを動作させます（対応範囲：1～32）。",
         "エージェントのステップ数は 1～32 の範囲である必要があります。", "エージェントのステップ数は整数である必要があります。",
@@ -255,12 +285,17 @@ _DETAILS = {
     ("PIXELFORGE_MODEL", True, "A model name is configured."): "model_ok",
     ("PIXELFORGE_MODEL", False,
      "PIXELFORGE_MODEL is required and must be at most 200 characters."): "model_bad",
+    ("PIXELFORGE_MODEL", False,
+     "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text."): "model_bad",
     ("PIXELFORGE_BASE_URL", True,
      "Using the default hosted endpoint. For a local server, set PIXELFORGE_BASE_URL."): "endpoint_default",
     ("PIXELFORGE_BASE_URL", True,
      "The configured endpoint has the expected HTTP(S) format."): "endpoint_ok",
     ("PIXELFORGE_BASE_URL", False,
      "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials."): "endpoint_bad",
+    ("PIXELFORGE_BASE_URL", False,
+     ("PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
+      "raw whitespace, control characters, query or fragment.")): "endpoint_bad",
     ("PIXELFORGE_TIMEOUT", True, "The timeout is between 1 and 600 seconds."): "timeout_ok",
     ("PIXELFORGE_TIMEOUT", False,
      "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."): "timeout_bad",

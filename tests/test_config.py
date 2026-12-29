@@ -109,3 +109,90 @@ def test_invalid_environment_numbers_do_not_echo_values(monkeypatch, capsys, set
     output = capsys.readouterr()
     assert not output.out and expected in output.err
     assert "synthetic-private-setting-value" not in output.err
+
+
+@pytest.mark.parametrize("endpoint", [
+    " https://fixture.invalid/v1",
+    "https://fixture.invalid/v1 ",
+    "https://fixture.invalid/v 1",
+    "https://fixture.invalid/v\t1",
+    "https://fixture.invalid/v\n1",
+    "https://fixture.invalid/v\x7f1",
+    "https://fixture.invalid/v1?",
+    "https://fixture.invalid/v1#",
+])
+def test_unescaped_endpoint_whitespace_or_delimiters_fail_before_provider(
+    monkeypatch, capsys, endpoint
+):
+    import sys
+
+    from pixelforge import cli
+
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", endpoint)
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    result = check_model_setup()
+    assert result["ok"] is False
+    checks = {check["setting"]: check for check in result["checks"]}
+    assert checks["PIXELFORGE_BASE_URL"]["ok"] is False
+    assert endpoint not in str(result)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid endpoint must fail before provider construction")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", "A pixel garden."])
+    with pytest.raises(SystemExit) as exited:
+        cli.main()
+    assert exited.value.code == 1
+    output = capsys.readouterr()
+    assert not output.out and "PIXELFORGE_BASE_URL" in output.err
+    assert "fixture.invalid" not in output.err
+
+
+def test_percent_encoded_path_remains_accepted():
+    Settings(base_url="https://fixture.invalid/a%20b/v1", model="fixture").validate_for_model_use()
+
+
+@pytest.mark.parametrize("model", [
+    " fixture-model", "fixture-model ", "fixture\tmodel",
+    "fixture\nmodel", "fixture\x1bmodel", "fixture\x7fmodel",
+    "fixture\x85model",
+])
+def test_invalid_model_identifier_fails_without_echoing_value(monkeypatch, capsys, model):
+    import sys
+
+    from pixelforge import cli
+
+    monkeypatch.setenv("PIXELFORGE_MODEL", model)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    result = check_model_setup()
+    checks = {check["setting"]: check for check in result["checks"]}
+    assert not result["ok"] and not checks["PIXELFORGE_MODEL"]["ok"]
+    assert "fixture" not in str(result)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid model identifier must fail before provider construction")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", "A pixel garden."])
+    with pytest.raises(SystemExit) as exited:
+        cli.main()
+    assert exited.value.code == 1
+    output = capsys.readouterr()
+    assert not output.out and "PIXELFORGE_MODEL" in output.err
+    assert "fixture" not in output.err
+
+
+def test_model_names_preserve_internal_spaces_and_unicode():
+    model = "local/model version 2:Боғ"
+    settings = Settings(model=model)
+    settings.validate_for_model_use()
+    assert settings.model == model
+    with pytest.raises(ValueError, match="PIXELFORGE_MODEL"):
+        Settings(model="fixture\ud800").validate_for_model_use()
