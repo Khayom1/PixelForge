@@ -133,3 +133,15 @@ def test_neutral_kind_preserves_explicit_options_and_conditions_existing_guidanc
                     "scene-lifecycle" if profile == "scene-flow" else profile):
         assert conditional in steps[section]
     assert len(steps) == len(draft["design_steps"])
+
+
+def test_markdown_brief_displays_nonprinting_terminal_controls_without_executing_them(offline_cli):
+    prompt = "Бозии пикселӣ\r\n\tFirst\rSecond\x1b[2J\x07\x7f\x9bLast"
+    raw = offline_cli("--format", "json", prompt=prompt)
+    assert json.loads(raw)["request"] == prompt
+    markdown = offline_cli("--format", "markdown", prompt=prompt, via_stdin=True)
+    assert "Бозии пикселӣ\n\tFirst\\u000dSecond\\u001b[2J\\u0007\\u007f\\u009bLast" in markdown
+    assert not any(
+        (ord(char) < 32 and char not in "\n\t") or 127 <= ord(char) <= 159
+        for char in markdown
+    )

@@ -215,7 +215,16 @@ def build_game_brief(
 
 def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     """Render the draft; fence the prompt as literal text instead of interpreting markup."""
-    request = brief["request"]
+    # The JSON draft retains the exact request. Markdown can be printed
+    # directly to a terminal, so render nonprinting control characters as
+    # visible Unicode escapes and treat paired CRLF as normal line endings.
+    request = "".join(
+        f"\\u{ord(character):04x}"
+        if (ord(character) < 32 and character not in "\n\t")
+        or 127 <= ord(character) <= 159
+        else character
+        for character in brief["request"].replace("\r\n", "\n")
+    )
     longest_run = max((len(run) for run in re.findall(r"`+", request)), default=0)
     fence = "`" * max(3, longest_run + 1)
     if not request.endswith("\n"):
