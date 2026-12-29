@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 20 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 24 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 18
+    assert len(commands) == 20
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -68,6 +68,13 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     assert "Plan two players on one device" in guide
     assert "a completion event advances one level only" in guide
     assert "does not certify a controller" in guide
+    assert "Change an optional assistance setting at a round boundary" in guide
+    assert "current round unchanged" in guide
+    assert "not a balance test" in guide
+    assert "switching\n  back restores the default" in guide
+    assert "timer duration and persistence remain open" in guide
+    assert "only at the next round boundary" in commands[18][-1]
+    assert "танҳо дар оғози даври нав" in commands[19][-1]
     for preview in commands[16:]:
         assert preview[1:4] == ["plan", "--preview", "--prompt"]
         monkeypatch.setattr(sys, "argv", preview)
