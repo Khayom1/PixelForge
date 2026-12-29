@@ -247,6 +247,25 @@ _COPY = {
     ),
 }
 
+# Exact local validation message; never include the configured URL.
+_ENDPOINT_PATH_BAD = {
+    "en": "Use ASCII or percent-encoded UTF-8 in the endpoint path.",
+    "tg": "Дар роҳи суроға ASCII ё UTF-8-и рамзгузоришуда бо % истифода баред.",
+    "ru": "Используйте ASCII или UTF-8 с процентным кодированием в пути URL.",
+    "uz": "URL yo‘lida ASCII yoki foizli kodlangan UTF-8 dan foydalaning.",
+    "tr": "URL yolunda ASCII veya yüzde kodlamalı UTF-8 kullanın.",
+    "es": "Use ASCII o UTF-8 con codificación porcentual en la ruta de la URL.",
+    "fr": "Utilisez ASCII ou UTF-8 avec encodage en pourcentage dans le chemin de l’URL.",
+    "de": "Verwenden Sie im URL-Pfad ASCII oder prozentkodiertes UTF-8.",
+    "pt": "Use ASCII ou UTF-8 com codificação percentual no caminho do URL.",
+    "it": "Usa ASCII o UTF-8 con codifica percentuale nel percorso dell'URL.",
+    "id": "Gunakan ASCII atau UTF-8 dengan pengodean persen pada jalur URL.",
+    "az": "URL yolunda ASCII və ya faizlə kodlaşdırılmış UTF-8 istifadə edin.",
+    "zh": "URL 路径请使用 ASCII 或百分号编码的 UTF-8。",
+    "hi": "URL पथ में ASCII या प्रतिशत-एन्कोडेड UTF-8 इस्तेमाल करें।",
+    "ja": "URL のパスに ASCII またはパーセントエンコードされた UTF-8 を使用してください。",
+}
+
 CONFIG_TEXT_LANGUAGES = tuple(_COPY)
 _SETTINGS = ("PIXELFORGE_MODEL", "PIXELFORGE_BASE_URL", "PIXELFORGE_TIMEOUT", "PIXELFORGE_MAX_STEPS")
 # Only these known messages from check_model_setup may select presentation text.
@@ -291,6 +310,9 @@ def render_config_text(result: dict[str, object], language: str) -> str:
             key = _DETAILS.get((setting, ok, detail))
             if key is not None:
                 message = getattr(copy, key)
+            elif (setting == "PIXELFORGE_BASE_URL" and not ok
+                  and detail == "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8."):
+                message = _ENDPOINT_PATH_BAD[language]
             elif setting == "PIXELFORGE_MAX_STEPS" and ok and detail in _STEPS:
                 message = copy.steps_ok.format(steps=_STEPS[detail])
         lines.append(f"  {setting} [{status}] - {message}")
