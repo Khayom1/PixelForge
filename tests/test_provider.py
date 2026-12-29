@@ -306,3 +306,54 @@ def test_http_errors_keep_status_without_remote_reason(monkeypatch, status) -> N
         f"/models unavailable: Provider returned HTTP {status}.",
         f"/chat/completions unavailable: Provider returned HTTP {status}.",
     )
+
+
+@pytest.mark.parametrize("reason", ["length", "content_filter"])
+def test_incomplete_completion_is_not_returned_as_a_finished_reply(monkeypatch, reason):
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(json.loads(request.data))
+        return FakeResponse(json.dumps({"choices": [{
+            "finish_reason": reason,
+            "message": {"content": "private partial answer", "tool_calls": [{
+                "id": "partial", "type": "function",
+                "function": {"name": "write_text_file", "arguments": "{}"},
+            }]},
+        }]}).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match="Provider did not complete the reply") as error:
+        provider.complete([{"role": "user", "content": "A pixel garden"}], [])
+    assert "private partial answer" not in str(error.value)
+    assert len(calls) == 1
+
+
+def test_one_token_capability_probe_can_end_at_its_intended_length_limit(monkeypatch):
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        if request.full_url.endswith("/models"):
+            return FakeResponse(b'{"data":[{"id":"fixture"}]}')
+        assert json.loads(request.data)["max_tokens"] == 1
+        return FakeResponse(b'{"choices":[{"finish_reason":"length","message":{"content":"x"}}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    capabilities = provider.discover_capabilities()
+    assert capabilities.models and capabilities.chat_completions
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("reason", ["stop", "tool_calls", None])
+def test_complete_keeps_existing_compatible_reply_paths(monkeypatch, reason):
+    def fake(request, timeout):
+        return FakeResponse(json.dumps({"choices": [{
+            "finish_reason": reason, "message": {"content": "Ready"},
+        }]}).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete([{"role":"user","content":"A pixel garden"}], []).content == "Ready"

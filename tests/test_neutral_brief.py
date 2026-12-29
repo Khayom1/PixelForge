@@ -145,3 +145,17 @@ def test_markdown_brief_displays_nonprinting_terminal_controls_without_executing
         (ord(char) < 32 and char not in "\n\t") or 127 <= ord(char) <= 159
         for char in markdown
     )
+
+
+@pytest.mark.parametrize("format_name", ["json", "markdown"])
+@pytest.mark.parametrize("codepoint", [0xD800, 0xDCFF])
+def test_inline_brief_rejects_invalid_utf8_with_fixed_guidance(
+    offline_cli, capsys, format_name, codepoint,
+):
+    with pytest.raises(SystemExit) as error:
+        offline_cli("--format", format_name, prompt="private marker" + chr(codepoint))
+    assert error.value.code == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err == "PixelForge brief: Prompt is not valid UTF-8 text.\n"
+    assert "private marker" not in output.err

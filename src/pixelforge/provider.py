@@ -21,6 +21,7 @@ class ProviderError(RuntimeError):
 class ModelReply:
     content: str
     tool_calls: list[dict[str, Any]]
+    finish_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +48,11 @@ def _is_loopback_host(host: str | None) -> bool:
 
 def _parse_chat_reply(data: Any) -> ModelReply:
     try:
-        message = data["choices"][0]["message"]
+        choice = data["choices"][0]
+        message = choice["message"]
+        finish_reason = choice.get("finish_reason")
+        if finish_reason is not None and not isinstance(finish_reason, str):
+            raise TypeError("finish_reason must be text")
         if not isinstance(message, dict):
             raise TypeError("message must be an object")
         content = message.get("content")
@@ -64,7 +69,7 @@ def _parse_chat_reply(data: Any) -> ModelReply:
             not isinstance(call, dict) for call in tool_calls
         ):
             raise TypeError("tool_calls must be a list of objects")
-        return ModelReply(content, tool_calls)
+        return ModelReply(content, tool_calls, finish_reason)
     except (KeyError, IndexError, TypeError) as exc:
         raise ProviderError("Invalid Chat Completions response.") from exc
 
@@ -201,4 +206,13 @@ class OpenAICompatibleProvider:
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
-        return _parse_chat_reply(data)
+        reply = _parse_chat_reply(data)
+        # A known incomplete response must not become a final answer or
+        # dispatch even an apparently parseable partial tool call. The
+        # separately bounded capability probe intentionally uses the parser
+        # without this completion requirement.
+        if reply.finish_reason == "length":
+            raise ProviderError("Provider did not complete the reply: output length limit reached.")
+        if reply.finish_reason == "content_filter":
+            raise ProviderError("Provider did not complete the reply: content was filtered.")
+        return reply

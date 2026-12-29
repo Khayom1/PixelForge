@@ -92,6 +92,34 @@ successful check proves that the model can generate a good game plan,
 operate the tool registry, produce working code, or meet a device target.
 No tool calls are executed by `diagnose`.
 
+## A bounded probe is not a finished model reply
+
+The existing chat capability check requests at most one token. A
+well-formed reply ending at the length limit can therefore satisfy that
+bounded probe, without establishing that a full task can finish.
+
+For real model requests, revisions that inspect the provider's
+`finish_reason` distinguish these explicit incomplete outcomes:
+
+| Recorded reason | Meaning for the requested completion |
+| --- | --- |
+| `length` | The provider reached its output length limit; the reply did not complete. |
+| `content_filter` | The provider reports filtered content; the reply is not complete. |
+
+These revisions stop with a fixed error rather than returning a partial
+answer as finished or executing a partial tool call. They do not
+automatically retry or print the provider's partial reply. A length
+failure can warrant a smaller, clearly defined request after reviewing
+the task; for filtering, respect the provider's limits. A new explicit
+model request may incur charges. Review any existing workspace changes
+before deciding whether to request another completion: earlier completed
+agent steps are not automatically rolled back.
+
+Providers may omit finish metadata; compatibility with such replies
+does not prove completeness or quality. Older PixelForge revisions may
+not distinguish these reported reasons. The offline preview and
+`check-config` cannot establish whether a real model request will finish.
+
 ## Example from synthetic data
 
 This illustrative response is not evidence of a live provider connection:
