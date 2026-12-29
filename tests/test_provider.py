@@ -892,3 +892,43 @@ def test_finite_request_payload_remains_exact(monkeypatch):
     reply = provider.complete(messages, [])
     assert reply.content == "Ready"
     assert requests == [{"model": "fixture", "messages": messages}]
+
+
+@pytest.mark.parametrize("base_url", ["synthetic-private-endpoint", "https://[invalid"])
+def test_invalid_request_construction_is_a_safe_pretransport_error(monkeypatch, base_url):
+    import traceback
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Malformed request must not reach urlopen")
+
+    monkeypatch.setattr("urllib.request.urlopen", forbidden)
+    provider = OpenAICompatibleProvider(base_url, "fixture")
+    expected = "Provider request could not be constructed. Check the endpoint configuration."
+    with pytest.raises(ProviderError) as error:
+        provider.complete([], [])
+    assert str(error.value) == expected
+    assert error.value.__suppress_context__
+    assert base_url not in "".join(traceback.format_exception(error.value))
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions and not result.model_ids
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+
+
+def test_request_construction_native_error_is_not_exposed(monkeypatch):
+    import traceback
+
+    def malformed(*_args, **_kwargs):
+        raise TypeError("synthetic-private-native-detail")
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Malformed request must not reach urlopen")
+
+    monkeypatch.setattr("urllib.request.Request", malformed)
+    monkeypatch.setattr("urllib.request.urlopen", forbidden)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match="Check the endpoint configuration") as error:
+        provider.complete([], [])
+    assert "synthetic-private-native-detail" not in "".join(traceback.format_exception(error.value))
