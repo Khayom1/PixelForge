@@ -153,3 +153,18 @@ def test_documentation_distinguishes_bounded_probe_and_model_completion(monkeypa
     result = provider.discover_capabilities()
     assert result.models and result.chat_completions
     assert len(calls) == 2
+
+
+def test_documented_percent_escape_validation_is_syntax_only():
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("An ASCII path can still contain malformed percent escapes.")[1]
+    section = section.split("**Check again locally:**")[0]
+    for term in (
+        "`%HH`", "`%25`", "`%`", "`%2`", "`%GG`",
+        "rather than guessing or double-encoding existing escapes",
+        "validates escape syntax only",
+        "normalize or rewrite encoded bytes",
+        "valid UTF-8 or accepted by the provider",
+        "Older revisions may accept",
+    ):
+        assert term in section

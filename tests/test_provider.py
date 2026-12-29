@@ -357,3 +357,46 @@ def test_complete_keeps_existing_compatible_reply_paths(monkeypatch, reason):
     monkeypatch.setattr(urllib.request, "urlopen", fake)
     provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
     assert provider.complete([{"role":"user","content":"A pixel garden"}], []).content == "Ready"
+
+
+@pytest.mark.parametrize("during_read", [False, True])
+def test_malformed_http_transport_returns_bounded_error_without_retries(monkeypatch, during_read):
+    import http.client
+    import traceback
+
+    calls = []
+    failure = (
+        http.client.IncompleteRead(b"synthetic-private-body", 100)
+        if during_read else http.client.BadStatusLine("synthetic-private-status")
+    )
+
+    class BrokenResponse(FakeResponse):
+        def read(self, limit=-1):
+            raise failure
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        if during_read:
+            return BrokenResponse(b"")
+        raise failure
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([{"role": "user", "content": "A pixel garden"}], [])
+    expected = "Provider returned an incomplete or malformed HTTP response."
+    assert str(caught.value) == expected
+    assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+
+    calls.clear()
+    capabilities = provider.discover_capabilities()
+    assert not capabilities.models and not capabilities.chat_completions
+    assert capabilities.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]

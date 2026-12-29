@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -116,6 +117,10 @@ class OpenAICompatibleProvider:
         except urllib.error.HTTPError as exc:
             # Keep the status; remote reason phrases can contain sensitive text.
             raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
+        except http.client.HTTPException:
+            # A malformed status line or interrupted body is not a completed reply.
+            # Do not display the native status text or partially received bytes.
+            raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
@@ -203,6 +208,10 @@ class OpenAICompatibleProvider:
         except urllib.error.HTTPError as exc:
             # Keep the status; remote reason phrases can contain sensitive text.
             raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
+        except http.client.HTTPException:
+            # A malformed status line or interrupted body is not a completed reply.
+            # Do not display the native status text or partially received bytes.
+            raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
