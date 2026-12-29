@@ -60,6 +60,14 @@ Return a concise editable plan in the user's requested language or the language 
   Leave unspecified pass, timeout and opponent behavior open. Plan checks for an invalid action,
   repeated submission, the last action of a turn, and reaching the stated ending.
   Do not add turns to unrelated real-time games, invent opponent AI, or claim gameplay testing.
+- When grid-based movement is requested, distinguish the logical cell coordinates from
+  any visual interpolation between cells. Preserve the requested move directions, map bounds
+  and occupancy rules. Define when a move commits and what makes a destination blocked,
+  so a blocked move does not change the logical position or consume a turn unless stated.
+  Leave unspecified diagonal movement, corner crossing, repeated input and input buffering open.
+  Plan checks for an occupied cell, the map edge, rapid input during movement, and arrival
+  at the intended cell. Where diagonal movement is requested, check the stated corner rule.
+  Do not introduce grid movement to unrelated games or claim movement tests were completed.
 - When undo or redo of puzzle moves is requested, identify the reversible action and the game
   state that must be restored, including the board, move count and affected score where stated.
   Record only committed moves in the undo history; a blocked or cancelled attempt creates no entry.

@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 28 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 32 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 22
+    assert len(commands) == 24
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -80,6 +80,14 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     assert "additional turn" in guide
     assert "occupied tile or a cancelled choice" in commands[20][-1]
     assert "Ҳуҷайраи банд ё интихоби бекоршуда" in commands[21][-1]
+    assert "Plan undo and redo of committed puzzle moves" in guide
+    assert "blocked or cancelled input never enters history" in guide
+    assert "clears the abandoned redo branch" in guide
+    assert "empty history leaves game state unchanged" in guide
+    assert "Other levels' scores and saved progress stay unchanged" in guide
+    assert "The offline preview neither implements undo/redo nor contacts a model" in guide
+    assert "Record committed moves, not blocked or cancelled attempts" in commands[22][-1]
+    assert "Танҳо ҳаракатҳои тасдиқшударо сабт кун" in commands[23][-1]
     for preview in commands[16:]:
         assert preview[1:4] == ["plan", "--preview", "--prompt"]
         monkeypatch.setattr(sys, "argv", preview)

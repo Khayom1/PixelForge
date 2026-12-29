@@ -103,6 +103,12 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "input policy during resolution", "stated turn order and win conditions",
             "pass, timeout and opponent behavior open", "repeated submission",
             "Do not add turns to unrelated real-time games", "invent opponent AI",
+            "When grid-based movement is requested", "logical cell coordinates",
+            "visual interpolation between cells", "requested move directions", "occupancy rules",
+            "when a move commits", "blocked move does not change the logical position",
+            "consume a turn unless stated", "diagonal movement, corner crossing",
+            "input buffering open", "rapid input during movement", "stated corner rule",
+            "Do not introduce grid movement to unrelated games",
             "When undo or redo of puzzle moves is requested", "reversible action",
             "board, move count and affected score", "only committed moves in the undo history",
             "blocked or cancelled attempt creates no entry", "requested history boundary",
@@ -587,6 +593,28 @@ def test_puzzle_undo_plan_preserves_committed_moves_and_unrelated_state(
         "A valid new move after undo clears redo history. "
         "Keep saved progress and scoring of other levels unchanged. "
         "Leave maximum history length undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_grid_movement_plan_preserves_cell_occupancy_and_requested_directions(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a fix for my existing pixel garden puzzle. Move one cell per valid tap "
+        "in four directions only. A wall or occupied cell does not change the position "
+        "or move count. The sprite may animate between cells, but the logical cell "
+        "updates exactly once. Leave repeated input buffering undecided and keep "
+        "the existing board size, controls and scoring."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
