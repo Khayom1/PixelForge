@@ -103,6 +103,11 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "input policy during resolution", "stated turn order and win conditions",
             "pass, timeout and opponent behavior open", "repeated submission",
             "Do not add turns to unrelated real-time games", "invent opponent AI",
+            "When undo or redo of puzzle moves is requested", "reversible action",
+            "board, move count and affected score", "only committed moves in the undo history",
+            "blocked or cancelled attempt creates no entry", "requested history boundary",
+            "invalidates the abandoned redo branch", "history limits, completion locks and persistence open",
+            "empty history", "do not add undo, redo or saving",
             "When difficulty or optional gameplay assistance is requested",
             "separate the selected setting from the affected game rules",
             "when a change takes effect", "preserve current progress",
@@ -560,6 +565,27 @@ def test_turn_based_plan_preserves_turn_order_and_invalid_action_rules(
         "Tapping an occupied tile or cancelling selection keeps the current turn. "
         "Each valid placement ends exactly one turn; preserve the existing win condition. "
         "Do not add a timer, computer opponent or online multiplayer."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_puzzle_undo_plan_preserves_committed_moves_and_unrelated_state(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan undo and redo for my existing pixel tile puzzle within the current level. "
+        "Undo restores the board and move count; blocked moves must not enter history. "
+        "A valid new move after undo clears redo history. "
+        "Keep saved progress and scoring of other levels unchanged. "
+        "Leave maximum history length undecided."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
