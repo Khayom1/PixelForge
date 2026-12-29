@@ -90,6 +90,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "logical actions from physical bindings", "duplicate or conflicting bindings",
             "device disconnect or focus loss", "release held actions",
             "preserve the existing binding", "Do not add devices or remapping menus",
+            "When audio or volume settings are requested",
+            "master and individual channels", "mute and restore the previous volume",
+            "visual or text cue", "pause or scene transitions",
+            "original or authorized audio", "Do not invent additional audio settings",
             "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
             "state transitions", "Preserve existing timing",
             "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
@@ -354,6 +358,26 @@ def test_input_remapping_plan_retains_requested_devices_and_existing_actions(
         "In my existing 2D pixel puzzle, allow changing the keyboard action key. "
         "Preserve the default arrow movement and existing controller bindings. "
         "If the window loses focus, stop a held action; do not change saved progress."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_audio_settings_plan_preserves_requested_channels_and_game_state(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "In my existing pixel garden game, plan a separate effects-volume control and mute. "
+        "Restore the previous volume when unmuted; keep music behavior and saved game progress unchanged. "
+        "The watering action must remain understandable with sound off."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])

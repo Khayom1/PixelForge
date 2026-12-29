@@ -35,6 +35,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for rebind, repeated press, device disconnect or focus loss; release held actions when
   input is no longer active without changing game progress. Do not add devices or remapping menus
   to unrelated requests, invent controller compatibility, or claim device testing was completed.
+- When audio or volume settings are requested, distinguish master and individual channels if in scope.
+  Describe how a player can adjust, mute and restore the previous volume according to the stated rules.
+  Keep essential action feedback understandable with a visual or text cue when audio is muted.
+  State whether audio continues, pauses or resumes through pause or scene transitions; preserve
+  existing settings and save behavior. Propose checks for muted and restored sound, transitions,
+  repeated toggles, and any explicitly requested persistence. Use only original or authorized audio.
+  Leave unspecified volume ranges and channels open. Do not invent additional audio settings,
+  add music or sound to unrelated requests, or claim playback or accessibility tests were performed.
 - If movement or collision is in scope, describe intended start/stop and boundary behavior,
   distinguish the visual sprite from its collision shape, and preserve existing movement
   rules. Leave unspecified acceleration and tolerances open; propose boundary and input checks.
