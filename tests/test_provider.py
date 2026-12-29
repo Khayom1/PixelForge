@@ -556,3 +556,58 @@ def test_json_constant_words_inside_strings_and_standard_numbers_are_valid(monke
     capabilities = provider.discover_capabilities()
     assert capabilities.models and capabilities.chat_completions
     assert capabilities.model_ids == ("NaN",)
+
+
+@pytest.mark.parametrize("chat_body,models_body", [
+    (b'{"choices":[{"message":{"content":"first","content":"last"}}]}',
+     b'{"data":[{"id":"first","id":"last"}]}'),
+    (b'{"choices":[{"message":{"content":"Ready","tool_calls":[],"tool_calls":[]}}]}',
+     b'{"data":[],"data":[]}'),
+    (b'{"choices":[{"message":{"content":"Ready"}}],"synthetic-private":1,"synthetic-private":2}',
+     b'{"data":[],"synthetic-private":1,"synthetic-private":2}'),
+])
+def test_ambiguous_duplicate_json_fields_do_not_certify_provider(monkeypatch, chat_body, models_body):
+    import traceback
+
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(models_body if request.full_url.endswith("/models") else chat_body)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider JSON response contained a duplicate object field."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == expected
+    assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions
+    assert result.model_ids == ()
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
+
+
+def test_same_json_field_name_in_separate_objects_is_valid(monkeypatch):
+    def fake(request, timeout):
+        if request.full_url.endswith("/models"):
+            return FakeResponse(b'{"data":[{"id":"one"},{"id":"two"}]}')
+        return FakeResponse(
+            b'{"choices":[{"message":{"content":"Ready"}},{"message":{"content":"Other"}}]}'
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete([], []).content == "Ready"
+    capabilities = provider.discover_capabilities()
+    assert capabilities.models and capabilities.chat_completions
+    assert capabilities.model_ids == ("one", "two")

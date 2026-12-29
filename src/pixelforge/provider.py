@@ -53,6 +53,17 @@ def _reject_json_constant(_constant: str) -> None:
     raise ProviderError("Provider JSON response contained a non-standard numeric constant.") from None
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    # Duplicate fields make provider evidence ambiguous, particularly a
+    # repeated message or tool_calls field. Do not silently keep the last one.
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProviderError("Provider JSON response contained a duplicate object field.") from None
+        result[key] = value
+    return result
+
+
 def _parse_chat_reply(data: Any) -> ModelReply:
     try:
         choice = data["choices"][0]
@@ -119,7 +130,8 @@ class OpenAICompatibleProvider:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
             if len(body) > MAX_RESPONSE_BYTES:
                 raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
-            return json.loads(body.decode("utf-8"), parse_constant=_reject_json_constant)
+            return json.loads(body.decode("utf-8"), parse_constant=_reject_json_constant,
+                              object_pairs_hook=_unique_json_object)
         except urllib.error.HTTPError as exc:
             # Keep the status; remote reason phrases can contain sensitive text.
             raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
