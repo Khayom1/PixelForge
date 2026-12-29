@@ -52,6 +52,14 @@ Return a concise editable plan in the user's requested language or the language 
   identify which round state resets and which session state persists. Plan a relevant check
   that time follows the stated pause policy and held input does not become stuck.
   Do not add background simulation unless requested.
+- When a pause menu or modal overlay is requested, separate menu input from gameplay input.
+  Define how the overlay opens, which game updates stop or continue, and how it closes.
+  Ensure a tap or key press does not pass through the overlay into gameplay; restore focus
+  and release stale held inputs on resume. Resume preserves the stated game state.
+  If restart is offered, apply restart once to the stated scope and preserve unrelated state.
+  Plan checks for repeated pause/resume, active input on opening, menu focus, and restart.
+  Leave unspecified pause or restart policies open. Do not introduce a pause menu
+  or new controls in unrelated requests, or claim the overlay was tested.
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.

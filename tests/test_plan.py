@@ -83,6 +83,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "same play duration", "which round state resets",
             "which session state persists", "held input does not become stuck",
             "Do not add background simulation",
+            "When a pause menu or modal overlay is requested",
+            "menu input from gameplay input", "does not pass through the overlay",
+            "restore focus", "apply restart once", "Do not introduce a pause menu",
             "successful, blocked, and pending", "recovery path", "state on invalid input",
             "Do not rely only on color or sound", "visible keyboard focus", "reachable touch controls",
             "recovering from a blocked input", "Do not add unrelated menus",
@@ -426,4 +429,24 @@ def test_plan_preserves_reply_when_stdout_can_encode_it(
     assert output.getvalue().decode(encoding) == NOTICE + "\n\n" + reply + "\n"
     assert not capsys.readouterr().err
     assert len(requests) == 1
+    guarded_transport()
+
+
+def test_pause_overlay_plan_retains_existing_round_and_input_rules(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "In my existing pixel maze game, add a pause overlay with Resume and Restart. "
+        "Stop the round timer while paused. Keep collected stars when resuming; "
+        "restart resets the current round only. Support the existing touch and keyboard controls."
+    )
+    requests = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(requests) == 1
+    assert set(requests[0]) == {"model", "messages"}
+    assert requests[0]["messages"][1]["content"] == prompt
     guarded_transport()
