@@ -76,7 +76,15 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _parse_chat_reply(data: Any) -> ModelReply:
     try:
-        choice = data["choices"][0]
+        # A successful reply must be an object with a nonempty choice array.
+        # A simultaneous provider error cannot certify a completed reply,
+        # even when its first choice appears otherwise usable.
+        if not isinstance(data, dict) or data.get("error") is not None:
+            raise TypeError("invalid response envelope")
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise TypeError("choices must be a nonempty array of choice objects")
+        choice = choices[0]
         message = choice["message"]
         finish_reason = choice.get("finish_reason")
         if finish_reason is not None and not isinstance(finish_reason, str):
@@ -98,8 +106,8 @@ def _parse_chat_reply(data: Any) -> ModelReply:
         ):
             raise TypeError("tool_calls must be a list of objects")
         return ModelReply(content, tool_calls, finish_reason)
-    except (KeyError, IndexError, TypeError) as exc:
-        raise ProviderError("Invalid Chat Completions response.") from exc
+    except (KeyError, TypeError):
+        raise ProviderError("Invalid Chat Completions response.") from None
 
 
 class OpenAICompatibleProvider:

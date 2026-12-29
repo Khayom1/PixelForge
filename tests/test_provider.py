@@ -749,3 +749,55 @@ def test_native_transport_error_traceback_retains_only_bounded_diagnostic(
         ("https://fixture.invalid/v1/models", "GET"),
         ("https://fixture.invalid/v1/chat/completions", "POST"),
     ]
+
+
+@pytest.mark.parametrize("chat_body", [
+    None, [], "synthetic-private-response", 7,
+    {"choices": {}}, {"choices": "synthetic-private-response"},
+    {"choices": [None]}, {"choices": ["synthetic-private-response"]},
+    {"choices": [{"message": {"content": "Ready"}}], "error": "synthetic-private-response"},
+    {"choices": [{"message": {"content": "Ready"}}], "error": {"message": "synthetic-private-response"}},
+    {"choices": [{"message": {"tool_calls": [{"id": "unrequested"}]}}], "error": False},
+    {"choices": [{"message": {"content": "Ready"}}], "error": ""},
+])
+def test_chat_envelope_requires_noncontradictory_choices(monkeypatch, chat_body):
+    import traceback
+
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        body = {"data": [{"id": "fixture-model"}]} if request.full_url.endswith("/models") else chat_body
+        return FakeResponse(json.dumps(body).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == "Invalid Chat Completions response."
+    assert "synthetic-private-response" not in "".join(traceback.format_exception(caught.value))
+    assert caught.value.__suppress_context__
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert result.models and not result.chat_completions
+    assert result.diagnostics == (
+        "/models returned 1 model id(s).",
+        "/chat/completions unavailable: Invalid Chat Completions response.",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
+
+
+def test_null_error_field_and_first_valid_choice_remain_compatible(monkeypatch):
+    def fake(request, timeout):
+        return FakeResponse(json.dumps({"error": None, "choices": [
+            {"message": {"content": "Ready"}},
+            {"message": {"content": "Other choice"}},
+        ]}).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    reply = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture").complete([], [])
+    assert reply.content == "Ready" and reply.tool_calls == []
