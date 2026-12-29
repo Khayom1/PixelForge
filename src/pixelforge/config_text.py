@@ -284,6 +284,30 @@ _ENDPOINT_ESCAPE_BAD = {
     "ja": "URL パスの各パーセント記号の後に16進数2桁を指定してください（%HH）。",
 }
 
+# A valid-length model name can still fail on whitespace or control text.
+# Keep the specific recovery guidance without printing the configured name.
+_MODEL_TEXT_BAD = {
+    "en": "Remove leading or trailing whitespace and invalid control characters from the model name.",
+    "tg": "Фосилаҳои аввалу охир ва аломатҳои идоракунии нодурустро аз номи модел тоза кунед.",
+    "ru": "Удалите пробелы в начале и конце имени модели и недопустимые управляющие символы.",
+    "uz": ("Model nomining boshidagi va oxiridagi bo‘sh joylarni hamda "
+           "yaroqsiz boshqaruv belgilarini olib tashlang."),
+    "tr": "Model adının başındaki ve sonundaki boşlukları ve geçersiz kontrol karakterlerini kaldırın.",
+    "es": ("Elimine los espacios iniciales y finales y los caracteres de control "
+           "no válidos del nombre del modelo."),
+    "fr": ("Supprimez les espaces au début et à la fin et les caractères de contrôle "
+           "non valides du nom du modèle."),
+    "de": ("Entfernen Sie führende und nachfolgende Leerzeichen sowie "
+           "ungültige Steuerzeichen aus dem Modellnamen."),
+    "pt": "Remova os espaços iniciais e finais e os caracteres de controlo inválidos do nome do modelo.",
+    "it": "Rimuovi gli spazi iniziali e finali e i caratteri di controllo non validi dal nome del modello.",
+    "id": "Hapus spasi di awal dan akhir serta karakter kontrol yang tidak valid dari nama model.",
+    "az": "Model adının əvvəlindəki və sonundakı boşluqları və etibarsız idarəetmə simvollarını silin.",
+    "zh": "请删除模型名称首尾的空白和无效控制字符。",
+    "hi": "मॉडल के नाम के प्रारंभ और अंत के खाली स्थान और अमान्य नियंत्रण वर्ण हटाएँ।",
+    "ja": "モデル名の先頭と末尾の空白、および無効な制御文字を削除してください。",
+}
+
 CONFIG_TEXT_LANGUAGES = tuple(_COPY)
 _SETTINGS = ("PIXELFORGE_MODEL", "PIXELFORGE_BASE_URL", "PIXELFORGE_TIMEOUT", "PIXELFORGE_MAX_STEPS")
 # Only these known messages from check_model_setup may select presentation text.
@@ -326,7 +350,10 @@ def render_config_text(result: dict[str, object], language: str) -> str:
         message = copy.unavailable
         if isinstance(ok, bool) and isinstance(detail, str):
             key = _DETAILS.get((setting, ok, detail))
-            if key is not None:
+            if (setting == "PIXELFORGE_MODEL" and not ok and detail ==
+                    "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text."):
+                message = _MODEL_TEXT_BAD[language]
+            elif key is not None:
                 message = getattr(copy, key)
             elif (setting == "PIXELFORGE_BASE_URL" and not ok
                   and detail == "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8."):

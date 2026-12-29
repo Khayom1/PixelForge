@@ -192,3 +192,21 @@ def test_non_utf8_terminal_gives_actionable_error(monkeypatch, capsys):
     assert capsys.readouterr().err == (
         "PixelForge check-config: use a UTF-8 terminal or omit --lang for JSON.\n"
     )
+
+@pytest.mark.parametrize("language", CONFIG_TEXT_LANGUAGES)
+@pytest.mark.parametrize("value", [" private-example", "private-example ", "private-\t-example"])
+def test_invalid_model_text_has_specific_localized_guidance(language, value, monkeypatch):
+    from pixelforge.config_text import _MODEL_TEXT_BAD
+
+    _fixture(monkeypatch, "valid-default")
+    monkeypatch.setenv("PIXELFORGE_MODEL", value)
+    result = check_model_setup()
+    assert not result["ok"]
+    assert result["checks"][0]["detail"] == (
+        "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text."
+    )
+    rendered = render_config_text(result, language)
+    model_line = next(line for line in rendered.splitlines() if line.startswith("  PIXELFORGE_MODEL "))
+    assert model_line.endswith(_MODEL_TEXT_BAD[language])
+    assert "private-example" not in rendered and "private-" not in rendered
+    assert set(_MODEL_TEXT_BAD) == set(CONFIG_TEXT_LANGUAGES)
