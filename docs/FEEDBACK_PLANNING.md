@@ -242,3 +242,39 @@ No model is contacted in preview mode.
 ```sh
 pixelforge plan --preview --prompt "Дар муаммои пикселии боғи мавҷуда имкони вақти бештар барои машқро ба нақша гир. Интихобро танҳо дар оғози даври нав татбиқ кун. Вақти пешфарз, даври ҷорӣ, хол, идоракунӣ ва пешрафти сабтшударо ҳифз кун. Мӯҳлати нави вақт ва сабти ин танзимро номуайян гузор."
 ```
+
+## Plan a turn without spending it on invalid input
+
+For a requested turn-based pixel game, identify the active player, legal
+moves, and the exact condition that advances the turn. Selecting an
+action is different from committing it. In this example, two local
+players alternate placing a seed on an empty tile; selecting an occupied
+tile or cancelling does not spend a turn. Let the owner decide any
+unspecified pass or timeout rules instead of inventing another mechanic.
+
+```sh
+pixelforge plan --preview --prompt "Plan my existing local two-player turn-based pixel garden puzzle. Players alternate placing one seed on an empty tile. An occupied tile or a cancelled choice must leave the board and turn unchanged. Each valid placement ends one turn only. Preserve the current win condition and controls; leave pass and timeout rules undecided. Do not add online play or a computer opponent."
+```
+
+- [ ] The active player and legal move are clear; a committed placement
+  changes the board and advances exactly one turn.
+- [ ] An occupied tile or cancelled selection leaves the board and
+  active player unchanged, with a clear recovery cue.
+- [ ] Repeated submission or input during resolution cannot spend an
+  additional turn.
+- [ ] The existing winning condition and controls remain unchanged;
+  unspecified passing and timeout behavior remain unresolved.
+
+These are proposed checks. The offline preview neither implements the
+turn system nor proves its behavior.
+
+### Навбати бозингар ва амали нодуруст
+
+Бозингари фаъол, амали иҷозатшуда ва шарти анҷоми навбатро муайян
+кунед. Интихоби бекоршуда ё ҷойи банд набояд навбатро сарф кунад.
+Амал танҳо баъди тасдиқ як бор иҷро мешавад. Ин пешнамоиш аст,
+на санҷиши воқеии бозӣ.
+
+```sh
+pixelforge plan --preview --prompt "Муаммои пикселии боғи мавҷудаи дунафара ва навбатиро ба нақша гир. Бозингарон бо навбат ба ҳуҷайраи холӣ як тухм мегузоранд. Ҳуҷайраи банд ё интихоби бекоршуда майдон ва навбатро бетағйир гузорад. Ҳар амали дуруст танҳо як навбатро анҷом диҳад. Шарти ғолибият ва идоракунии мавҷударо ҳифз кун; қоидаи гузаштани навбат ва маҳдудияти вақтро номуайян гузор. Бозии онлайн ё рақиби компютерӣ илова накун."
+```
