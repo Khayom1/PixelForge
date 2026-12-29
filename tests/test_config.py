@@ -236,3 +236,33 @@ def test_endpoint_non_ascii_controls_are_rejected_offline_and_before_diagnose(
     captured = capsys.readouterr()
     assert not captured.out and "PIXELFORGE_BASE_URL" in captured.err
     assert "fixture.invalid" not in captured.err
+
+
+@pytest.mark.parametrize(("field", "value", "setting"), [
+    ("base_url", None, "PIXELFORGE_BASE_URL"),
+    ("base_url", b"https://synthetic-private.invalid/v1", "PIXELFORGE_BASE_URL"),
+    ("base_url", ["synthetic-private"], "PIXELFORGE_BASE_URL"),
+    ("timeout_seconds", True, "PIXELFORGE_TIMEOUT"),
+    ("timeout_seconds", "synthetic-private", "PIXELFORGE_TIMEOUT"),
+    ("timeout_seconds", None, "PIXELFORGE_TIMEOUT"),
+    ("timeout_seconds", 10 ** 500, "PIXELFORGE_TIMEOUT"),
+    ("max_agent_steps", True, "PIXELFORGE_MAX_STEPS"),
+    ("max_agent_steps", 2.5, "PIXELFORGE_MAX_STEPS"),
+    ("max_agent_steps", "synthetic-private", "PIXELFORGE_MAX_STEPS"),
+    ("max_agent_steps", None, "PIXELFORGE_MAX_STEPS"),
+])
+def test_library_invalid_setting_types_use_fixed_validation_errors(field, value, setting):
+    settings = Settings(model="fixture", **{field: value})
+    for validate in (settings.validate_for_model_use, settings.validate_for_capability_discovery):
+        with pytest.raises(ValueError, match=setting) as error:
+            validate()
+        assert "synthetic-private" not in str(error.value)
+
+
+@pytest.mark.parametrize("timeout", [1, 1.5, 600.0])
+@pytest.mark.parametrize("steps", [1, 32])
+def test_valid_library_numeric_settings_are_unchanged(timeout, steps):
+    settings = Settings(model="fixture", timeout_seconds=timeout, max_agent_steps=steps)
+    settings.validate_for_model_use()
+    settings.validate_for_capability_discovery()
+    assert settings.timeout_seconds == timeout and settings.max_agent_steps == steps
