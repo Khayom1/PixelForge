@@ -656,3 +656,52 @@ def test_decoder_value_error_is_a_bounded_response_failure_not_transport(monkeyp
     monkeypatch.setattr(urllib.request, "urlopen", transport_failure)
     with pytest.raises(ProviderError, match=r"^Provider request failed: ValueError\.$"):
         provider.complete([], [])
+
+
+@pytest.mark.parametrize("number", [b"1e999", b"-1e999"])
+def test_json_exponent_overflow_does_not_certify_provider(monkeypatch, number):
+    import traceback
+
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        prefix = (
+            b'{"data":[{"id":"fixture"}],"synthetic-private":[ '
+            if request.full_url.endswith("/models")
+            else b'{"choices":[{"message":{"content":"Ready"}}],"synthetic-private":[ '
+        )
+        return FakeResponse(prefix + number + b"]}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider JSON response contained a number outside the supported finite range."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == expected
+    assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions and not result.model_ids
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
+
+
+def test_finite_exponents_and_exponent_like_strings_remain_valid(monkeypatch):
+    def fake(request, timeout):
+        if request.full_url.endswith("/models"):
+            return FakeResponse(b'{"data":[{"id":"1e999"}],"number":-1e-7}')
+        return FakeResponse(b'{"choices":[{"message":{"content":"1e999"}}],"number":1e100}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete([], []).content == "1e999"
+    result = provider.discover_capabilities()
+    assert result.models and result.chat_completions and result.model_ids == ("1e999",)
