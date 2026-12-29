@@ -279,3 +279,30 @@ def test_capability_model_list_retains_valid_ids_and_existing_bound(monkeypatch,
     assert result.diagnostics[0] == f"/models returned {count} model id(s)."
     assert result.chat_completions is False
     assert calls == ["GET"]
+
+
+@pytest.mark.parametrize("status", [401, 429, 503])
+def test_http_errors_keep_status_without_remote_reason(monkeypatch, status) -> None:
+    import io
+    import traceback
+
+    reason = "synthetic-private-reason\nforged diagnostic"
+    body = b"synthetic-private-body"
+
+    def fail(request, timeout):
+        raise urllib.error.HTTPError(
+            request.full_url, status, reason, {}, io.BytesIO(body)
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", fail)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "test")
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == f"Provider returned HTTP {status}."
+    assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions
+    assert result.diagnostics == (
+        f"/models unavailable: Provider returned HTTP {status}.",
+        f"/chat/completions unavailable: Provider returned HTTP {status}.",
+    )

@@ -107,6 +107,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "activation conditions", "restore the last valid checkpoint",
             "before the first checkpoint", "repeated deaths", "blocked spawn",
             "Do not treat checkpoint state as a persistent save",
+            "When a tutorial or first-play onboarding is requested", "trigger and completion",
+            "practice state", "skip or replay", "resume normal play",
+            "do not change existing progress", "Do not introduce tutorials",
         ):
             assert requirement in system["content"]
         assert "synthetic-private" not in request.data.decode()
@@ -315,4 +318,22 @@ def test_checkpoint_plan_preserves_explicit_state_and_only_plans(
     assert len(payloads) == 1
     assert payloads[0]["messages"][1]["content"] == prompt
     assert set(payloads[0]) == {"model", "messages"}
+    guarded_transport()
+
+def test_tutorial_plan_keeps_skip_replay_and_progress_constraints(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Add a short first-play tutorial for the existing 2D farming game. "
+        "Let players skip or replay it, but never change the saved farm or inventory."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()

@@ -109,7 +109,8 @@ class OpenAICompatibleProvider:
                 raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
             return json.loads(body.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            raise ProviderError(f"Provider returned HTTP {exc.code} ({exc.reason}).") from exc
+            # Keep the status; remote reason phrases can contain sensitive text.
+            raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
@@ -195,7 +196,8 @@ class OpenAICompatibleProvider:
                 raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
             data = json.loads(body.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            raise ProviderError(f"Provider returned HTTP {exc.code} ({exc.reason}).") from exc
+            # Keep the status; remote reason phrases can contain sensitive text.
+            raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
 
