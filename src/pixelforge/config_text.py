@@ -266,6 +266,24 @@ _ENDPOINT_PATH_BAD = {
     "ja": "URL のパスに ASCII またはパーセントエンコードされた UTF-8 を使用してください。",
 }
 
+_ENDPOINT_ESCAPE_BAD = {
+    "en": "Use two hexadecimal digits after each percent sign in the URL path (%HH).",
+    "tg": "Дар роҳи URL пас аз ҳар аломати фоиз ду рақами шонздаҳӣ нависед (%HH).",
+    "ru": "После каждого знака процента в пути URL нужны две шестнадцатеричные цифры (%HH).",
+    "uz": "URL yo‘lida har bir foiz belgisidan keyin ikki o‘n oltilik raqam yozing (%HH).",
+    "tr": "URL yolunda her yüzde işaretinden sonra iki onaltılık basamak kullanın (%HH).",
+    "es": "Use dos dígitos hexadecimales tras cada signo de porcentaje en la ruta URL (%HH).",
+    "fr": "Utilisez deux chiffres hexadécimaux après chaque signe de pourcentage du chemin URL (%HH).",
+    "de": "Verwenden Sie nach jedem Prozentzeichen im URL-Pfad zwei Hexadezimalziffern (%HH).",
+    "pt": "Use dois dígitos hexadecimais após cada sinal de percentagem no caminho do URL (%HH).",
+    "it": "Usa due cifre esadecimali dopo ogni segno di percentuale nel percorso URL (%HH).",
+    "id": "Gunakan dua digit heksadesimal setelah setiap tanda persen di jalur URL (%HH).",
+    "az": "URL yolunda hər faiz işarəsindən sonra iki onaltılıq rəqəm istifadə edin (%HH).",
+    "zh": "URL 路径中的每个百分号后面必须有两个十六进制数字（%HH）。",
+    "hi": "URL पथ में प्रत्येक प्रतिशत चिह्न के बाद दो हेक्साडेसिमल अंक लिखें (%HH)।",
+    "ja": "URL パスの各パーセント記号の後に16進数2桁を指定してください（%HH）。",
+}
+
 CONFIG_TEXT_LANGUAGES = tuple(_COPY)
 _SETTINGS = ("PIXELFORGE_MODEL", "PIXELFORGE_BASE_URL", "PIXELFORGE_TIMEOUT", "PIXELFORGE_MAX_STEPS")
 # Only these known messages from check_model_setup may select presentation text.
@@ -313,6 +331,9 @@ def render_config_text(result: dict[str, object], language: str) -> str:
             elif (setting == "PIXELFORGE_BASE_URL" and not ok
                   and detail == "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8."):
                 message = _ENDPOINT_PATH_BAD[language]
+            elif (setting == "PIXELFORGE_BASE_URL" and not ok
+                  and detail == "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH)."):
+                message = _ENDPOINT_ESCAPE_BAD[language]
             elif setting == "PIXELFORGE_MAX_STEPS" and ok and detail in _STEPS:
                 message = copy.steps_ok.format(steps=_STEPS[detail])
         lines.append(f"  {setting} [{status}] - {message}")

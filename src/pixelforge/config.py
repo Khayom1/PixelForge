@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from math import isfinite
@@ -91,6 +92,12 @@ class Settings:
             yield (
                 "PIXELFORGE_BASE_URL",
                 "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8.",
+            )
+        elif re.search(r"%(?![0-9A-Fa-f]{2})", parsed.path):
+            # Validate URI syntax only; preserve valid encoded bytes verbatim.
+            yield (
+                "PIXELFORGE_BASE_URL",
+                "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH).",
             )
         if not isfinite(self.timeout_seconds) or not 1 <= self.timeout_seconds <= 600:
             yield "PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
