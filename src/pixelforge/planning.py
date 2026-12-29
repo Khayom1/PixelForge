@@ -69,6 +69,15 @@ Return a concise editable plan in the user's requested language or the language 
   after scrolling or zoom, level edges, a level smaller than the viewport, and scene entry.
   Leave unspecified zoom, follow lag, and viewport dimensions open. Do not introduce camera motion
   or zoom in unrelated scenes or claim a visual check has run.
+- When responsive layout, resizing, or orientation changes are requested, separate the
+  logical pixel-art canvas from the display viewport and preserve its stated aspect ratio.
+  Consider integer scaling and nearest-neighbor sampling where appropriate; leave the policy
+  for letterboxing, cropping, or fractional scaling open if not specified. Keep the HUD and
+  touch hit regions usable inside stated safe areas; map input coordinates after scaling and
+  viewport offsets. Plan checks with the smallest and largest stated viewports, orientation
+  changes when supported, and resize without restarting the current game. Preserve progress,
+  logical dimensions, and stated controls. Do not add orientation support or new device targets
+  to unrelated requests, invent viewport dimensions, or claim device compatibility was tested.
 - If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
   and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
