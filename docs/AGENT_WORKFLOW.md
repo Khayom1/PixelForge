@@ -142,7 +142,13 @@ pixelforge brief --stdin --kind new-game --controls touch --format markdown < id
 
 The shell supplies the contents of `idea.txt`; PixelForge does not open a
 project or create an output file. Markdown displays the original request as
-literal multi-line text. JSON preserves the decoded request string. The draft
+literal multi-line text for ordinary printable content. In revisions that
+protect Markdown from terminal controls, paired CRLF line endings become
+LF, and nonprinting terminal control characters are displayed as visible
+Unicode escapes (for example, `\u001b` represents an escape character).
+JSON preserves the decoded request string, including its original line
+endings. Choose JSON when exact decoded text matters; Markdown is the
+human-readable display, not a byte-for-byte copy of the input file. The draft
 does not decide your move limit or translate the supplied labels; review the
 design choices yourself.
 
@@ -649,6 +655,15 @@ tool call, an empty reply, unsafe terminal control characters or an oversized
 planning reply, the command stops without printing a draft; there is no
 application-level retry or follow-on action. Check stderr and the actual
 exit status; malformed input or a provider error is not a completed plan.
+
+Revisions that normalize planning reply line endings accept paired CRLF
+and display them as LF, so an ordinary Windows-style reply is not rejected
+merely for its line endings. The original UTF-8 byte count is checked
+against the 128 KiB reply limit before normalization. A bare carriage
+return or other disallowed terminal control still causes rejection, not
+partial output or execution. This affects display only; it does not change
+the request sent to the configured model or certify its content. Older
+builds may reject CRLF replies; check your installed source version.
 
 Carry only the decisions you approve into the next local setup or explicit
 workspace request. Do not automatically feed the entire model reply back to
