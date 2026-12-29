@@ -88,3 +88,41 @@ are unchecked acceptance criteria, not a completed implementation.
 pixelforge brief --kind fix --controls keyboard --profile input-accessibility --lang tg --format markdown --prompt "Дар бозии пикселии мавҷуда тағйири тугмаи амалро ба нақша гир. Ҳаракат бо тирчаҳо ва тугмаҳои геймпади мавҷударо ҳифз кун. Ҳангоми гум шудани фокус ё қатъи дастгоҳ амали нигоҳдошташударо қатъ кун, бе тағйири пешрафти сабтшуда."
 pixelforge plan --preview --prompt "Дар бозии пикселии мавҷуда тағйири тугмаи амалро ба нақша гир. Ҳаракат бо тирчаҳо ва тугмаҳои геймпади мавҷударо ҳифз кун. Ҳангоми гум шудани фокус ё қатъи дастгоҳ амали нигоҳдошташударо қатъ кун, бе тағйири пешрафти сабтшуда."
 ```
+
+## Keep gameplay understandable when sound is muted
+
+For an existing pixel-art game, separate only the audio controls that the
+player requested. Clarify whether mute is temporary, how unmute restores
+the previous volume, and which settings, if any, persist. Keep the
+existing music and gameplay behavior unchanged unless the request says
+otherwise. Use only original or authorized audio; this recipe creates no
+audio or music.
+
+```sh
+pixelforge brief --kind fix --controls both --profile input-accessibility --format markdown --prompt "In my existing pixel garden game, plan a separate effects-volume control and mute. Restore the previous volume when unmuted, preserve music and saved progress, and keep watering feedback understandable without sound."
+pixelforge plan --preview --prompt "In my existing pixel garden game, plan a separate effects-volume control and mute. Restore the previous volume when unmuted, preserve music and saved progress, and keep watering feedback understandable without sound."
+```
+
+- [ ] Adjusting or muting the specified effects channel does not change
+  other audio channels or game progress.
+- [ ] Unmute restores the previous volume according to the agreed rule;
+  repeated toggles do not reset or accumulate the value.
+- [ ] A visual or text cue explains watering success or failure with
+  sound off.
+- [ ] Pause and scene transitions follow existing audio and save rules;
+  no new persistent settings are assumed.
+
+Leave unspecified volume ranges and channels open. These are acceptance
+proposals, not actual playback, accessibility or device test results.
+
+### Танзими садо
+
+Садои эффектро аз мусиқӣ ҷудо кунед. Ҳангоми хомӯш будани садо
+бозингар бояд натиҷаи амалро аз нишонаи намоён фаҳмад. Қоидаи
+барқарор кардани баландии садоро пешакӣ муайян кунед. Ин фармонҳо
+танҳо нақша ва пешнамоиш медиҳанд.
+
+```sh
+pixelforge brief --kind fix --controls both --profile input-accessibility --lang tg --format markdown --prompt "Дар бозии пикселии боғ танзими ҷудогонаи садои эффект ва хомӯш кардани онро ба нақша гир. Ҳангоми фаъол кардан баландии пешинаро барқарор кун; мусиқӣ ва пешрафти сабтшударо ҳифз кун. Натиҷаи обдиҳӣ бе садо ҳам фаҳмо бошад."
+pixelforge plan --preview --prompt "Дар бозии пикселии боғ танзими ҷудогонаи садои эффект ва хомӯш кардани онро ба нақша гир. Ҳангоми фаъол кардан баландии пешинаро барқарор кун; мусиқӣ ва пешрафти сабтшударо ҳифз кун. Натиҷаи обдиҳӣ бе садо ҳам фаҳмо бошад."
+```
