@@ -7,6 +7,39 @@ offline and does not authenticate a model. The optional `pixelforge diagnose`
 command sends real requests to the configured endpoint and may incur charges.
 Run it only when you intend to contact that provider.
 
+## Recover from invalid local settings without a request
+
+Run the offline check first, using the selected local configuration:
+
+```sh
+pixelforge check-config
+pixelforge check-config --lang tg
+```
+
+Exit 2 means local settings need attention. The JSON report names the
+setting to correct without printing its raw value. The human-readable
+Tajik option describes the same checks. Neither establishes connectivity.
+
+| Setting | Check before choosing a provider request |
+| --- | --- |
+| `PIXELFORGE_BASE_URL` | Absolute HTTP(S) endpoint; no embedded credentials, raw whitespace, control characters, query or fragment. Use the base URL, not a completion-route URL. |
+| `PIXELFORGE_MODEL` | A nonblank model identifier of at most 200 characters for planning or agent work. Newer revisions also reject surrounding whitespace and invalid control text. |
+| `PIXELFORGE_TIMEOUT` | Finite value between 1 and 600 seconds. |
+| `PIXELFORGE_MAX_STEPS` | Integer; the existing effective range is 1–32. |
+
+Do not replace an invalid setting with a guessed endpoint or copy a key
+into a URL or prompt. Recent revisions apply the same local validation
+before the existing `diagnose` capability requests; invalid settings
+stop before provider construction with a fixed error, not a capability
+report. Older revisions may attempt a provider request before returning
+an error, so use `check-config` first.
+
+There is one deliberate distinction: an empty model name fails the
+offline readiness check for `plan` and `ask`, but recent `diagnose`
+revisions still permit listing models without a selected model name.
+That is an explicit provider request, not an offline substitute for
+`check-config`; the chat probe remains skipped. Do not run it automatically.
+
 ## Read the existing JSON fields
 
 | Field | What it records |
