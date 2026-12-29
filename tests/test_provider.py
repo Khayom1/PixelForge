@@ -705,3 +705,47 @@ def test_finite_exponents_and_exponent_like_strings_remain_valid(monkeypatch):
     assert provider.complete([], []).content == "1e999"
     result = provider.discover_capabilities()
     assert result.models and result.chat_completions and result.model_ids == ("1e999",)
+
+
+@pytest.mark.parametrize("error_type", [urllib.error.URLError, TimeoutError, OSError, ValueError])
+@pytest.mark.parametrize("during_read", [False, True])
+def test_native_transport_error_traceback_retains_only_bounded_diagnostic(
+    monkeypatch, error_type, during_read,
+):
+    import traceback
+
+    calls = []
+    marker = "synthetic-private-transport-description"
+
+    class BrokenResponse(FakeResponse):
+        def read(self, limit=-1):
+            raise error_type(marker)
+
+    def fake(request, timeout):
+        calls.append((request.full_url, request.get_method()))
+        if during_read:
+            return BrokenResponse(b"")
+        raise error_type(marker)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider request failed: " + error_type.__name__ + "."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == expected
+    assert caught.value.__suppress_context__
+    assert marker not in "".join(traceback.format_exception(caught.value))
+    assert calls == [("https://fixture.invalid/v1/chat/completions", "POST")]
+
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions
+    assert result.model_ids == ()
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        ("https://fixture.invalid/v1/models", "GET"),
+        ("https://fixture.invalid/v1/chat/completions", "POST"),
+    ]
