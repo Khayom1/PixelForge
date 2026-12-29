@@ -400,3 +400,35 @@ def test_malformed_http_transport_returns_bounded_error_without_retries(monkeypa
         "https://fixture.invalid/v1/models",
         "https://fixture.invalid/v1/chat/completions",
     ]
+
+
+@pytest.mark.parametrize("payload", [b'{"synthetic-private-json":', b'\xffsynthetic-private-bytes'])
+def test_invalid_provider_json_has_fixed_response_diagnostic(monkeypatch, payload):
+    import traceback
+
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(payload)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider response was not valid UTF-8 JSON."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([{"role": "user", "content": "Pixel garden"}], [])
+    assert str(caught.value) == expected
+    assert caught.value.__suppress_context__
+    assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
