@@ -61,6 +61,19 @@ scheme and separators. It does not establish that the provider accepts the
 path, that a model is available, or that the service is reachable.
 Model identifiers can still contain supported Unicode text.
 
+An ASCII path can still contain malformed percent escapes. Newer
+validation requires each percent sign to be followed by exactly the
+two hexadecimal digits of a byte (`%HH`): for example, `%25` is a
+syntactically valid encoding of a literal percent sign, while `%`,
+`%2` and `%GG` are malformed. Use the exact path documented by the
+provider rather than guessing or double-encoding existing escapes.
+The local check validates escape syntax only; it does not decode,
+normalize or rewrite encoded bytes, or confirm that the decoded path
+is valid UTF-8 or accepted by the provider. Older revisions may accept
+malformed escapes in the offline check. Correct the configuration
+against the provider documentation and check it again offline.
+
+
 **Check again locally:** `pixelforge check-config` or
 `pixelforge check-config --lang tg`. A recent revision explains the path
 encoding problem in the selected supported interface language without
