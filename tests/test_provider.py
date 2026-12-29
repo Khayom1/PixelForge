@@ -432,3 +432,40 @@ def test_invalid_provider_json_has_fixed_response_diagnostic(monkeypatch, payloa
         "https://fixture.invalid/v1/models",
         "https://fixture.invalid/v1/chat/completions",
     ]
+
+
+def test_over_nested_response_is_a_bounded_provider_failure(monkeypatch):
+    import traceback
+
+    # Decoder limits vary by Python version; simulate the documented runtime
+    # failure deterministically without pushing the interpreter's stack.
+    body = b'{"synthetic-private-value":[]}'
+    def decoder_failure(*args, **kwargs):
+        raise RecursionError("synthetic-private-decoder-detail")
+    monkeypatch.setattr("pixelforge.provider.json.loads", decoder_failure)
+    requested = []
+
+    def fake(request, timeout):
+        requested.append(request.full_url)
+        return FakeResponse(body)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider JSON response exceeded the supported nesting depth."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == expected
+    assert "synthetic-private" not in "".join(traceback.format_exception(caught.value))
+    assert requested == ["https://fixture.invalid/v1/chat/completions"]
+
+    requested.clear()
+    capabilities = provider.discover_capabilities()
+    assert not capabilities.models and not capabilities.chat_completions
+    assert capabilities.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert requested == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
