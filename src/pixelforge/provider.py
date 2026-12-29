@@ -146,7 +146,9 @@ class OpenAICompatibleProvider:
             # Do not display the native status text or partially received bytes.
             raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
+            # Native exception messages can include private endpoint data.
+            # Preserve the error class without displaying its chained message.
+            raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from None
         if len(body) > MAX_RESPONSE_BYTES:
             raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
         try:

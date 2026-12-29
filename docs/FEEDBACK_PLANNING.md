@@ -355,3 +355,43 @@ preview preserves the literal request without generating or testing a game.
 ```sh
 pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷуда ислоҳи ҳаракатро ба нақша гир. Ҳар ламси дуруст танҳо ба як ҳуҷайра ва танҳо ба чор самт ҳаракат диҳад. Девор, ҳуҷайраи банд ё канори харита мавқеи мантиқӣ ва шумораи ҳаракатҳоро тағйир надиҳад. Спрайт метавонад байни ҳуҷайраҳо аниматсия шавад, аммо ҳаракати мантиқӣ танҳо як бор тасдиқ шавад. Қоидаи қабули ламсҳои пайдарпайро номуайян гузор; андозаи майдон, идоракунӣ ва холро нигоҳ дор. Ҳаракати диагоналӣ илова накун."
 ```
+
+## Plan a level editor without changing the authored map during preview
+
+For a requested 2D tile editor, keep the editable level data separate from
+the temporary state used to try the level. Specify the existing map
+dimensions, placement rules and which tile layers can be edited, or leave
+them as questions. One valid edit should affect the selected layer and
+cell once. A cancelled or invalid placement should not alter the map.
+Leaving a play preview must return to the edited map, not the temporary
+player position, collected items or play score. Preserve unrelated maps.
+Do not infer a save format or an overwrite policy.
+
+```sh
+pixelforge plan --preview --prompt "Plan a level editor for my existing 2D pixel garden puzzle. Keep the current grid size and tile layers. A valid placement edits only the selected cell and layer once; invalid or cancelled placement leaves the map unchanged. Play preview uses separate temporary game state. Leaving preview restores the authored map with its edits, not the temporary play score or player position. Preserve other maps and existing progress. Leave storage format and overwrite policy undecided."
+```
+
+- [ ] One accepted placement changes only the intended cell and layer;
+  a blocked or cancelled placement changes neither.
+- [ ] Preview starts from the edited map but uses separate temporary
+  game state.
+- [ ] Exiting preview returns to the authored map with its edits;
+  temporary play state does not become authored data or saved progress.
+- [ ] Other maps, existing progress, grid size and layers remain
+  unchanged; storage format and overwrite policy remain undecided.
+
+These are proposed editor acceptance checks, not implementation or
+results. The offline preview makes no editor, project files or model calls.
+
+### Таҳриргари сатҳ ва пешнамоиши ҷудогона
+
+Маълумоти харитаи таҳриршавандаро аз ҳолати муваққатии санҷиши бозӣ
+ҷудо кунед. Ҷойгиркунии дуруст танҳо ҳуҷайра ва қабати интихобшударо
+тағйир диҳад. Амали нодуруст ё бекоршуда харитаро тағйир надиҳад.
+Пас аз баромадан аз пешнамоиш, харитаи таҳриршуда нигоҳ дошта шавад,
+на хол ё мавқеи муваққатии бозингар. Формати сабт ва қоидаи
+аз нав навиштанро номуайян гузоред. Ин танҳо пешнамоиши дархост аст.
+
+```sh
+pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷудаи 2D таҳриргари сатҳро ба нақша гир. Андозаи шабака ва қабатҳои плиткаҳоро нигоҳ дор. Ҷойгиркунии дуруст танҳо ҳуҷайра ва қабати интихобшударо як бор тағйир диҳад; амали нодуруст ё бекоршуда харитаро тағйир надиҳад. Пешнамоиши бозӣ ҳолати муваққатии ҷудогона дошта бошад. Пас аз баромадан харитаи таҳриршуда нигоҳ дошта шавад, на хол ё мавқеи муваққатии бозингар. Дигар харитаҳо ва пешрафти мавҷударо ҳифз кун. Формати сабт ва қоидаи аз нав навиштанро номуайян гузор."
+```
