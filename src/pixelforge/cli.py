@@ -574,7 +574,7 @@ def main() -> None:
             )
             content = generate_game_plan(provider, prompt)
             try:
-                print(f"{PLAN_NOTICE}\n\n{content}")
+                _print_lossless_human_output(f"{PLAN_NOTICE}\n\n{content}")
             except UnicodeEncodeError:
                 print("PixelForge plan: use a UTF-8 terminal for the reply.", file=sys.stderr)
                 raise SystemExit(2) from None
