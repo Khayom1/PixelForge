@@ -191,3 +191,14 @@ def test_installed_guide_example_selects_outputs_not_implicit_model_requests(lan
     ]
     assert err == PLAN_PREVIEW_NOTICE + "\n"
     assert isinstance(first, dict) and isinstance(second, dict) and isinstance(messages, list)
+
+
+def test_planning_documentation_distinguishes_safe_display_from_exact_text():
+    workflow = (ROOT / "docs" / "AGENT_WORKFLOW.md").read_text("utf-8")
+    utf8 = (ROOT / "docs" / "UTF8_OUTPUT.md").read_text("utf-8")
+    assert "JSON preserves the decoded request string, including its original line" in workflow
+    assert r"`\u001b` represents an escape character" in workflow
+    assert "128 KiB reply limit before normalization" in workflow
+    assert "bare carriage\nreturn or other disallowed terminal control still causes rejection" in workflow
+    assert "JSON retains the decoded request" in utf8
+    assert "changes output encoding, not these display rules" in utf8

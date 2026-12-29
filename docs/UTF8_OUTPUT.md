@@ -29,6 +29,12 @@ that already uses UTF-8 can still use the ordinary output path.
 | Canonical planning JSON | `brief --format json` or default JSON | No `--utf8`; JSON already represents Unicode as escaped text |
 | Configuration status or static verification | The existing `--lang CODE --utf8` options on each command, when listed | The existing localized presentation; no model call or additional checks |
 
+The Markdown display and canonical JSON are not byte-for-byte equivalents
+for requests containing nonprinting terminal controls. Revisions that
+protect Markdown render those controls visibly and normalize CRLF to LF;
+JSON retains the decoded request. See [the multi-line brief guidance](AGENT_WORKFLOW.md#draft-from-a-saved-multi-line-idea).
+The `--utf8` option changes output encoding, not these display rules.
+
 The configuration command checks settings only. Static verification is a
 separate operation on a selected project, not a planning or gameplay test.
 See [read a localized static verification](AGENT_WORKFLOW.md#read-a-localized-static-verification).

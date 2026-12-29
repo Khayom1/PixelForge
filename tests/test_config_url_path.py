@@ -60,3 +60,46 @@ def test_unencoded_path_guidance_is_localized_without_revealing_the_path(monkeyp
         assert fallback not in row
         assert "UTF-8" in row
         assert "fixture.invalid" not in text and "боғ" not in text
+
+
+@pytest.mark.parametrize("segment", ["garden%", "garden%2", "garden%GG", "garden%2G", "garden%%20"])
+def test_malformed_percent_escape_fails_local_setup_and_model_preflight(
+    segment, monkeypatch, capsys,
+):
+    url = "https://fixture.invalid/" + segment + "/v1"
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", url)
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    report = check_model_setup()
+    row = next(row for row in report["checks"] if row["setting"] == "PIXELFORGE_BASE_URL")
+    assert not report["ok"] and row["ok"] is False
+    assert "percent escapes" in row["detail"]
+    assert url not in str(report) and segment not in str(report)
+    for language in CONFIG_TEXT_LANGUAGES:
+        text = render_config_text(report, language)
+        assert "%HH" in text
+        assert url not in text and segment not in text
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Malformed percent escapes must not initialize a provider")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    for arguments in (["plan", "--prompt", "A pixel garden."], ["diagnose"]):
+        monkeypatch.setattr(sys, "argv", ["pixelforge", *arguments])
+        with pytest.raises(SystemExit) as error:
+            cli.main()
+        assert error.value.code == 1
+        output = capsys.readouterr()
+        assert not output.out and "percent escapes" in output.err
+        assert url not in output.err and segment not in output.err
+
+
+@pytest.mark.parametrize("path", ["a%20b", "%25", "%D0%B1", "%e5%ba%ad", "a%2Fb"])
+def test_well_formed_percent_escapes_are_accepted_without_rewriting(path):
+    url = "https://fixture.invalid/" + path + "/v1"
+    settings = Settings(base_url=url, model="fixture")
+    settings.validate_for_model_use()
+    settings.validate_for_capability_discovery()
+    assert settings.base_url == url
