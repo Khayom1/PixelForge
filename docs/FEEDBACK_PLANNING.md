@@ -164,3 +164,42 @@ The offline preview does not contact a provider or create a game.
 pixelforge brief --kind fix --controls touch --profile input-accessibility --lang tg --format markdown --prompt "Дар муаммои пикселии телефон пас аз тағйири андозаи экран ҷойи ламс аз ҳуҷайра дур мешавад. Нақшаи ислоҳи координатаҳоро деҳ. Андозаи мантиқӣ, таносуб, идоракунӣ ва пешрафтро ҳифз кун; интихоби масштабро боз гузор."
 pixelforge plan --preview --prompt "Дар муаммои пикселии телефон пас аз тағйири андозаи экран ҷойи ламс аз ҳуҷайра дур мешавад. Нақшаи ислоҳи координатаҳоро деҳ. Андозаи мантиқӣ, таносуб, идоракунӣ ва пешрафтро ҳифз кун; интихоби масштабро боз гузор."
 ```
+
+## Plan two players on one device
+
+For requested local co-op, describe which input belongs to each player,
+what state is shared, and which actions are independent. For example,
+both players water a garden together; reaching the shared goal advances
+one level, even if both actions occur in the same update. Keep the
+existing camera and input devices, and leave join, disconnect and retry
+behavior open if it is not specified.
+
+Use a preview to preserve the full device requirements in the request.
+The deterministic brief's control choices do not certify or configure
+a gamepad; do not replace the actual two-player input requirements with
+an unsupported control-mode value.
+
+```sh
+pixelforge plan --preview --prompt "Plan local two-player cooperation in my pixel garden. Player one uses the keyboard and player two uses the existing gamepad. Both water the same garden; simultaneous completion advances one level only. Preserve the current camera and saved progress. Do not add online play."
+```
+
+- [ ] Both players can act independently with their requested inputs.
+- [ ] Concurrent interactions change shared state according to the
+  agreed rules; a completion event advances one level only.
+- [ ] The existing camera and saved progress are preserved.
+- [ ] Unspecified join, disconnect and retry policies remain unresolved
+  until agreed; online play is not added.
+
+These are proposed acceptance checks. The offline preview makes no
+model request, does not create a game, and does not certify a controller
+or test two-player gameplay.
+
+### Бозии дунафара дар як дастгоҳ
+
+Идоракунии ҳар як бозингар ва ҳолати муштараки бозиро ҷудо
+нақша кунед. Амалҳои ҳамзамон набояд гузариши сатҳро ду бор иҷро
+кунанд. Ин пешнамоиш аст, на санҷиши воқеии геймпад.
+
+```sh
+pixelforge plan --preview --prompt "Ҳамкории ду бозингарро дар як дастгоҳ барои муаммои пикселии боғ ба нақша гир. Яке клавиатура ва дигаре геймпади мавҷударо истифода барад. Обдиҳӣ муштарак аст; анҷоми ҳамзамон сатҳро танҳо як бор гузаронад. Камера ва пешрафти сабтшударо нигоҳ дор. Бозии онлайн илова накун."
+```

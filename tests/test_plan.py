@@ -97,6 +97,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "separate each player's input ownership", "shared and per-player state",
             "simultaneous interactions", "one completion event",
             "Do not introduce network play",
+            "When difficulty or optional gameplay assistance is requested",
+            "separate the selected setting from the affected game rules",
+            "when a change takes effect", "preserve current progress",
+            "Do not invent difficulty levels",
             "When audio or volume settings are requested",
             "master and individual channels", "mute and restore the previous volume",
             "visual or text cue", "pause or scene transitions",
@@ -509,6 +513,26 @@ def test_local_coop_plan_preserves_requested_player_roles_and_shared_state(
         "Player one uses the keyboard; player two uses the existing gamepad. "
         "Watering is shared, and simultaneous success must advance the level once. "
         "Keep the same camera and do not add online play."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_difficulty_plan_preserves_current_round_and_requested_assistance(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "In my existing pixel garden puzzle, add a slower timer option for practice. "
+        "Apply it to the next round, not a round already running. "
+        "Keep the default timer, scoring, level order, controls and saved progress unchanged. "
+        "Leave the practice timer value undecided."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])

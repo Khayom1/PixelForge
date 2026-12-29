@@ -196,37 +196,9 @@ class OpenAICompatibleProvider:
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
         if tools:
             payload.update({"tools": tools, "tool_choice": "auto"})
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        request = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-        if self.api_key:
-            request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
-                body = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(body) > MAX_RESPONSE_BYTES:
-                raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
-            data = json.loads(body.decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            # Keep the status; remote reason phrases can contain sensitive text.
-            raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
-        except http.client.HTTPException:
-            # A malformed status line or interrupted body is not a completed reply.
-            # Do not display the native status text or partially received bytes.
-            raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            # Distinguish an unreadable reply from a failed connection.
-            raise ProviderError("Provider response was not valid UTF-8 JSON.") from None
-        except RecursionError:
-            # Decoder nesting limits differ by Python version.
-            raise ProviderError("Provider JSON response exceeded the supported nesting depth.") from None
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
-
+        # Completion and capability checks use the same existing bounded
+        # transport; only the completion-specific reply policy differs.
+        data = self._request_json("/chat/completions", method="POST", payload=payload)
         reply = _parse_chat_reply(data)
         # A known incomplete response must not become a final answer or
         # dispatch even an apparently parseable partial tool call. The

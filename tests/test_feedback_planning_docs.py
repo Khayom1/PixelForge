@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 16 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 20 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 16
+    assert len(commands) == 18
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -44,7 +44,7 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
             ("en", "both"), ("tg", "both"), ("en", "keyboard"), ("tg", "keyboard"),
             ("en", "both"), ("tg", "both"), ("en", "touch"), ("tg", "touch"),
         ),
-        commands[::2], commands[1::2],
+        commands[:16:2], commands[1:16:2],
     ):
         assert brief[-1] == preview[-1]
         assert brief[brief.index("--kind") + 1] == "fix"
@@ -62,5 +62,19 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
         cli.main()
         output = capsys.readouterr()
         assert json.loads(output.out)[1] == {"role": "user", "content": preview[-1]}
+        assert "no provider contacted" in output.err
+        assert not list(tmp_path.iterdir())
+
+    assert "Plan two players on one device" in guide
+    assert "a completion event advances one level only" in guide
+    assert "does not certify a controller" in guide
+    for preview in commands[16:]:
+        assert preview[1:4] == ["plan", "--preview", "--prompt"]
+        monkeypatch.setattr(sys, "argv", preview)
+        cli.main()
+        output = capsys.readouterr()
+        messages = json.loads(output.out)
+        assert len(messages) == 2
+        assert messages[1] == {"role": "user", "content": preview[-1]}
         assert "no provider contacted" in output.err
         assert not list(tmp_path.iterdir())

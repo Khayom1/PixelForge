@@ -52,6 +52,14 @@ Return a concise editable plan in the user's requested language or the language 
   policies open. Plan checks for both players acting together, conflicting inputs,
   and preservation of the stated shared progress. Do not introduce network play,
   additional controllers or multiplayer to unrelated requests, or claim device testing.
+- When difficulty or optional gameplay assistance is requested, state the default rules and
+  separate the selected setting from the affected game rules. Define when a change takes effect,
+  such as immediately or in the next round only when specified. Preserve the stated defaults,
+  scoring, progression, controls and save format; preserve current progress on cancellation.
+  Leave the unspecified values, persistence and eligibility rules undecided. Plan checks for the
+  default, the selected option, switching back, invalid selection and applying the change once
+  at the stated boundary. Do not invent difficulty levels or assistance settings for unrelated
+  requests, or claim balance or accessibility testing has run.
 - When audio or volume settings are requested, distinguish master and individual channels if in scope.
   Describe how a player can adjust, mute and restore the previous volume according to the stated rules.
   Keep essential action feedback understandable with a visual or text cue when audio is muted.
