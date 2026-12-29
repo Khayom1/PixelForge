@@ -74,3 +74,38 @@ def test_invalid_port_is_rejected_in_offline_setup_and_model_validation(monkeypa
 ])
 def test_valid_explicit_or_default_ports_still_accepted(endpoint) -> None:
     Settings(base_url=endpoint, model="fixture").validate_for_model_use()
+
+
+@pytest.mark.parametrize(("setting", "expected"), [
+    ("PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be a number between 1 and 600 seconds."),
+    ("PIXELFORGE_MAX_STEPS", "PIXELFORGE_MAX_STEPS must be an integer."),
+])
+def test_invalid_environment_numbers_do_not_echo_values(monkeypatch, capsys, setting, expected):
+    import sys
+    import traceback
+
+    from pixelforge import cli
+
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    monkeypatch.setenv(setting, "synthetic-private-setting-value")
+
+    with pytest.raises(ValueError) as caught:
+        Settings.from_env()
+    assert str(caught.value) == expected
+    assert "synthetic-private-setting-value" not in "".join(traceback.format_exception(caught.value))
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid settings must fail before provider construction")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", "A small pixel garden."])
+    with pytest.raises(SystemExit) as exited:
+        cli.main()
+    assert exited.value.code == 1
+    output = capsys.readouterr()
+    assert not output.out and expected in output.err
+    assert "synthetic-private-setting-value" not in output.err
