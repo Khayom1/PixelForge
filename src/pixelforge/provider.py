@@ -128,10 +128,6 @@ class OpenAICompatibleProvider:
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(body) > MAX_RESPONSE_BYTES:
-                raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
-            return json.loads(body.decode("utf-8"), parse_constant=_reject_json_constant,
-                              object_pairs_hook=_unique_json_object)
         except urllib.error.HTTPError as exc:
             # Keep the status; remote reason phrases can contain sensitive text.
             raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
@@ -139,14 +135,24 @@ class OpenAICompatibleProvider:
             # A malformed status line or interrupted body is not a completed reply.
             # Do not display the native status text or partially received bytes.
             raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise ProviderError("Provider response exceeded the 5 MiB safety limit.")
+        try:
+            return json.loads(body.decode("utf-8"), parse_constant=_reject_json_constant,
+                              object_pairs_hook=_unique_json_object)
         except (UnicodeDecodeError, json.JSONDecodeError):
             # Distinguish an unreadable reply from a failed connection.
             raise ProviderError("Provider response was not valid UTF-8 JSON.") from None
         except RecursionError:
             # Decoder nesting limits differ by Python version.
             raise ProviderError("Provider JSON response exceeded the supported nesting depth.") from None
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            raise ProviderError(f"Provider request failed: {exc.__class__.__name__}.") from exc
+        except ValueError:
+            # Python can refuse otherwise syntactic JSON numbers at its
+            # integer conversion limit. Do not expose the decoder detail or
+            # misreport an already received response as a transport failure.
+            raise ProviderError("Provider JSON response could not be decoded within supported limits.") from None
 
     def discover_capabilities(self) -> ProviderCapabilities:
         """Probe only documented, read-only OpenAI-compatible endpoints."""

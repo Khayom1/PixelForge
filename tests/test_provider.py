@@ -611,3 +611,48 @@ def test_same_json_field_name_in_separate_objects_is_valid(monkeypatch):
     capabilities = provider.discover_capabilities()
     assert capabilities.models and capabilities.chat_completions
     assert capabilities.model_ids == ("one", "two")
+
+
+def test_decoder_value_error_is_a_bounded_response_failure_not_transport(monkeypatch):
+    import traceback
+
+    calls = []
+
+    def fail_decoder(*args, **kwargs):
+        # Model runtime numeric conversion limits deterministically; no
+        # excessive number construction or changes to interpreter settings.
+        raise ValueError("synthetic-private-decoder-detail")
+
+    def response(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(b'{"unused":123}')
+
+    monkeypatch.setattr("pixelforge.provider.json.loads", fail_decoder)
+    monkeypatch.setattr(urllib.request, "urlopen", response)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider JSON response could not be decoded within supported limits."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([], [])
+    assert str(caught.value) == expected
+    assert caught.value.__suppress_context__
+    assert "synthetic-private-decoder-detail" not in "".join(traceback.format_exception(caught.value))
+    assert calls == ["https://fixture.invalid/v1/chat/completions"]
+    calls.clear()
+    result = provider.discover_capabilities()
+    assert not result.models and not result.chat_completions
+    assert result.model_ids == ()
+    assert result.diagnostics == (
+        f"/models unavailable: {expected}",
+        f"/chat/completions unavailable: {expected}",
+    )
+    assert calls == [
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
+
+    def transport_failure(request, timeout):
+        raise ValueError("fixture invalid transport input")
+
+    monkeypatch.setattr(urllib.request, "urlopen", transport_failure)
+    with pytest.raises(ProviderError, match=r"^Provider request failed: ValueError\.$"):
+        provider.complete([], [])
