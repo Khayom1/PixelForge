@@ -166,12 +166,14 @@ def generate_game_plan(provider: Provider, prompt: str) -> str:
         raise ProviderError("Planning reply is not valid UTF-8 text.") from exc
     if reply_size > MAX_MODEL_CONTENT_BYTES:
         raise ProviderError("Planning reply exceeds the 128 KiB limit.")
-    # Model text is untrusted. Reject control sequences instead of printing
-    # terminal actions. Newlines and tabs are ordinary plan formatting.
+    # Accept standard CRLF line endings without emitting carriage rewrites.
+    # Validate the original byte count above. Any remaining CR or other
+    # terminal control sequence is invalid; LF and tabs are ordinary formatting.
+    content = reply.content.replace("\r\n", "\n")
     if any(
         (ord(character) < 32 and character not in "\n\t")
         or 127 <= ord(character) <= 159
-        for character in reply.content
+        for character in content
     ):
         raise ProviderError("Planning reply contains unsafe terminal control characters.")
-    return reply.content
+    return content

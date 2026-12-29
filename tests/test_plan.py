@@ -450,3 +450,36 @@ def test_pause_overlay_plan_retains_existing_round_and_input_rules(
     assert set(requests[0]) == {"model", "messages"}
     assert requests[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+def test_plan_accepts_native_crlf_reply_without_weakening_control_checks(
+    monkeypatch, capsys, guarded_transport
+):
+    reply = SCRIPTED_REPLY.replace("\n", "\r\n")
+    payloads = _scripted_transport(monkeypatch, {"content": reply})
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    guarded_transport()
+
+
+@pytest.mark.parametrize("reply", [
+    "first line\rrewritten line",
+    "first line\r\r\nsecond line",
+    "first line\r\n\x1b[2Jsecond line",
+])
+def test_plan_rejects_carriage_rewrites_and_unsafe_mixed_line_endings(
+    reply, monkeypatch, capsys, guarded_transport
+):
+    payloads = _scripted_transport(monkeypatch, {"content": reply})
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.out == "" and "control characters" in captured.err
+    assert len(payloads) == 1
+    guarded_transport()
