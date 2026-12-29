@@ -69,6 +69,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for full and empty inventory, duplicate input, and cancelled or invalid actions;
   preserve stated quantities and leave unspecified limits open. Do not add inventory or saving
   to games that do not request it.
+- When contextual interaction with an existing object or character is requested, identify
+  eligibility, proximity or other stated activation conditions, the current selected target,
+  and the action prompt. For overlapping eligible targets, plan a clear selection rule;
+  preserve existing priorities or leave them undecided. Distinguish selection from activation,
+  and ensure moving away, cancelling, or switching scenes clears stale prompts.
+  Plan checks for overlapping targets, repeated input, an out-of-range target, and a cancelled
+  interaction. Apply a valid state change once, and preserve state for blocked actions.
+  Do not introduce interaction ranges, new objects, or controls in unrelated games.
 - When dialogue or branching choices are requested, identify the conversation node, available choices,
   conditions for each choice, and its valid next node or ending. Separate the displayed choice from
   any resulting game-state change; a blocked or cancelled choice must preserve state unless stated otherwise.

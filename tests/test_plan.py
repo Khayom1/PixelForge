@@ -100,6 +100,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When inventory, pickups, or consumable items are requested",
             "inventory exactly once", "full and empty inventory", "duplicate input",
             "Do not add inventory or saving",
+            "When contextual interaction with an existing object or character is requested",
+            "overlapping eligible targets", "selection from activation", "clears stale prompts",
+            "out-of-range target", "cancelled", "preserve state for blocked actions",
+            "Do not introduce interaction ranges",
             "When dialogue or branching choices are requested", "available choices",
             "valid next node or ending", "blocked or cancelled choice",
             "re-entering the conversation", "Do not add dialogue or story branches",
@@ -326,6 +330,27 @@ def test_tutorial_plan_keeps_skip_replay_and_progress_constraints(
     prompt = (
         "Add a short first-play tutorial for the existing 2D farming game. "
         "Let players skip or replay it, but never change the saved farm or inventory."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+
+def test_interaction_plan_retains_target_and_control_constraints(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "In my existing 2D garden game, two nearby objects display competing prompts. "
+        "Fix the selected target and clear its prompt when I walk away. "
+        "Keep the existing touch button and object effects unchanged."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])

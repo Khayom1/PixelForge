@@ -19,12 +19,20 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        try:
+            timeout = float(os.getenv("PIXELFORGE_TIMEOUT", "60"))
+        except ValueError:
+            raise ValueError("PIXELFORGE_TIMEOUT must be a number between 1 and 600 seconds.") from None
+        try:
+            steps = int(os.getenv("PIXELFORGE_MAX_STEPS", "8"))
+        except ValueError:
+            raise ValueError("PIXELFORGE_MAX_STEPS must be an integer.") from None
         return cls(
             base_url=os.getenv("PIXELFORGE_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
             model=os.getenv("PIXELFORGE_MODEL", ""),
             api_key=os.getenv("PIXELFORGE_API_KEY") or None,
-            timeout_seconds=float(os.getenv("PIXELFORGE_TIMEOUT", "60")),
-            max_agent_steps=max(1, min(int(os.getenv("PIXELFORGE_MAX_STEPS", "8")), 32)),
+            timeout_seconds=timeout,
+            max_agent_steps=max(1, min(steps, 32)),
         )
 
     def validate_for_model_use(self) -> None:
