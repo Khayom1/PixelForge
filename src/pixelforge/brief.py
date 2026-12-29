@@ -6,7 +6,7 @@ import re
 from functools import partial
 from typing import BinaryIO, NotRequired, TypedDict
 
-from pixelforge.brief_i18n import brief_text
+from pixelforge.brief_i18n import BRIEF_LANGUAGES, brief_text
 from pixelforge.runtime import MAX_PROMPT_BYTES
 
 _KIND_STEPS = {
@@ -77,7 +77,10 @@ def read_brief_input(stream: BinaryIO) -> str:
 
 
 def _parse_canvas_size(value: str) -> CanvasSize:
-    match = re.fullmatch(r"\s*([0-9]{1,4})\s*[xX×]\s*([0-9]{1,4})\s*", value)
+    match = (
+        re.fullmatch(r"\s*([0-9]{1,4})\s*[xX×]\s*([0-9]{1,4})\s*", value)
+        if isinstance(value, str) else None
+    )
     if match is not None:
         width, height = int(match[1]), int(match[2])
         if 1 <= width <= 4096 and 1 <= height <= 4096:
@@ -100,6 +103,8 @@ def build_game_brief(
     language: str = "en",
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
+    if not isinstance(prompt, str):
+        raise TypeError("Prompt must be text.")
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
     if "\x00" in prompt:
@@ -110,14 +115,24 @@ def build_game_brief(
         raise ValueError("Prompt is not valid UTF-8 text.") from None
     if prompt_size > MAX_PROMPT_BYTES:
         raise ValueError("Prompt exceeds the 64 KiB limit.")
-    if tile_size is not None and not 1 <= tile_size <= 256:
+    # CLI choices are already validated by argparse. Library callers need
+    # the same bounded contract instead of catalog KeyError or implicit coercion.
+    for value, choices, message in (
+        (kind, BRIEF_KINDS, "Unknown brief kind."),
+        (controls, BRIEF_CONTROLS, "Unknown control choice."),
+        (layout, BRIEF_LAYOUTS, "Unknown layout."),
+        (genre, BRIEF_GENRES, "Unknown genre."),
+        (asset_source, BRIEF_ASSET_SOURCES, "Unknown asset source."),
+        (profile, BRIEF_PROFILES, "Unknown design profile."),
+    ):
+        if value is not None and value not in choices:
+            raise ValueError(message)
+    if language not in BRIEF_LANGUAGES:
+        raise ValueError("Unknown brief language.")
+    if tile_size is not None and (type(tile_size) is not int or not 1 <= tile_size <= 256):
         raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
-    if palette_size is not None and not 1 <= palette_size <= 256:
+    if palette_size is not None and (type(palette_size) is not int or not 1 <= palette_size <= 256):
         raise ValueError("Palette size must be a whole number between 1 and 256 opaque colors.")
-    if asset_source is not None and asset_source not in BRIEF_ASSET_SOURCES:
-        raise ValueError("Unknown asset source.")
-    if profile is not None and profile not in BRIEF_PROFILES:
-        raise ValueError("Unknown design profile.")
     t = partial(brief_text, language)
     defaults = []
     if kind is None:
