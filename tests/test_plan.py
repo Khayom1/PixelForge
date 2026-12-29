@@ -86,6 +86,10 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "successful, blocked, and pending", "recovery path", "state on invalid input",
             "Do not rely only on color or sound", "visible keyboard focus", "reachable touch controls",
             "recovering from a blocked input", "Do not add unrelated menus",
+            "When input remapping or controller support is requested",
+            "logical actions from physical bindings", "duplicate or conflicting bindings",
+            "device disconnect or focus loss", "release held actions",
+            "preserve the existing binding", "Do not add devices or remapping menus",
             "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
             "state transitions", "Preserve existing timing",
             "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
@@ -330,6 +334,26 @@ def test_interaction_plan_retains_target_and_control_constraints(
         "In my existing 2D garden game, two nearby objects display competing prompts. "
         "Fix the selected target and clear its prompt when I walk away. "
         "Keep the existing touch button and object effects unchanged."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_input_remapping_plan_retains_requested_devices_and_existing_actions(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "In my existing 2D pixel puzzle, allow changing the keyboard action key. "
+        "Preserve the default arrow movement and existing controller bindings. "
+        "If the window loses focus, stop a held action; do not change saved progress."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
