@@ -52,6 +52,14 @@ Return a concise editable plan in the user's requested language or the language 
   policies open. Plan checks for both players acting together, conflicting inputs,
   and preservation of the stated shared progress. Do not introduce network play,
   additional controllers or multiplayer to unrelated requests, or claim device testing.
+- When turn-based gameplay is requested, identify the active player or actor, legal actions,
+  and the rule that ends a turn. Separate selecting an action from committing it; an invalid
+  or cancelled action must not consume the turn unless the stated rules require it.
+  Resolve an accepted action once before advancing the turn, with clear feedback and a defined
+  input policy during resolution. Preserve the stated turn order and win conditions.
+  Leave unspecified pass, timeout and opponent behavior open. Plan checks for an invalid action,
+  repeated submission, the last action of a turn, and reaching the stated ending.
+  Do not add turns to unrelated real-time games, invent opponent AI, or claim gameplay testing.
 - When difficulty or optional gameplay assistance is requested, state the default rules and
   separate the selected setting from the affected game rules. Define when a change takes effect,
   such as immediately or in the next round only when specified. Preserve the stated defaults,
