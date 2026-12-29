@@ -237,10 +237,15 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     # The JSON draft retains the exact request. Markdown can be printed
     # directly to a terminal, so render nonprinting control characters as
     # visible Unicode escapes and treat paired CRLF as normal line endings.
+    # Explicit bidirectional formatting controls can visually reorder even
+    # fenced text. Show those controls as escapes without changing the actual
+    # letters or combining marks of right-to-left languages.
     request = "".join(
         f"\\u{ord(character):04x}"
         if (ord(character) < 32 and character not in "\n\t")
         or 127 <= ord(character) <= 159
+        or 0x202A <= ord(character) <= 0x202E
+        or 0x2066 <= ord(character) <= 0x2069
         else character
         for character in brief["request"].replace("\r\n", "\n")
     )
