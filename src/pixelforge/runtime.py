@@ -31,7 +31,13 @@ def validate_user_prompt(prompt: str) -> None:
         raise TypeError("Prompt must be text.")
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
-    if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+    if "\x00" in prompt:
+        raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
+    try:
+        prompt_size = len(prompt.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise ValueError("Prompt is not valid UTF-8 text.") from None
+    if prompt_size > MAX_PROMPT_BYTES:
         raise ValueError("Prompt exceeds the 64 KiB limit.")
 
 
