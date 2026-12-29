@@ -317,3 +317,41 @@ The offline preview neither implements undo/redo nor contacts a model.
 ```sh
 pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷуда танҳо дар сатҳи ҷорӣ бекор ва аз нав иҷро кардани ҳаракатҳоро ба нақша гир. Танҳо ҳаракатҳои тасдиқшударо сабт кун, на амалҳои басташуда ё бекоршуда. Бекоркунӣ майдон ва шумораи ҳаракатҳоро барқарор кунад; аз нав иҷро кардан ҳамон ҳаракати тасдиқшударо такрор кунад. Ҳаракати нави дуруст пас аз бекоркунӣ таърихи аз нав иҷрошавандаро тоза кунад. Холҳои сатҳҳои дигар ва пешрафти сабтшударо ҳифз кун. Дарозии таърих ва сабт шудани онро номуайян гузор."
 ```
+
+## Plan grid movement independently of sprite interpolation
+
+A tile-based puzzle can have an animated sprite between cells while its
+game rules use discrete logical coordinates. First specify allowed move
+directions, occupied cells, boundaries, and the point at which one
+accepted move updates the logical position. The animation should not
+spend an extra move or allow the sprite to cross a blocked cell.
+In this example, keep four-direction movement and one move per valid
+tap; leave unspecified input buffering open.
+
+```sh
+pixelforge plan --preview --prompt "Plan a fix for my existing pixel garden puzzle. Move exactly one cell per valid tap in four directions only. A wall, occupied cell or map edge must not change logical position or move count. The sprite can animate between cells, but commit exactly one logical move. Leave input buffering undecided; preserve the current board size, controls, and scoring. Do not add diagonal movement."
+```
+
+- [ ] One valid tap advances the intended logical cell and move count
+  once, including when the sprite interpolates between cells.
+- [ ] A wall, occupied cell or map edge leaves position and count
+  unchanged and gives a clear blocked-action cue.
+- [ ] Rapid input during animation follows the agreed input policy;
+  no additional move or turn is consumed accidentally.
+- [ ] Board size, controls, scoring and four-direction movement stay
+  unchanged; input buffering remains undecided until agreed.
+
+These are proposed checks, not measured game behavior. The offline
+preview preserves the literal request without generating or testing a game.
+
+### Ҳаракат дар шабака ва аниматсияи спрайт
+
+Мавқеи мантиқии ҳуҷайраро аз аниматсияи байни ҳуҷайраҳо ҷудо кунед.
+Ҳар ламси дуруст танҳо як ҳаракат иҷро кунад; девор, ҳуҷайраи банд
+ё канори харита мавқеъ ва шумораи ҳаракатҳоро тағйир надиҳад.
+Қоидаи қабули ламсҳои пайдарпайро то тасдиқ номуайян гузоред.
+Ин пешнамоиш аст, на санҷиши воқеии ҳаракат.
+
+```sh
+pixelforge plan --preview --prompt "Барои муаммои пикселии боғи мавҷуда ислоҳи ҳаракатро ба нақша гир. Ҳар ламси дуруст танҳо ба як ҳуҷайра ва танҳо ба чор самт ҳаракат диҳад. Девор, ҳуҷайраи банд ё канори харита мавқеи мантиқӣ ва шумораи ҳаракатҳоро тағйир надиҳад. Спрайт метавонад байни ҳуҷайраҳо аниматсия шавад, аммо ҳаракати мантиқӣ танҳо як бор тасдиқ шавад. Қоидаи қабули ламсҳои пайдарпайро номуайян гузор; андозаи майдон, идоракунӣ ва холро нигоҳ дор. Ҳаракати диагоналӣ илова накун."
+```

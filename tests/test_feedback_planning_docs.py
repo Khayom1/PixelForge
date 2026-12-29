@@ -16,9 +16,9 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     guide = (ROOT / "docs/FEEDBACK_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(FEEDBACK_PLANNING.md)" in workflow
-    assert guide.count("- [ ]") == 32 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 36 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 24
+    assert len(commands) == 26
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -88,6 +88,15 @@ def test_feedback_examples_are_literal_offline_and_unchecked(monkeypatch, capsys
     assert "The offline preview neither implements undo/redo nor contacts a model" in guide
     assert "Record committed moves, not blocked or cancelled attempts" in commands[22][-1]
     assert "Танҳо ҳаракатҳои тасдиқшударо сабт кун" in commands[23][-1]
+    assert "Plan grid movement independently of sprite interpolation" in guide
+    assert "discrete logical coordinates" in guide
+    assert "an extra move" in guide
+    assert "one cell per valid tap in four directions only" in commands[24][-1]
+    assert "Do not add diagonal movement" in commands[24][-1]
+    assert "Ҳар ламси дуруст танҳо ба як ҳуҷайра" in commands[25][-1]
+    assert "Ҳаракати диагоналӣ илова накун" in commands[25][-1]
+    assert "Rapid input during animation follows the agreed input policy" in guide
+    assert "not measured game behavior" in guide
     for preview in commands[16:]:
         assert preview[1:4] == ["plan", "--preview", "--prompt"]
         monkeypatch.setattr(sys, "argv", preview)
