@@ -658,6 +658,7 @@ def main() -> None:
 
         settings = Settings.from_env()
         if args.command == "diagnose":
+            settings.validate_for_capability_discovery()
             provider = OpenAICompatibleProvider(
                 settings.base_url,
                 settings.model,

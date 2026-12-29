@@ -41,8 +41,16 @@ class Settings:
         if error is not None:
             raise ValueError(error[1])
 
-    def _model_setting_errors(self) -> Iterator[tuple[str, str]]:
-        if not isinstance(self.model, str) or not self.model.strip() or len(self.model) > 200:
+    def validate_for_capability_discovery(self) -> None:
+        """Apply local endpoint limits; an empty model still permits model listing."""
+        error = next(self._model_setting_errors(require_model=False), None)
+        if error is not None:
+            raise ValueError(error[1])
+
+    def _model_setting_errors(self, *, require_model: bool = True) -> Iterator[tuple[str, str]]:
+        if self.model == "" and not require_model:
+            pass  # The existing diagnostic skips its chat probe without a model.
+        elif not isinstance(self.model, str) or not self.model.strip() or len(self.model) > 200:
             yield "PIXELFORGE_MODEL", "PIXELFORGE_MODEL is required and must be at most 200 characters."
         elif self.model != self.model.strip() or any(category(c) in {"Cc", "Cs"} for c in self.model):
             yield (
