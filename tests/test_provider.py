@@ -244,6 +244,10 @@ def test_capability_probe_does_not_certify_malformed_or_unrequested_tool_reply(
 @pytest.mark.parametrize("model_data", [
     [{"id": ""}], [{"id": "   "}], [{"id": None}], [{"id": 42}], [{}],
     ["synthetic-private-response"], [None], [{"id": "valid"}, {"id": []}],
+    [{"id": " synthetic-private-response"}], [{"id": "synthetic-private-response "}],
+    [{"id": "synthetic-private-response\nname"}], [{"id": "synthetic-private-response\x00name"}],
+    [{"id": "synthetic-private-response\ud800"}], [{"id": "synthetic-private-response" * 20}],
+
 ])
 def test_capabilities_reject_malformed_model_list_entries(monkeypatch, model_data) -> None:
     calls = []
@@ -932,3 +936,20 @@ def test_request_construction_native_error_is_not_exposed(monkeypatch):
     with pytest.raises(ProviderError, match="Check the endpoint configuration") as error:
         provider.complete([], [])
     assert "synthetic-private-native-detail" not in "".join(traceback.format_exception(error.value))
+
+def test_discoverable_unicode_ids_are_selectable_without_rewriting(monkeypatch):
+    from pixelforge.config import Settings
+
+    ids = ["боғ", "庭園/local", "نموذج محلي", "a" * 200]
+    monkeypatch.setattr(
+        "urllib.request.urlopen", lambda *args, **kwargs: FakeResponse(
+            json.dumps({"data": [{"id": name} for name in ids]}).encode()
+        )
+    )
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "").discover_capabilities()
+    assert result.models is True and result.model_ids == tuple(ids)
+    assert result.chat_completions is False
+    for name in result.model_ids:
+        settings = Settings(base_url="https://fixture.invalid/v1", model=name)
+        settings.validate_for_model_use()
+        assert settings.model == name

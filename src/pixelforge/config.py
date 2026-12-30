@@ -11,6 +11,15 @@ from unicodedata import category
 from urllib.parse import urlsplit
 
 
+def model_name_error(model: object) -> str | None:
+    """Return fixed validation guidance shared by setup and model discovery."""
+    if not isinstance(model, str) or not model.strip() or len(model) > 200:
+        return "PIXELFORGE_MODEL is required and must be at most 200 characters."
+    if model != model.strip() or any(category(c) in {"Cc", "Cs"} for c in model):
+        return "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text."
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     base_url: str = "https://api.openai.com/v1"
@@ -51,13 +60,10 @@ class Settings:
     def _model_setting_errors(self, *, require_model: bool = True) -> Iterator[tuple[str, str]]:
         if self.model == "" and not require_model:
             pass  # The existing diagnostic skips its chat probe without a model.
-        elif not isinstance(self.model, str) or not self.model.strip() or len(self.model) > 200:
-            yield "PIXELFORGE_MODEL", "PIXELFORGE_MODEL is required and must be at most 200 characters."
-        elif self.model != self.model.strip() or any(category(c) in {"Cc", "Cs"} for c in self.model):
-            yield (
-                "PIXELFORGE_MODEL",
-                "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text.",
-            )
+        else:
+            model_error = model_name_error(self.model)
+            if model_error is not None:
+                yield "PIXELFORGE_MODEL", model_error
         try:
             if not isinstance(self.base_url, str):
                 raise TypeError("Endpoint must be text")
