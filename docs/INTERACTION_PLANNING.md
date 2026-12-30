@@ -189,3 +189,38 @@ does not load scenes or verify a running game.
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар бозии пикселии 2D гузаришро аз дарвозаи боғ ба гармхонаи мавҷуда ба нақша гир. Пеш аз иваз кардани саҳна нуқтаи воридшавиро санҷ. Агар макони мақсад дастнорас бошад, саҳнаи ҷорӣ ва ашёи ҷамъшударо нигоҳ дор. Тугмаи нигоҳдошташуда гузариши баръаксро фавран фаъол накунад. Идоракуниро нигоҳ дор; намуди боркунӣ ва барқароршавиро ҳангоми баста будани нуқтаи воридшавӣ номуайян гузор."
 pixelforge plan --preview --prompt "Дар бозии пикселии 2D гузаришро аз дарвозаи боғ ба гармхонаи мавҷуда ба нақша гир. Пеш аз иваз кардани саҳна нуқтаи воридшавиро санҷ. Агар макони мақсад дастнорас бошад, саҳнаи ҷорӣ ва ашёи ҷамъшударо нигоҳ дор. Тугмаи нигоҳдошташуда гузариши баръаксро фавран фаъол накунад. Идоракуниро нигоҳ дор; намуди боркунӣ ва барқароршавиро ҳангоми баста будани нуқтаи воридшавӣ номуайян гузор."
 ```
+
+## Plan a movable-crate puzzle as one legal movement
+
+A gardener pushes a wooden crate onto a marked bed in an existing 2D
+pixel puzzle. Identify the actor's intended cell, the crate and its
+destination. Validate both destination cells and the collision rules
+before committing either position. A blocked push leaves both positions
+and progress unchanged. Keep logical occupancy separate from sprite
+movement so animation cannot commit the push twice. Preserve the existing
+goal and retry policy; do not assume chain pushing, pulling, sliding or undo.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan one wooden crate push in my existing 2D pixel garden puzzle. The gardener pushes the crate one cell onto its marked bed. Validate both positions before committing movement. If a wall or another crate blocks the destination, neither moves and progress is unchanged. Preserve the grid, controls, goal and retry rules; leave chain pushing, pulling, sliding and undo undecided."
+pixelforge plan --preview --prompt "Plan one wooden crate push in my existing 2D pixel garden puzzle. The gardener pushes the crate one cell onto its marked bed. Validate both positions before committing movement. If a wall or another crate blocks the destination, neither moves and progress is unchanged. Preserve the grid, controls, goal and retry rules; leave chain pushing, pulling, sliding and undo undecided."
+```
+
+- [ ] One legal push changes the actor and crate cells once.
+- [ ] A blocked crate destination preserves both cells and objective progress.
+- [ ] Visual movement and repeated input do not commit a duplicate push.
+- [ ] Retry follows the existing reset and goal rules.
+
+These are proposed acceptance checks, not an implemented crate puzzle
+or gameplay test. The preview does not inspect the project or execute movement.
+
+### Тоҷикӣ: ҳаракати қуттӣ дар муаммо
+
+Ҷойи боғбон, қуттӣ ва ҳуҷайраи мақсадро муайян кунед. Пеш аз
+ҳаракат додани ҳар ду мавҷуд набудани монеаро санҷед. Агар роҳ
+баста бошад, ҷойи ҳар ду ва пешрафти бозӣ тағйир наёбанд.
+Қоидаҳои ҳадаф ва аз нав оғоз карданро нигоҳ доред.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар муаммои пикселии 2D ҳаракати як қуттии чӯбиро ба нақша гир. Боғбон қуттиро як ҳуҷайра ба ҷойи ишорашуда тела медиҳад. Пеш аз тағйир додани ҷойи ҳар ду монеаҳоро санҷ. Агар девор ё қуттии дигар роҳро бандад, ҷойи ҳар ду ва пешрафт тағйир наёбанд. Шабака, идоракунӣ, ҳадаф ва қоидаи аз нав оғоз карданро нигоҳ дор; тела додани чанд қуттӣ, кашидан, лағжидан ва баргардонидани ҳаракатро номуайян гузор."
+pixelforge plan --preview --prompt "Дар муаммои пикселии 2D ҳаракати як қуттии чӯбиро ба нақша гир. Боғбон қуттиро як ҳуҷайра ба ҷойи ишорашуда тела медиҳад. Пеш аз тағйир додани ҷойи ҳар ду монеаҳоро санҷ. Агар девор ё қуттии дигар роҳро бандад, ҷойи ҳар ду ва пешрафт тағйир наёбанд. Шабака, идоракунӣ, ҳадаф ва қоидаи аз нав оғоз карданро нигоҳ дор; тела додани чанд қуттӣ, кашидан, лағжидан ва баргардонидани ҳаракатро номуайян гузор."
+```
