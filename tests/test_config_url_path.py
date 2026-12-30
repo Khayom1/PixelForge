@@ -103,3 +103,37 @@ def test_well_formed_percent_escapes_are_accepted_without_rewriting(path):
     settings.validate_for_model_use()
     settings.validate_for_capability_discovery()
     assert settings.base_url == url
+
+@pytest.mark.parametrize("url", [
+    r"https://fixture.invalid\v1",
+    r"https://fixture.invalid/a\b/v1",
+])
+def test_raw_backslash_is_not_a_valid_endpoint_separator(url, monkeypatch, capsys):
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", url)
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    report = check_model_setup()
+    assert report["ok"] is False
+    endpoint = next(row for row in report["checks"] if row["setting"] == "PIXELFORGE_BASE_URL")
+    assert endpoint["ok"] is False
+    assert "absolute HTTP(S) URL" in endpoint["detail"]
+    assert "fixture.invalid" not in str(report)
+    for language in CONFIG_TEXT_LANGUAGES:
+        rendered = render_config_text(report, language)
+        assert "fixture.invalid" not in rendered
+        assert "HTTP(S)" in rendered
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid URI separators must not initialize a provider")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    for arguments in (["plan", "--prompt", "A pixel garden."], ["diagnose"]):
+        monkeypatch.setattr(sys, "argv", ["pixelforge", *arguments])
+        with pytest.raises(SystemExit) as error:
+            cli.main()
+        assert error.value.code == 1
+        output = capsys.readouterr()
+        assert not output.out and "absolute HTTP(S) URL" in output.err
+        assert "fixture.invalid" not in output.err
