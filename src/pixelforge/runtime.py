@@ -148,6 +148,12 @@ class AgentRuntime:
 
     @staticmethod
     def _validated_call(call: dict[str, Any]) -> tuple[str, str, str]:
+        if not isinstance(call, dict):
+            raise TypeError("Model returned a tool call that is not an object.")
+        # Some compatible local providers omit the legacy type field. If
+        # supplied, it must describe a function call, not another tool kind.
+        if "type" in call and call["type"] != "function":
+            raise ValueError("Model returned an unsupported tool call type.")
         call_id = call.get("id")
         function = call.get("function")
         if not isinstance(call_id, str):

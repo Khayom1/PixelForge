@@ -254,6 +254,32 @@ logs into a bug report. Include the exact fixed diagnostic, local
 revision and whether the model-list or chat route failed. Another
 explicit provider request may incur charges.
 
+## Recover from an unsupported tool-call type
+
+A model may support text chat without returning compatible function tool
+calls. The read-only `plan --preview` and `check-config` commands do not
+test the model's ability to use agent tools.
+
+For a real `ask` run, newer runtime revisions report
+`Model returned an unsupported tool call type.` when a returned call
+explicitly declares a type other than `function`. An omitted type remains
+accepted for compatible older local providers. A malformed non-object
+call in an HTTP reply is rejected by the response adapter. Direct
+runtime callers also receive a fixed non-object diagnostic on newer
+revisions. These are format errors, not permission to execute another
+type of tool.
+
+The runtime checks the batch before executing any call in that batch,
+including otherwise valid calls listed ahead of the malformed one.
+Earlier completed steps are not automatically rolled back. Inspect the
+workspace for any earlier changes before deciding on another request.
+Do not enable a new tool, weaken workspace restrictions, or repeatedly
+retry an incompatible reply. Review the configured model's documented
+function-call support; an explicit new provider request may incur
+charges. Older revisions may handle an unexpected type differently.
+An offline test with a synthetic reply can validate this rejection
+without certifying a live model or endpoint.
+
 ## Example from synthetic data
 
 This illustrative response is not evidence of a live provider connection:

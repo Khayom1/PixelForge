@@ -78,6 +78,14 @@ _GAME_RULES = """## Game state, timing, and input checks
   intended collision shape and preserve the existing movement model unless a change is stated.
   Plan relevant start/stop, wall or platform edge, and simultaneous-input checks. Leave
   acceleration, collision tolerance and other unspecified values as proposals.
+- When turn-based gameplay is requested, identify the active player or actor, legal actions,
+  and the rule that ends a turn. Separate selecting an action from committing it; an invalid
+  or cancelled action must not consume the turn unless the stated rules require it.
+  Resolve an accepted action once before advancing the turn, with clear feedback and a defined
+  input policy during resolution. Preserve the stated turn order and win conditions.
+  Leave unspecified pass, timeout and opponent behavior open. Plan checks for an invalid action,
+  repeated submission, the last action of a turn, and reaching the stated ending.
+  Do not add turns to unrelated real-time games, invent opponent AI, or claim gameplay testing.
 - When a replenishing gameplay resource is requested, distinguish the recorded resource balance
   from its displayed meter. Preserve the stated starting amount, capacity, spending cost,
   refill rate and controls. Define whether replenishment uses elapsed active game time or
