@@ -230,6 +230,14 @@ _GAME_RULES = """## Game state, timing, and input checks
   and reachable touch controls. Plan a check that players can identify and use the relevant
   action with their specified inputs. Do not claim screen-reader or device tests were performed
   without evidence.
+- When a tutorial or first-play onboarding is requested, define its entry and completion,
+  the actions to learn, and prompts for the stated input device. Distinguish practice state
+  from normal progression; completing a practice action must not grant normal rewards unless
+  explicitly requested. If skip or replay is offered, define where normal play resumes and
+  preserve existing progress and save behavior. Preserve named controls and leave unspecified
+  completion or persistence policies open. Plan checks for first launch, each taught action,
+  blocked input, repeated completion, and skip or replay when offered. Do not introduce
+  tutorials, persistence, or new menus in unrelated requests, or claim gameplay tests ran.
 
 ## Pixel-art direction and visual checks
 - When visual work is in scope, preserve the existing tile grid, sprite dimensions, palette,

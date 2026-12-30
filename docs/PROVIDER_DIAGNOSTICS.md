@@ -165,6 +165,19 @@ The existing chat capability check requests at most one token. A
 well-formed reply ending at the length limit can therefore satisfy that
 bounded probe, without establishing that a full task can finish.
 
+Newer revisions also reject invalid Unicode in the probe's message
+content or finish reason, including isolated surrogate escapes inside
+otherwise valid JSON. The fixed diagnostic is
+`/chat/completions unavailable: Bounded chat probe returned invalid UTF-8 text.`
+The model-list result remains independent; a valid list can coexist with
+`chat_completions: false`. Older revisions may report that this malformed
+probe succeeded. Valid non-English text and a well-formed length-limited
+reply are still supported. No probe text or native exception is printed,
+no tools run and no request is automatically repeated. Check the
+provider's JSON encoding documentation; use a synthetic offline fixture
+before deciding whether to issue another explicit, potentially billable
+request. The probe does not certify model quality.
+
 For real model requests, revisions that inspect the provider's
 `finish_reason` distinguish these explicit incomplete outcomes:
 

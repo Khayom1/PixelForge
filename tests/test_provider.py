@@ -221,6 +221,8 @@ def test_provider_preserves_missing_null_and_empty_optional_fields(monkeypatch, 
     {"choices": []},
     {"choices": [{"message": {"content": False}}]},
     {"choices": [{"message": {"content": "", "tool_calls": {}}}]},
+    {"choices": [{"message": {"content": "synthetic-private-response\ud800"}}]},
+    {"choices": [{"finish_reason": "synthetic-private-response\ud800", "message": {"content": "x"}}]},
     {"choices": [{"message": {"content": None, "tool_calls": [{"id": "unexpected"}]}}]},
 ])
 def test_capability_probe_does_not_certify_malformed_or_unrequested_tool_reply(
@@ -239,6 +241,10 @@ def test_capability_probe_does_not_certify_malformed_or_unrequested_tool_reply(
     assert len(calls) == 2
     assert any("/chat/completions unavailable:" in entry for entry in result.diagnostics)
     assert "synthetic-private-response" not in str(result.diagnostics)
+    if "\\ud800" in json.dumps(chat_body):
+        assert result.diagnostics[-1] == (
+            "/chat/completions unavailable: Bounded chat probe returned invalid UTF-8 text."
+        )
 
 
 @pytest.mark.parametrize("model_data", [
@@ -334,7 +340,8 @@ def test_incomplete_completion_is_not_returned_as_a_finished_reply(monkeypatch, 
     assert len(calls) == 1
 
 
-def test_one_token_capability_probe_can_end_at_its_intended_length_limit(monkeypatch):
+@pytest.mark.parametrize("text", ["x", "Салом", "花"])
+def test_one_token_capability_probe_can_end_at_its_intended_length_limit(monkeypatch, text):
     calls = []
 
     def fake(request, timeout):
@@ -342,7 +349,9 @@ def test_one_token_capability_probe_can_end_at_its_intended_length_limit(monkeyp
         if request.full_url.endswith("/models"):
             return FakeResponse(b'{"data":[{"id":"fixture"}]}')
         assert json.loads(request.data)["max_tokens"] == 1
-        return FakeResponse(b'{"choices":[{"finish_reason":"length","message":{"content":"x"}}]}')
+        return FakeResponse(json.dumps({"choices": [
+            {"finish_reason": "length", "message": {"content": text}}
+        ]}).encode())
 
     monkeypatch.setattr(urllib.request, "urlopen", fake)
     provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
