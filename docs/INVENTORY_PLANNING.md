@@ -33,3 +33,43 @@ persistence, capacity or a successful implementation from the preview.
 ```sh
 pixelforge plan --preview --prompt "Дар муаммои пикселии боғ ду ламси ҳамзамон баъзан як тухмиро ду бор илова мекунад. Нақшаи ислоҳеро пешниҳод кун ки танҳо як бор тағйир диҳад. Қоидаҳои мавҷудаи ҷой ва бозоғозиро нигоҳ дор."
 ```
+
+## Plan a replenishing resource with explicit time and capacity
+
+For an existing pixel garden, suppose the player starts with 2 water
+units, can hold no more than 5, and spends 1 only on an accepted watering
+action. The example calls for one refill per 3 seconds of active game time,
+with no progress while paused. These values are example requirements, not
+defaults for PixelForge or for other games. The meter reflects the recorded
+balance, rather than driving it. A repeated or blocked action must not make
+an extra deduction. Leave fractional carry, missed-interval policy and
+persistence open, and retain existing controls and scenes.
+
+For a turn-based game, specify the committed turn boundary instead of
+using elapsed seconds; do not silently replace one time basis with another.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan a water resource in my existing 2D pixel garden. Start at 2 units, cap at 5, spend 1 only on an accepted watering action, and refill one unit per 3 seconds of active game time. Do not refill while paused. Keep controls and scenes; leave fractional carry and persistence undecided."
+pixelforge plan --preview --prompt "Plan a water resource in my existing 2D pixel garden. Start at 2 units, cap at 5, spend 1 only on an accepted watering action, and refill one unit per 3 seconds of active game time. Do not refill while paused. Keep controls and scenes; leave fractional carry and persistence undecided."
+```
+
+- [ ] An accepted action spends exactly one unit; blocked or repeated input does not spend extra.
+- [ ] At zero units, a watering attempt preserves the resource and game state.
+- [ ] One eligible interval refills once, with the balance never above the stated capacity.
+- [ ] Pause/resume preserves the stated time policy; controls and unrelated progress remain unchanged.
+
+Both commands are offline; the brief and preview are not a working
+replenishment system or evidence of a gameplay test.
+
+### Тоҷикӣ: захираи барқароршаванда
+
+Мисол барои боғи пикселӣ: 2 воҳиди об дар оғоз, ҳадди 5 воҳид, барои
+обёрии қабулшуда 1 воҳид. Ҳар 3 сонияи вақти фаъоли бозӣ 1 воҳид барқарор
+шавад, аммо дар таваққуф не. Нишондиҳанда танҳо миқдори сабтшударо нишон
+медиҳад. Идоракунӣ ва саҳнаҳои мавҷударо нигоҳ доред. Ин нақша аст, на
+функсияи санҷидашудаи бозӣ.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар боғи пикселии 2D захираи обро ба нақша гир. Дар оғоз 2 воҳид, ҳадди зиёд 5, танҳо барои обёрии қабулшуда 1 воҳид кам шавад. Ҳар 3 сонияи вақти фаъоли бозӣ 1 воҳид барқарор шавад, дар таваққуф не. Идоракунӣ ва саҳнаҳоро нигоҳ дор; ҳиссаи вақти боқимонда ва нигоҳдории захираро номуайян гузор."
+pixelforge plan --preview --prompt "Дар боғи пикселии 2D захираи обро ба нақша гир. Дар оғоз 2 воҳид, ҳадди зиёд 5, танҳо барои обёрии қабулшуда 1 воҳид кам шавад. Ҳар 3 сонияи вақти фаъоли бозӣ 1 воҳид барқарор шавад, дар таваққуф не. Идоракунӣ ва саҳнаҳоро нигоҳ дор; ҳиссаи вақти боқимонда ва нигоҳдории захираро номуайян гузор."
+```
