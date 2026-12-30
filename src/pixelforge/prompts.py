@@ -144,6 +144,16 @@ _GAME_RULES = """## Game state, timing, and input checks
   Plan checks for valid combination, missing ingredients, full output, repeated confirmation
   and cancellation. Do not add crafting, rewards or new item types to unrelated games,
   or claim a combination was implemented or tested.
+- When a benign collection objective or progress checklist is requested, identify the stated
+  objective, qualifying event, target quantity and current recorded progress. Keep the
+  progress counter distinct from inventory and the displayed checklist. Count a committed
+  qualifying event once, not each frame, reload or duplicate callback. Define what happens
+  when the target is reached, distinguishing objective completion from collecting any
+  explicitly requested reward. Preserve the existing stage, item and retry rules. Leave
+  unspecified progress reset, over-target counting and reward-claim rules open. Plan checks
+  for an unrelated event, a repeated event, exact target, and revisiting the completed
+  objective. Do not add quests, rewards, narrative or persistence to unrelated games,
+  or claim objective tests ran.
 - When dialogue or branching choices are requested, identify the conversation node, available choices,
   conditions for each choice, and its valid next node or ending. Separate the displayed choice from
   any resulting game-state change; a blocked or cancelled choice must preserve state unless stated otherwise.
