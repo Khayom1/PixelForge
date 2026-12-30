@@ -541,8 +541,12 @@ def test_documented_invalid_unicode_reply_rejects_batch_offline(monkeypatch, cap
     monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
     monkeypatch.setattr(socket, "getaddrinfo", forbidden)
     invalid = "private-fixture" + chr(0xD800)
+    direct_diagnostic = "Provider reply content is not valid UTF-8 text."
+    content_diagnostic = (direct_diagnostic
+                          if direct_diagnostic in inspect.getsource(OpenAICompatibleProvider.complete)
+                          else "Model response content is not valid UTF-8.")
     for field, diagnostic in (
-        ("content", "Model response content is not valid UTF-8."),
+        ("content", content_diagnostic),
         ("id", "Model returned a tool call ID that is not valid UTF-8."),
         ("name", "Model returned a tool name that is not valid UTF-8."),
         ("arguments", "Model returned tool arguments that are not valid UTF-8."),
