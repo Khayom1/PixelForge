@@ -206,9 +206,15 @@ _GAME_RULES = """## Game state, timing, and input checks
   Preserve the existing dialogue text and language unless changes are requested. Do not add dialogue or story branches
   to unrelated games, and leave unspecified outcomes open.
 - When persistent saves are requested, distinguish persistent progress from transient round state.
-  Preserve existing slots and save format unless migration is explicitly requested. Plan checks for
+  Preserve existing slots and save format unless migration is explicitly requested. Identify the
+  intended slot, schema version and required scene or progress identifiers. Validate a candidate
+  load before replacing the current playable state; if loading fails, preserve active progress
+  and the original save. A failed save must not destroy the previous valid slot. Keep validation
+  separate from committing a save or load, and do not report success before completion.
+  Leave unspecified autosave cadence, overwrite, recovery and migration choices open. Plan checks for
   save/load round trips, a missing or corrupt save, and compatible older saves; never silently
-  erase player progress or treat a proposed migration as tested.
+  erase player progress or treat a proposed migration as tested. Include a failed-write and
+  invalid-scene case when relevant. Do not add persistence or cloud storage to unrelated games.
 - For input changes, distinguish one-shot presses from held actions, release, and cancellation.
   Test the relevant keyboard/touch sequence without duplicating one action or changing unrelated
   controls. Include only checks relevant to the requested change.
