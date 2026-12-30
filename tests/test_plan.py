@@ -541,6 +541,37 @@ def test_plan_rejects_carriage_rewrites_and_unsafe_mixed_line_endings(
     assert len(payloads) == 1
     guarded_transport()
 
+@pytest.mark.parametrize("control", [chr(code) for code in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))])
+def test_plan_rejects_explicit_bidi_formatting_in_displayed_reply(
+    control, monkeypatch, capsys, guarded_transport
+):
+    reply = "Planning note " + control + "hidden fixture marker"
+    payloads = _scripted_transport(monkeypatch, {"content": reply})
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    captured = capsys.readouterr()
+    assert error.value.code == 1
+    assert captured.out == "" and "control characters" in captured.err
+    assert control not in captured.err and "hidden fixture marker" not in captured.err
+    assert len(payloads) == 1
+    guarded_transport()
+
+
+def test_plan_preserves_normal_rtl_letters_combining_marks_and_mixed_digits(
+    monkeypatch, capsys, guarded_transport
+):
+    reply = "خُطَّة اللعبة: 2 levels.\n- [ ] تَحقّق من الحركة."
+    payloads = _scripted_transport(monkeypatch, {"content": reply})
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + reply + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    guarded_transport()
+
+
 def test_local_coop_plan_preserves_requested_player_roles_and_shared_state(
     monkeypatch, capsys, guarded_transport
 ):

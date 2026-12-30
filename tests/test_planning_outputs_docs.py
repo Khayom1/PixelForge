@@ -1,5 +1,6 @@
 """Cross-surface planning documentation checks, without executing a model request."""
 
+import inspect
 import json
 import os
 import re
@@ -11,7 +12,8 @@ import pytest
 
 import pixelforge
 from pixelforge.cli import build_parser
-from pixelforge.planning import PLAN_PREVIEW_NOTICE, PLAN_SYSTEM_PROMPT
+from pixelforge.planning import PLAN_PREVIEW_NOTICE, PLAN_SYSTEM_PROMPT, generate_game_plan
+from pixelforge.provider import ModelReply, ProviderError
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "PLANNING_OUTPUTS.md"
@@ -202,3 +204,36 @@ def test_planning_documentation_distinguishes_safe_display_from_exact_text():
     assert "bare carriage\nreturn or other disallowed terminal control still causes rejection" in workflow
     assert "JSON retains the decoded request" in utf8
     assert "changes output encoding, not these display rules" in utf8
+
+def test_plan_display_guidance_distinguishes_formatting_controls_from_rtl_text():
+    workflow = (ROOT / "docs" / "AGENT_WORKFLOW.md").read_text("utf-8")
+    assert "U+202A–U+202E and U+2066–U+2069" in workflow
+    assert "Ordinary right-to-left letters,\ncombining marks and mixed-script text are preserved" in workflow
+    assert "has already occurred; the rejected reply is not printed or retried" in workflow
+    assert "older planning builds may not reject these controls" in workflow
+
+    class ScriptedProvider:
+        def __init__(self, reply):
+            self.reply = reply
+            self.calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            assert tools == []
+            assert messages[-1] == {"role": "user", "content": IDEA}
+            return ModelReply(content=self.reply, tool_calls=[])
+
+    ordinary = "خُطَّة اللعبة: 2 levels."
+    provider = ScriptedProvider(ordinary)
+    assert generate_game_plan(provider, IDEA) == ordinary
+    assert provider.calls == 1
+
+    newer = "0x202A" in inspect.getsource(generate_game_plan)
+    for control in (chr(0x202E), chr(0x2066)):
+        provider = ScriptedProvider("Ordinary note" + control + "marker")
+        if newer:
+            with pytest.raises(ProviderError, match="unsafe terminal control"):
+                generate_game_plan(provider, IDEA)
+        else:
+            assert generate_game_plan(provider, IDEA) == provider.reply
+        assert provider.calls == 1
