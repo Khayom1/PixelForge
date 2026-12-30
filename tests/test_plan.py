@@ -182,6 +182,9 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When inventory, pickups, or consumable items are requested",
             "inventory exactly once", "full and empty inventory", "duplicate input",
             "Do not add inventory or saving",
+            "When pathfinding for benign 2D characters is requested", "logical walkable cells or waypoints",
+            "blocked or unreachable destination", "replanning cadence and arrival tolerance open",
+            "a changed obstacle", "Do not introduce pathfinding or new NPC behavior",
             "When contextual interaction with an existing object or character is requested",
             "overlapping eligible targets", "selection from activation", "clears stale prompts",
             "out-of-range target", "cancelled", "preserve state for blocked actions",
@@ -831,6 +834,33 @@ def test_requested_visual_effects_preserve_game_rules_and_keep_limits_open(
         "Plan a little pixel dust burst when a puzzle tile settles. Keep collision, "
         "score and controls unchanged. Retain the existing reduced-motion option, "
         "and leave effect intensity and duration open."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_benign_pathfinding_plan_preserves_walkability_and_open_recovery(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
+
+    for clause in (
+        "logical walkable cells or waypoints",
+        "blocked or unreachable destination",
+        "replanning cadence and arrival tolerance open",
+        "Do not introduce pathfinding or new NPC behavior",
+    ):
+        assert clause in REVIEW_SYSTEM_PROMPT
+    prompt = (
+        "Plan a gardener character walking to a requested flower bed on our existing "
+        "2D pixel garden map. Respect its existing cell boundaries, walking speed and "
+        "blocked paths. Leave the route cost, diagonal movement and retry policy open."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
