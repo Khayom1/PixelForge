@@ -351,6 +351,7 @@ Explore [first steps in all 15 languages](docs/FIRST_STEPS.md) and the
 [reproducible layout planning recipe](docs/PROCEDURAL_LAYOUT_PLANNING.md). For pickup or item-count bugs,
 see [inventory planning](docs/INVENTORY_PLANNING.md). For repeated conversation choices, see the
 [dialogue planning recipe](docs/DIALOGUE_PLANNING.md). For tutorial skip, replay, and practice state, use the [tutorial planning recipe](docs/TUTORIAL_PLANNING.md). For competing object prompts, see [contextual interaction planning](docs/INTERACTION_PLANNING.md).
+For directional collision and drop-through, see [one-way platform planning](docs/PLATFORM_PLANNING.md).
 
 ## Command reference
 
