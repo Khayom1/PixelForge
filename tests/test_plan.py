@@ -1138,3 +1138,44 @@ def test_requested_crate_puzzle_plans_atomic_push_without_inventing_rules(
     assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+def test_requested_benign_npc_schedule_separates_time_task_and_location(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.planning import PLAN_SYSTEM_PROMPT
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT
+    from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
+
+    for system in (PLAN_SYSTEM_PROMPT, REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT):
+        assert len(system.encode("utf-8")) <= MAX_SYSTEM_PROMPT_BYTES
+        for clause in (
+            "ordinary non-player character schedules",
+            "current game time, active task and actual location",
+            "reachable routes",
+            "rather than teleporting to certify on-time arrival",
+            "Preserve pause, scene",
+            "missed-task recovery, offscreen simulation and time",
+            "blocked routes",
+            "pause/resume and returning to a scene",
+            "Do not add routines to unrelated games",
+            "character schedules were runtime-tested",
+        ):
+            assert clause in system
+    prompt = (
+        "Plan a routine for the librarian in my existing 2D pixel village. "
+        "At game-time 09:00 walk from home to the library; at 17:00 walk home. "
+        "Use existing walkable routes and freeze the clock during pause. "
+        "If a route is blocked, preserve the actual position. Do not assume teleporting, "
+        "offscreen simulation or a missed-task recovery policy. Keep existing dialogue."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()

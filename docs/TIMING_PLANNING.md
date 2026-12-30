@@ -147,3 +147,45 @@ Before accepting a later implementation, keep these observations unchecked:
 pixelforge brief --kind fix --controls keyboard --profile scene-flow --lang tg --format markdown --prompt "Барои бозии пикселии ритм нақшаи ислоҳ деҳ. Вақти ҳар нишона дар миллисония сабт шудааст; пахши Space аз рӯи вақти воридот танҳо як бор баҳогузорӣ шавад, на аз рӯи ҷойи тасвир. Дар таваққуф ҷадвал истад. Садои аслии маҳаллӣ, ҷадвал, хол ва клавиатура бетағйир монанд. Ҳудуди қабул ва ҷуброни таъхир ҳоло муайян нашудаанд."
 pixelforge plan --preview --prompt "Барои бозии пикселии ритм нақшаи ислоҳ деҳ. Вақти ҳар нишона дар миллисония сабт шудааст; пахши Space аз рӯи вақти воридот танҳо як бор баҳогузорӣ шавад, на аз рӯи ҷойи тасвир. Дар таваққуф ҷадвал истад. Садои аслии маҳаллӣ, ҷадвал, хол ва клавиатура бетағйир монанд. Ҳудуди қабул ва ҷуброни таъхир ҳоло муайян нашудаанд."
 ```
+
+## Plan a resident's daily routine
+
+In a pixel village, an ordinary shopkeeper can leave home, walk to the
+shop, and open it only after arrival. Describe a routine in game time,
+not wall-clock time. Keep the scheduled destination, active task, actual
+location and shop availability separate. A character delayed by a closed
+gate should wait at the gate, not teleport to the shop at opening time.
+This example leaves offscreen movement, skipped time and missed-task
+recovery beyond waiting undecided. Preserve the existing day clock,
+pause policy and conversation system.
+
+```sh
+pixelforge brief --kind feature --controls undecided --profile scene-flow --format markdown --prompt "Plan an ordinary shopkeeper routine for my existing pixel village: leave home at 07:00 game time, walk to the shop and open only on arrival. If the gate blocks the route, wait there and continue walking when it opens; never teleport. Pause freezes the game clock and walking. Leave offscreen movement and time jumps undecided; preserve conversations."
+pixelforge plan --preview --prompt "Plan an ordinary shopkeeper routine for my existing pixel village: leave home at 07:00 game time, walk to the shop and open only on arrival. If the gate blocks the route, wait there and continue walking when it opens; never teleport. Pause freezes the game clock and walking. Leave offscreen movement and time jumps undecided; preserve conversations."
+```
+
+On versions whose planning template explicitly handles NPC routines,
+review how it separates the schedule from actual state. With an older
+template, keep all constraints in the prompt. Neither command implements
+a navigation system or checks an existing scene. The preview does not
+contact a provider; a later model request may incur costs.
+
+Before accepting an implementation, keep these verification tasks open:
+
+- [ ] At 06:59 the resident is at home; crossing 07:00 starts the route once.
+- [ ] A blocked gate interrupts walking without opening the shop. After it opens, the resident walks the remaining route and opens the shop on arrival.
+- [ ] Pausing during the route freezes both time and movement; resuming continues from the same location.
+- [ ] Return to the scene after leaving; compare the observed state against the explicitly agreed offscreen policy. Leave this check open until that policy is decided.
+
+### Тоҷикӣ: реҷаи ҳаррӯзаи сокин
+
+Вақти бозиро аз вақти воқеӣ ҷудо кунед. Фурӯшанда соати 07:00 аз хона
+барояд, аммо мағоза танҳо баъди расидан кушода шавад. Агар дарвоза баста
+бошад, дар назди он истад. Ҳангоми таваққуф соат ва ҳаракат қатъ шаванд.
+Қоидаи ҳаракати берун аз экран ва гузариши вақт ҳоло муайян нест.
+Фармонҳо танҳо нақша ва пешнамоиш медиҳанд, на санҷиши бозӣ.
+
+```sh
+pixelforge brief --kind feature --controls undecided --profile scene-flow --lang tg --format markdown --prompt "Барои деҳаи пикселии мавҷуда реҷаи фурӯшандаро тарҳрезӣ кун: соати 07:00 бо вақти бозӣ аз хона барояд, пиёда ба мағоза равад ва танҳо баъди расидан онро кушояд. Агар дарвоза баста бошад, интизор шавад ва баъди кушодан роҳро давом диҳад; ногаҳон ҷой иваз накунад. Дар таваққуф соат ва ҳаракат истанд. Ҳаракати берун аз экран ва гузариши вақт ҳоло муайян нестанд; гуфтугӯҳо ҳифз шаванд."
+pixelforge plan --preview --prompt "Барои деҳаи пикселии мавҷуда реҷаи фурӯшандаро тарҳрезӣ кун: соати 07:00 бо вақти бозӣ аз хона барояд, пиёда ба мағоза равад ва танҳо баъди расидан онро кушояд. Агар дарвоза баста бошад, интизор шавад ва баъди кушодан роҳро давом диҳад; ногаҳон ҷой иваз накунад. Дар таваққуф соат ва ҳаракат истанд. Ҳаракати берун аз экран ва гузариши вақт ҳоло муайян нестанд; гуфтугӯҳо ҳифз шаванд."
+```
