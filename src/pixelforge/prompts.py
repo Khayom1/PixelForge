@@ -78,6 +78,14 @@ _GAME_RULES = """## Game state, timing, and input checks
   intended collision shape and preserve the existing movement model unless a change is stated.
   Plan relevant start/stop, wall or platform edge, and simultaneous-input checks. Leave
   acceleration, collision tolerance and other unspecified values as proposals.
+- When rhythm or beat-timed gameplay is requested, distinguish the authored event timeline
+  from rendered animation and the actual input timestamp. Define the requested time units,
+  hit-window boundaries, and one judgment per event; a repeated press must not score the
+  same event twice. Preserve the stated chart, scoring, controls, and pause rules. Leave
+  unspecified timing windows, calibration offsets, and unmatched-input policy open.
+  Plan checks just inside and outside a hit window, repeated input, pause/resume, and
+  the final event. Use only original or authorized audio if audio is requested; do not
+  add a soundtrack or rhythm mechanics to unrelated games or claim timing tests ran.
 - When one-way platforms or drop-through surfaces are requested, distinguish the solid
   side from the permitted crossing direction and preserve existing collision layers.
   Define the required approach and contact state, so an actor can cross only from the

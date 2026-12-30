@@ -346,7 +346,7 @@ redirection, supported-version checks and exit codes.
 Explore [first steps in all 15 languages](docs/FIRST_STEPS.md) and the
 [complete localized planning examples](docs/AGENT_WORKFLOW.md). For existing-game fixes, start with
 [save compatibility planning](docs/SAVE_PLANNING.md),
-[timing and pause planning](docs/TIMING_PLANNING.md), or
+[timing, pause, and rhythm planning](docs/TIMING_PLANNING.md), or
 [repairing touch selection after scrolling](docs/AGENT_WORKFLOW.md#repair-touch-selection-after-scrolling). For repeated completion or incorrect retry, use the [level progression recipe](docs/PROGRESSION_PLANNING.md). For generated puzzles, see the
 [reproducible layout planning recipe](docs/PROCEDURAL_LAYOUT_PLANNING.md). For pickup or item-count bugs,
 see [inventory planning](docs/INVENTORY_PLANNING.md). For repeated conversation choices, see the
