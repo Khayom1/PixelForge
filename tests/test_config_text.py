@@ -156,6 +156,13 @@ def test_unknown_fields_and_details_are_never_echoed(language):
     assert len([line for line in result.splitlines() if line.startswith("  PIXELFORGE_")]) == 4
 
 
+_STEP_LIMIT_CUES = {
+    "en": "up to", "tg": "то", "ru": "до", "uz": "ko‘pi bilan", "tr": "en fazla",
+    "es": "hasta", "fr": "jusqu’à", "de": "bis zu", "pt": "até", "it": "fino a",
+    "id": "hingga", "az": "ən çox", "zh": "最多允许", "hi": "अधिकतम", "ja": "最大",
+}
+
+
 @pytest.mark.parametrize("language", CONFIG_TEXT_LANGUAGES)
 def test_canonical_step_counts_are_recognized(language):
     for count in range(1, 33):
@@ -164,6 +171,7 @@ def test_canonical_step_counts_are_recognized(language):
         text = render_config_text(sample, language)
         line = next(line for line in text.splitlines() if line.startswith("  PIXELFORGE_MAX_STEPS"))
         assert f" {count} " in line
+        assert f"{_STEP_LIMIT_CUES[language]} {count} " in line
 
 
 @pytest.mark.parametrize("args", [["--lang", "unsupported"], ["--lang"], ["--workspace", "example"]])
