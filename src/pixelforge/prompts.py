@@ -319,8 +319,13 @@ _GAME_RULES = """## Game state, timing, and input checks
   Do not introduce effects or new settings in unrelated games, or claim visual tests ran.
 - If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
-  and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
-  frame boundaries, transitions and completion without adding unrelated animations.
+  and art constraints; leave unspecified frame counts and sizes open. Keep the frame anchor
+  stable across poses so a sprite change does not shift its collision shape or position.
+  Start an animation on the intended state transition, not on every update while the state
+  remains unchanged. If a one-shot completion changes gameplay, process that completion once
+  and distinguish interruption from completion; leave unspecified priorities and cancellation
+  rules open. Propose checks for correct frame boundaries, transitions, interruption and
+  completion without adding unrelated animations or claiming runtime animation tests.
 - Propose visual acceptance checks at the requested viewport sizes: crisp sprite edges, consistent
   pixel scale and palette, and readable HUD/controls. A plan for these checks is not a claim that
   they have run.
