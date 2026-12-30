@@ -82,3 +82,36 @@ or actual navigation test.
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар харитаи пикселии 2D ҳаракати боғбонро ба гулзори интихобшуда ба нақша гир. Монеаҳо, суръат ва идоракунии пешинаро нигоҳ дор. Ҳангоми баста шудани роҳ қаҳрамон ногаҳон ба макон наравад ва беохир такрор накунад; арзиши роҳ ва қоидаи барқароршавиро номуайян гузор."
 pixelforge plan --preview --prompt "Дар харитаи пикселии 2D ҳаракати боғбонро ба гулзори интихобшуда ба нақша гир. Монеаҳо, суръат ва идоракунии пешинаро нигоҳ дор. Ҳангоми баста шудани роҳ қаҳрамон ногаҳон ба макон наравад ва беохир такрор накунад; арзиши роҳ ва қоидаи барқароршавиро номуайян гузор."
 ```
+
+## Plan a read-only minimap without changing gameplay
+
+In an existing pixel-art garden maze, the requested map overlay shows
+discovered areas and the gardener's recorded location. Define how logical
+world positions map to the small display; the view is not a second source
+of player position or progression. A read-only marker does not move the
+gardener. Preserve the existing pause policy and controls. Leave marker
+categories, zoom and discovery persistence open until specified.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan a read-only minimap overlay in my existing 2D pixel garden maze. Display only discovered areas and the gardener's current location. Preserve map bounds, pause behavior and controls; closing the overlay must not move the character. Leave zoom, refresh cadence and discovery persistence undecided."
+pixelforge plan --preview --prompt "Plan a read-only minimap overlay in my existing 2D pixel garden maze. Display only discovered areas and the gardener's current location. Preserve map bounds, pause behavior and controls; closing the overlay must not move the character. Leave zoom, refresh cadence and discovery persistence undecided."
+```
+
+- [ ] A position at each map edge appears in its intended scaled location.
+- [ ] Undiscovered areas remain hidden according to the stated rules.
+- [ ] A changed scene shows the correct scene and location, not stale markers.
+- [ ] Closing the overlay preserves game state and does not pass input into gameplay.
+
+These are proposed map checks, not a generated minimap or verified
+runtime behavior.
+
+### Тоҷикӣ: харитаи хурди танҳо барои дидан
+
+Дар харитаи хурд танҳо минтақаҳои кашфшуда ва ҷойи ҷории боғбонро
+нишон диҳед. Нишонаҳо набояд ҷойгиршавӣ ё пешрафти бозиро дигар
+кунанд. Қоидаҳои таваққуф ва идоракуниро нигоҳ доред.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар бозии пикселии боғ харитаи хурди танҳо барои диданро ба нақша гир. Танҳо ҷойҳои кашфшуда ва ҷойи ҳозираи боғбонро нишон деҳ. Ҳудуди харита, таваққуф ва идоракуниро нигоҳ дор; бастани харита қаҳрамонро ҳаракат надиҳад. Масштаб, вақти навсозӣ ва нигоҳдории ҷойҳои кашфшударо номуайян гузор."
+pixelforge plan --preview --prompt "Дар бозии пикселии боғ харитаи хурди танҳо барои диданро ба нақша гир. Танҳо ҷойҳои кашфшуда ва ҷойи ҳозираи боғбонро нишон деҳ. Ҳудуди харита, таваққуф ва идоракуниро нигоҳ дор; бастани харита қаҳрамонро ҳаракат надиҳад. Масштаб, вақти навсозӣ ва нигоҳдории ҷойҳои кашфшударо номуайян гузор."
+```

@@ -118,12 +118,19 @@ def test_raw_backslash_is_not_a_valid_endpoint_separator(url, monkeypatch, capsy
     assert report["ok"] is False
     endpoint = next(row for row in report["checks"] if row["setting"] == "PIXELFORGE_BASE_URL")
     assert endpoint["ok"] is False
-    assert "absolute HTTP(S) URL" in endpoint["detail"]
+    from pixelforge.config_text import _ENDPOINT_SEPARATOR_BAD
+
+    assert endpoint["detail"] == (
+        "PIXELFORGE_BASE_URL must use forward slashes (/) for URL separators, not raw backslashes."
+    )
+    assert set(_ENDPOINT_SEPARATOR_BAD) == set(CONFIG_TEXT_LANGUAGES)
     assert "fixture.invalid" not in str(report)
     for language in CONFIG_TEXT_LANGUAGES:
         rendered = render_config_text(report, language)
         assert "fixture.invalid" not in rendered
-        assert "HTTP(S)" in rendered
+        row = next(line for line in rendered.splitlines() if line.startswith("  PIXELFORGE_BASE_URL "))
+        assert row.endswith(_ENDPOINT_SEPARATOR_BAD[language])
+        assert "(/)" in row
 
     def forbidden(*args, **kwargs):
         pytest.fail("Invalid URI separators must not initialize a provider")
@@ -135,5 +142,5 @@ def test_raw_backslash_is_not_a_valid_endpoint_separator(url, monkeypatch, capsy
             cli.main()
         assert error.value.code == 1
         output = capsys.readouterr()
-        assert not output.out and "absolute HTTP(S) URL" in output.err
+        assert not output.out and "forward slashes (/)" in output.err
         assert "fixture.invalid" not in output.err

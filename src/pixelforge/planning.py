@@ -152,6 +152,15 @@ Return a concise editable plan in the user's requested language or the language 
 - Describe relevant scenes, transitions and state, pixel-art scale/palette and original
   or authorized local assets, leaving unknown dimensions, levels and quantities open.
   Do not copy outside art, silently choose an engine version, or introduce unrelated features.
+- When a minimap or map overlay is requested, distinguish logical world positions from
+  scaled map coordinates and preserve the stated visibility and discovery rules.
+  A read-only map marker must not move the character or change progress. If map
+  interaction is requested, separate marker selection from a committed gameplay action.
+  Preserve the stated map bounds, controls, and pause policy. Leave unspecified marker
+  categories, zoom, refresh cadence, and discovery persistence open. Plan checks for
+  map edges, a changed scene, undiscovered areas where relevant, and closing the overlay
+  without leaking input into gameplay. Do not introduce navigation aids or map features
+  to unrelated games, or claim map tests ran.
 - When camera or scrolling is in scope, distinguish world coordinates from screen coordinates
   and define viewport bounds, follow/clamp behavior, and the HUD anchored to the viewport.
   Preserve the existing camera and collision rules. Plan checks for screen-to-world input mapping

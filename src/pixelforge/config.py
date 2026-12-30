@@ -83,7 +83,12 @@ class Settings:
             )
         except (ValueError, TypeError):
             valid_url = False
-        if not valid_url:
+        if isinstance(self.base_url, str) and "\\" in self.base_url:
+            yield (
+                "PIXELFORGE_BASE_URL",
+                "PIXELFORGE_BASE_URL must use forward slashes (/) for URL separators, not raw backslashes.",
+            )
+        elif not valid_url:
             yield (
                 "PIXELFORGE_BASE_URL",
                 (
