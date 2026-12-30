@@ -254,6 +254,16 @@ class OpenAICompatibleProvider:
                 ))
                 if reply.tool_calls:
                     raise ProviderError("Bounded chat probe returned unexpected tool calls.")
+                # JSON may contain isolated surrogate escapes even when the
+                # transport bytes are valid UTF-8. A probe has no runtime
+                # text validation after this point, so reject invalid text
+                # before claiming the endpoint accepted a usable response.
+                try:
+                    reply.content.encode("utf-8")
+                    if reply.finish_reason is not None:
+                        reply.finish_reason.encode("utf-8")
+                except UnicodeEncodeError:
+                    raise ProviderError("Bounded chat probe returned invalid UTF-8 text.") from None
                 chat_ok = True
                 diagnostics.append("/chat/completions accepted a bounded probe.")
             except ProviderError as exc:
