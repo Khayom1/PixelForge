@@ -198,6 +198,16 @@ Return a concise editable plan in the user's requested language or the language 
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
   and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
   frame boundaries, transitions and completion without adding unrelated animations.
+- When named doorways or scene-to-scene travel are requested, identify the source trigger,
+  destination scene and intended arrival position. Separate a requested transition from a
+  committed scene change; validate the destination and arrival before discarding source state.
+  If the destination is blocked or unavailable, preserve the current scene and progress unless
+  the stated rules require a different recovery. Resolve one eligible transition once, and
+  release stale input so arriving on another trigger does not immediately travel back.
+  Preserve existing scene-specific and shared state. Leave unspecified loading, return-route
+  and blocked-arrival policies open. Plan checks for valid arrival, repeated input, missing
+  destination, and returning where requested. Do not add travel or new scenes to unrelated games,
+  or claim scene transition tests ran.
 - When level progression or scoring is in scope, state the completion and retry conditions,
   score changes, any carried session state, and the existing progression order.
   A completion event must advance exactly once according to the game's stated rules.

@@ -153,3 +153,39 @@ rule rather than being inferred from this example.
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар муаммои пикселии 2D як лавҳаи фишорӣ ва дарвозаи чӯбии мавҷударо ба нақша гир. Дарвоза то вақте кушода бошад, ки қуттӣ ё боғбон рӯи лавҳа аст. Агар яке аз ду объект дур шавад, дарвоза баста нашавад. Монеаҳо, идоракунӣ ва қоидаи такрори бозиро нигоҳ дор; бастан ҳангоми монеа ва вақти барқароршавиро номуайян гузор."
 pixelforge plan --preview --prompt "Дар муаммои пикселии 2D як лавҳаи фишорӣ ва дарвозаи чӯбии мавҷударо ба нақша гир. Дарвоза то вақте кушода бошад, ки қуттӣ ё боғбон рӯи лавҳа аст. Агар яке аз ду объект дур шавад, дарвоза баста нашавад. Монеаҳо, идоракунӣ ва қоидаи такрори бозиро нигоҳ дор; бастан ҳангоми монеа ва вақти барқароршавиро номуайян гузор."
 ```
+
+## Plan travel between existing scenes without losing progress
+
+A doorway in a pixel-art garden leads to an existing greenhouse. Identify
+the source trigger, destination scene and intended arrival marker. Validate
+the arrival before committing the transition; preserve the source scene
+and collected items if the destination is unavailable. A held input
+must not immediately trigger the return doorway. Leave loading visuals,
+blocked-arrival recovery and return policy undecided until specified.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan travel from the garden doorway to the existing greenhouse in my 2D pixel game. Validate the arrival marker before changing scenes. Keep the current scene and collected items if the destination is unavailable. A held action must not immediately trigger the return doorway. Preserve existing controls; leave loading visuals and blocked-arrival recovery undecided."
+pixelforge plan --preview --prompt "Plan travel from the garden doorway to the existing greenhouse in my 2D pixel game. Validate the arrival marker before changing scenes. Keep the current scene and collected items if the destination is unavailable. A held action must not immediately trigger the return doorway. Preserve existing controls; leave loading visuals and blocked-arrival recovery undecided."
+```
+
+- [ ] One eligible doorway activation commits a valid arrival once.
+- [ ] An absent destination or invalid arrival leaves the current scene and progress intact.
+- [ ] A held action does not immediately repeat travel or trigger a return.
+- [ ] Returning, if supported, preserves the agreed scene-local and shared state.
+
+These checks are proposed, not an implemented scene transition or runtime
+test. The offline preview displays the prompt intended for a model; it
+does not load scenes or verify a running game.
+
+### Тоҷикӣ: гузариш байни саҳнаҳои мавҷуда
+
+Дарвозаи боғ, саҳнаи гармхона ва нуқтаи воридшавиро муайян кунед.
+Пеш аз иваз кардани саҳна ҷойи воридшавиро санҷед. Агар макони
+мақсад дастнорас бошад, саҳнаи ҷорӣ ва ашёи ҷамъшуда нигоҳ дошта
+шаванд. Тугмаи нигоҳдошташуда набояд гузариши баръаксро фавран
+фаъол кунад.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар бозии пикселии 2D гузаришро аз дарвозаи боғ ба гармхонаи мавҷуда ба нақша гир. Пеш аз иваз кардани саҳна нуқтаи воридшавиро санҷ. Агар макони мақсад дастнорас бошад, саҳнаи ҷорӣ ва ашёи ҷамъшударо нигоҳ дор. Тугмаи нигоҳдошташуда гузариши баръаксро фавран фаъол накунад. Идоракуниро нигоҳ дор; намуди боркунӣ ва барқароршавиро ҳангоми баста будани нуқтаи воридшавӣ номуайян гузор."
+pixelforge plan --preview --prompt "Дар бозии пикселии 2D гузаришро аз дарвозаи боғ ба гармхонаи мавҷуда ба нақша гир. Пеш аз иваз кардани саҳна нуқтаи воридшавиро санҷ. Агар макони мақсад дастнорас бошад, саҳнаи ҷорӣ ва ашёи ҷамъшударо нигоҳ дор. Тугмаи нигоҳдошташуда гузариши баръаксро фавран фаъол накунад. Идоракуниро нигоҳ дор; намуди боркунӣ ва барқароршавиро ҳангоми баста будани нуқтаи воридшавӣ номуайян гузор."
+```

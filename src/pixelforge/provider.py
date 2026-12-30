@@ -12,7 +12,7 @@ from ipaddress import ip_address
 from typing import Any
 from urllib.parse import urlsplit
 
-from .config import model_name_error
+from .config import model_name_error, model_timeout_error
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 
@@ -195,6 +195,9 @@ class OpenAICompatibleProvider:
             error = model_name_error(self.model)
             if error is not None:
                 raise ProviderError(error)
+        timeout_error = model_timeout_error(self.timeout_seconds)
+        if timeout_error is not None:
+            raise ProviderError(timeout_error)
         diagnostics: list[str] = []
         models_ok = False
         chat_ok = False
@@ -270,6 +273,9 @@ class OpenAICompatibleProvider:
         error = model_name_error(self.model)
         if error is not None:
             raise ProviderError(error)
+        timeout_error = model_timeout_error(self.timeout_seconds)
+        if timeout_error is not None:
+            raise ProviderError(timeout_error)
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
         if tools:
             payload.update({"tools": tools, "tool_choice": "auto"})

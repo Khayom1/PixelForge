@@ -1056,3 +1056,44 @@ def test_requested_puzzle_switch_plans_occupancy_and_state_without_repeated_togg
     assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+def test_requested_named_scene_travel_preserves_source_until_valid_arrival(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.planning import PLAN_SYSTEM_PROMPT
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT
+    from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
+
+    for system in (PLAN_SYSTEM_PROMPT, REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT):
+        assert len(system.encode("utf-8")) <= MAX_SYSTEM_PROMPT_BYTES
+        for clause in (
+            "named doorways or scene-to-scene travel",
+            "destination scene and intended arrival position",
+            "validate the destination and arrival before discarding source state",
+            "preserve the current scene and progress",
+            "Resolve one eligible transition once",
+            "release stale input",
+            "Preserve existing scene-specific and shared state",
+            "blocked-arrival policies open",
+            "Do not add travel or new scenes to unrelated games",
+            "or claim scene transition tests ran",
+        ):
+            assert clause in system
+    prompt = (
+        "Plan a fix for our existing pixel garden. The named shed door leads to the "
+        "shed entrance; its exit returns to the garden path. Preserve collected flowers "
+        "and the existing camera and controls. Holding the action key must not travel "
+        "twice. If the shed destination is missing, leave the garden active. "
+        "The blocked-arrival policy is undecided. No new scenes or saving."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
