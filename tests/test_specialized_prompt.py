@@ -106,6 +106,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
         (
             (
+                "Plan a replayable touch tutorial for my existing flower garden game. "
+                "Teach watering using the Water icon, let players skip to the current stage, "
+                "and preserve existing scores and saves. Do not add a reward or a new menu."
+            ),
+            ("Water icon", "skip to the current stage", "preserve existing scores and saves"),
+        ),
+        (
+            (
                 "Plan a one-way wooden garden platform that allows jumping up and landing from above. "
                 "Keep solid floors, leave drop-through input undecided and do not edit files."
             ),
@@ -118,7 +126,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
         "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
-        "procedural-puzzle-solvability", "turn-based-action-scope", "one-way-platform-scope",
+        "procedural-puzzle-solvability", "turn-based-action-scope", "tutorial-replay-scope", "one-way-platform-scope",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -180,6 +188,11 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "or shape cue", "when effects", "Do not add unrelated overlays, effects, or controls",
         "visible keyboard focus where relevant", "reachable touch controls",
         "Do not claim screen-reader or device tests were performed",
+        "When a tutorial or first-play onboarding is requested", "entry and completion",
+        "from normal progression", "must not grant normal rewards",
+        "where normal play resumes", "preserve existing progress and save behavior",
+        "completion or persistence policies open", "blocked input, repeated completion",
+        "tutorials, persistence, or new menus in unrelated requests",
     ):
         assert rule in rules
     assert "## Game state, timing, and input checks" in rules
