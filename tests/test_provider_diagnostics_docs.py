@@ -576,3 +576,67 @@ def test_documented_invalid_unicode_reply_rejects_batch_offline(monkeypatch, cap
         assert result.err == "PixelForge error: " + diagnostic + "\n"
         assert not (workspace / "fixture.txt").exists()
         assert calls == [("POST", "https://fixture.invalid/v1/chat/completions")]
+
+
+def test_invalid_unicode_probe_diagnostic_keeps_model_list_independent(monkeypatch, capsys):
+    import inspect
+    import socket
+    import sys
+
+    import pytest
+
+    from pixelforge import cli
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    diagnostic = "Bounded chat probe returned invalid UTF-8 text."
+    for phrase in (
+        "/chat/completions unavailable: " + diagnostic,
+        "content or finish reason",
+        "The model-list result remains independent",
+        "Older revisions may report that this malformed\nprobe succeeded.",
+        "Valid non-English text",
+        "no tools run and no request is automatically repeated",
+        "potentially billable",
+    ):
+        assert phrase in doc
+    newer = diagnostic in inspect.getsource(OpenAICompatibleProvider.discover_capabilities)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Synthetic fixture must not use the network")
+
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    invalid = "private-fixture" + chr(0xD800)
+    for content, reason in ((invalid, "length"), ("x", invalid), ("Салом", "length")):
+        calls = []
+
+        def scripted(request, timeout, calls=calls, content=content, reason=reason):
+            calls.append((request.get_method(), request.full_url))
+            assert not request.has_header("Authorization")
+            if request.full_url.endswith("/models"):
+                return io.BytesIO(b'{"data":[{"id":"fixture-model"}]}')
+            assert json.loads(request.data)["max_tokens"] == 1
+            return io.BytesIO(json.dumps({"choices": [
+                {"finish_reason": reason, "message": {"content": content}},
+            ]}).encode("utf-8"))
+
+        monkeypatch.setattr("urllib.request.urlopen", scripted)
+        monkeypatch.setattr(sys, "argv", ["pixelforge", "diagnose"])
+        cli.main()
+        output = capsys.readouterr()
+        result = json.loads(output.out)
+        assert result["models"] is True
+        assert result["model_ids"] == ["fixture-model"]
+        assert result["chat_completions"] is (not newer or content != invalid and reason != invalid)
+        if newer and (content == invalid or reason == invalid):
+            assert result["diagnostics"][-1] == "/chat/completions unavailable: " + diagnostic
+        assert output.err == "" and "private-fixture" not in output.out
+        assert calls == [
+            ("GET", "https://fixture.invalid/v1/models"),
+            ("POST", "https://fixture.invalid/v1/chat/completions"),
+        ]
