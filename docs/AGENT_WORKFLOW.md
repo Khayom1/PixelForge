@@ -665,6 +665,18 @@ partial output or execution. This affects display only; it does not change
 the request sent to the configured model or certify its content. Older
 builds may reject CRLF replies; check your installed source version.
 
+Newer revisions also reject explicit bidirectional formatting controls
+(U+202A–U+202E and U+2066–U+2069) in a returned plan, because those invisible
+characters can reorder the displayed text. Ordinary right-to-left letters,
+combining marks and mixed-script text are preserved. This is a display
+validation error, not a language restriction. The configured model request
+has already occurred; the rejected reply is not printed or retried.
+If PixelForge reports this error, review the provider's output settings before
+deciding whether to make another request. The offline brief's canonical
+JSON instead preserves the decoded request, while its Markdown display
+shows explicit formatting controls as visible escapes. Check the installed
+revision: older planning builds may not reject these controls.
+
 Carry only the decisions you approve into the next local setup or explicit
 workspace request. Do not automatically feed the entire model reply back to
 a model as instructions. For a separate text-only, mock-only regression of
