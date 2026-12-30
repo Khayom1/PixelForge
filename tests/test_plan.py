@@ -182,6 +182,11 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "When inventory, pickups, or consumable items are requested",
             "inventory exactly once", "full and empty inventory", "duplicate input",
             "Do not add inventory or saving",
+            "When a minimap or map overlay is requested", "scaled map coordinates",
+            "stated visibility and discovery rules", "must not move the character",
+            "separate marker selection from a committed gameplay action",
+            "refresh cadence, and discovery persistence open", "closing the overlay",
+            "Do not introduce navigation aids or map features",
             "When pathfinding for benign 2D characters is requested", "logical walkable cells or waypoints",
             "blocked or unreachable destination", "replanning cadence and arrival tolerance open",
             "a changed obstacle", "Do not introduce pathfinding or new NPC behavior",
@@ -861,6 +866,34 @@ def test_benign_pathfinding_plan_preserves_walkability_and_open_recovery(
         "Plan a gardener character walking to a requested flower bed on our existing "
         "2D pixel garden map. Respect its existing cell boundaries, walking speed and "
         "blocked paths. Leave the route cost, diagonal movement and retry policy open."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_requested_minimap_keeps_read_only_markers_and_discovery_scoped(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
+
+    for clause in (
+        "scaled map coordinates", "stated visibility and discovery rules",
+        "must not move the character", "closing the overlay",
+        "Do not introduce navigation aids or map features",
+    ):
+        assert clause in REVIEW_SYSTEM_PROMPT
+    prompt = (
+        "Plan a read-only pixel map overlay for our existing garden maze. Show "
+        "only discovered areas and the gardener's current location. Keep the "
+        "existing controls, level boundaries and pause behavior. Leave zoom, "
+        "marker categories and persistence undecided. Closing it must not move "
+        "the gardener or advance any game state."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
