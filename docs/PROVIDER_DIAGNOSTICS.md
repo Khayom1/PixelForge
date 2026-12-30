@@ -341,7 +341,8 @@ valid UTF-8 text. Newer agent runtimes distinguish these fixed diagnostics:
 | --- | --- |
 | `Prompt is not valid UTF-8 text.` | Local request, before provider initialization. |
 | `System prompt must be valid UTF-8 text.` | Direct runtime system prompt, before provider use. |
-| `Model response content is not valid UTF-8.` | Received model message content. |
+| `Provider reply content is not valid UTF-8 text.` | Built-in provider completion, before returning malformed content to its caller. |
+| `Model response content is not valid UTF-8.` | Runtime guard for a received model message from a provider without the earlier check. |
 | `Planning reply is not valid UTF-8 text.` | Text-only planning reply, including a direct custom provider reply. |
 | `Model returned a tool call ID that is not valid UTF-8.` | Received tool identifier. |
 | `Model returned a tool name that is not valid UTF-8.` | Received function name. |
@@ -359,7 +360,11 @@ For a text-only `plan` reply, isolated high or low surrogate escapes
 can survive JSON decoding even when the transport itself is valid.
 Recent revisions reject this content with the fixed planning diagnostic
 above, without exposing the invalid text, presenting a partial plan,
-or making another request. Older revisions may instead raise a generic
+or making another request. A newer built-in provider rejects it earlier
+with its own fixed content diagnostic, even if the reply contains tool
+calls. Valid multilingual text and correctly paired surrogate escapes
+remain unchanged. An injected custom provider may still reach the
+separate planning or runtime guard. Older revisions may instead raise a generic
 encoding exception. Validate using a synthetic reply to the same local
 planner, not a live model. This does not establish provider quality or
 endpoint availability, and no project files or tools are involved.

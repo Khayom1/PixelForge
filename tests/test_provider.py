@@ -1134,3 +1134,39 @@ def test_completion_rejects_invalid_unicode_finish_metadata(monkeypatch):
         provider.complete([], [])
     assert "private" not in str(failure.value)
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("codepoint", [0xD800, 0xDFFF])
+@pytest.mark.parametrize("with_call", [False, True])
+def test_direct_completion_rejects_invalid_reply_content(monkeypatch, codepoint, with_call):
+    calls = []
+    message = {"content": "private-fixture" + chr(codepoint)}
+    if with_call:
+        message["tool_calls"] = [{"id": "fixture", "type": "function",
+                                  "function": {"name": "list_project_files", "arguments": "{}"}}]
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(json.dumps({"choices": [{"message": message}]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match="Provider reply content is not valid UTF-8 text") as failure:
+        provider.complete([], [])
+    assert str(failure.value) == "Provider reply content is not valid UTF-8 text."
+    assert failure.value.__suppress_context__
+    assert len(calls) == 1
+
+
+def test_direct_completion_preserves_valid_multilingual_surrogate_pair(monkeypatch):
+    content = "Нақшаи боғ 日本語 🌳"
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(json.dumps({"choices": [{"message": {"content": content}}]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete([], []).content == content
+    assert len(calls) == 1
