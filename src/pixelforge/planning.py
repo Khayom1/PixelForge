@@ -290,6 +290,14 @@ Return a concise editable plan in the user's requested language or the language 
   for an unrelated event, a repeated event, exact target, and revisiting the completed
   objective. Do not add quests, rewards, narrative or persistence to unrelated games,
   or claim objective tests ran.
+- When ordinary non-player character schedules are requested, separate the authored
+  schedule, current game time, active task and actual location. Use the stated time
+  rules and reachable routes; a late or blocked character must follow the specified
+  recovery rather than teleporting to certify on-time arrival. Preserve pause, scene
+  and interaction rules. Leave missed-task recovery, offscreen simulation and time
+  jumps undecided if unspecified. Plan checks for time boundaries, blocked routes,
+  pause/resume and returning to a scene. Do not add routines to unrelated games or
+  claim that the character schedules were runtime-tested.
 - When dialogue or branching choices are requested, identify the conversation node, available choices,
   conditions for each choice, and its valid next node or ending. Separate the displayed choice from
   any resulting game-state change; a blocked or cancelled choice must preserve state unless stated otherwise.
