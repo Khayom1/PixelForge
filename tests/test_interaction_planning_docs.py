@@ -17,9 +17,9 @@ def test_interaction_examples_are_literal_offline_and_unchecked(monkeypatch, cap
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(INTERACTION_PLANNING.md)" in workflow
     assert "(docs/INTERACTION_PLANNING.md)" in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert guide.count("- [ ]") == 5 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 9 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 4
+    assert len(commands) == 8
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -32,9 +32,15 @@ def test_interaction_examples_are_literal_offline_and_unchecked(monkeypatch, cap
     monkeypatch.setattr(cli, "Workspace", forbidden)
     monkeypatch.setattr(cli.Settings, "from_env", forbidden)
     monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
-    for locale, brief, preview in zip(("en", "tg"), commands[::2], commands[1::2]):
+    assert "Plan a benign character route" in guide
+    assert "instead of retrying\nindefinitely" in guide
+    assert "not a running pathfinding implementation" in guide
+    for (locale,kind), brief, preview in zip(
+        (("en","fix"), ("tg","fix"), ("en","feature"), ("tg","feature")),
+        commands[::2], commands[1::2],
+    ):
         assert brief[-1] == preview[-1]
-        assert brief[brief.index("--kind") + 1] == "fix"
+        assert brief[brief.index("--kind") + 1] == kind
         assert brief[brief.index("--controls") + 1] == "both"
         assert brief[brief.index("--profile") + 1] == "scene-flow"
         if locale == "tg":
