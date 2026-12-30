@@ -340,6 +340,25 @@ _MODEL_TEXT_BAD = {
     "ja": "モデル名の先頭と末尾の空白、および無効な制御文字を削除してください。",
 }
 
+# An incomplete or inconsistent projection cannot verify overall setup.
+_SETUP_UNCONFIRMED = {
+    "en": "Local setup status could not be confirmed.",
+    "tg": "Ҳолати танзимоти маҳаллӣ тасдиқ нашуд.",
+    "ru": "Не удалось подтвердить состояние локальных настроек.",
+    "uz": "Mahalliy sozlamalar holatini tasdiqlab bo‘lmadi.",
+    "tr": "Yerel ayarların durumu doğrulanamadı.",
+    "es": "No se pudo confirmar el estado de los ajustes locales.",
+    "fr": "L’état des réglages locaux n’a pas pu être confirmé.",
+    "de": "Der Status der lokalen Einstellungen konnte nicht bestätigt werden.",
+    "pt": "Não foi possível confirmar o estado das definições locais.",
+    "it": "Non è stato possibile confermare lo stato delle impostazioni locali.",
+    "id": "Status pengaturan lokal tidak dapat dikonfirmasi.",
+    "az": "Yerli sazlamaların vəziyyətini təsdiqləmək mümkün olmadı.",
+    "zh": "无法确认本地设置状态。",
+    "hi": "स्थानीय सेटिंग की स्थिति की पुष्टि नहीं हो सकी।",
+    "ja": "ローカル設定の状態を確認できませんでした。",
+}
+
 CONFIG_TEXT_LANGUAGES = tuple(_COPY)
 _SETTINGS = ("PIXELFORGE_MODEL", "PIXELFORGE_BASE_URL", "PIXELFORGE_TIMEOUT", "PIXELFORGE_MAX_STEPS")
 # Only these known messages from check_model_setup may select presentation text.
@@ -369,12 +388,20 @@ _STEPS = {
 
 def render_config_text(result: dict[str, object], language: str) -> str:
     copy = _COPY[language]
-    lines = [copy.title, copy.passed if result.get("ok") is True else copy.failed, ""]
+    lines = [copy.title, _SETUP_UNCONFIRMED[language], ""]
     checks = result.get("checks")
-    rows = {
-        row["setting"]: row for row in checks
-        if isinstance(row, dict) and isinstance(row.get("setting"), str) and row["setting"] in _SETTINGS
-    } if isinstance(checks, list) else {}
+    rows = {}
+    duplicates = set()
+    if isinstance(checks, list):
+        for row in checks:
+            if isinstance(row, dict) and isinstance(row.get("setting"), str) and row["setting"] in _SETTINGS:
+                setting = row["setting"]
+                if setting in rows:
+                    duplicates.add(setting)
+                rows[setting] = row
+    for setting in duplicates:
+        rows.pop(setting, None)
+    recognized_outcomes = []
     for setting in _SETTINGS:
         row = rows.get(setting, {})
         ok, detail = row.get("ok"), row.get("detail")
@@ -399,6 +426,12 @@ def render_config_text(result: dict[str, object], language: str) -> str:
                 message = _ENDPOINT_ESCAPE_BAD[language]
             elif setting == "PIXELFORGE_MAX_STEPS" and ok and detail in _STEPS:
                 message = copy.steps_ok.format(steps=_STEPS[detail])
+        if message == copy.unavailable:
+            status = copy.unknown
+        else:
+            recognized_outcomes.append(ok)
         lines.append(f"  {setting} [{status}] - {message}")
+    if len(recognized_outcomes) == len(_SETTINGS) and result.get("ok") is all(recognized_outcomes):
+        lines[1] = copy.passed if result["ok"] is True else copy.failed
     lines += ["", copy.note]
     return "\n".join(lines)

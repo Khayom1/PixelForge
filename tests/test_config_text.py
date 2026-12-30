@@ -263,3 +263,32 @@ def test_invalid_timeout_guidance_uses_finite_numeric_example(language, value, m
     # The numeric example is valid and never requires a provider request.
     monkeypatch.setenv("PIXELFORGE_TIMEOUT", "2.5")
     assert check_model_setup()["ok"]
+
+@pytest.mark.parametrize("language", CONFIG_TEXT_LANGUAGES)
+def test_incomplete_duplicate_and_conflicting_setup_projections_are_neutral(language, monkeypatch):
+    _fixture(monkeypatch, "valid-default")
+    result = check_model_setup()
+    normal = render_config_text(result, language).splitlines()
+    _fixture(monkeypatch, "invalid-all")
+    failed = render_config_text(check_model_setup(), language).splitlines()
+    checks = result["checks"]
+    scenarios = (
+        {"ok": True, "checks": checks[:-1]},
+        {"ok": True, "checks": [*checks, checks[0]]},
+        {"ok": False, "checks": checks},
+        {"ok": True, "checks": [{**checks[0], "detail": "synthetic-private-value"}, *checks[1:]]},
+        {"ok": 1, "checks": checks},
+    )
+    summaries = set()
+    for scenario in scenarios:
+        text = render_config_text(scenario, language)
+        lines = text.splitlines()
+        summaries.add(lines[1])
+        assert lines[1] not in {normal[1], failed[1]}
+        assert "synthetic-private-value" not in text
+        assert lines[-1] == _NOTES[language]
+    assert len(summaries) == 1
+    duplicate = render_config_text(scenarios[1], language).splitlines()[3]
+    missing = render_config_text({"ok": True, "checks": []}, language).splitlines()[3]
+    unknown_detail = render_config_text(scenarios[3], language).splitlines()[3]
+    assert duplicate == missing == unknown_detail
