@@ -42,7 +42,7 @@ _COPY = {
         "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials."
         " No raw whitespace, control characters, query or fragment.",
         "The timeout is between 1 and 600 seconds.",
-        "Set a timeout between 1 and 600 seconds.",
+        "Enter a finite number of seconds from 1 to 600, for example 2.5 without a unit suffix.",
         "PixelForge allows up to {steps} agent steps per run (supported range: 1-32).",
         "Agent steps must be between 1 and 32.", "Agent steps must be an integer.",
         "The provider was not contacted; credentials and model availability were not checked.",
@@ -58,7 +58,7 @@ _COPY = {
         "Нуқтаи дастрасии танзимшуда шакли дурусти HTTP(S) дорад.",
         "PIXELFORGE_BASE_URL бояд суроғаи мутлақи HTTP(S) бе маълумоти воридшавии дарунсохт бошад."
         " Суроға набояд фосилаи хом, аломатҳои идоракунӣ, дархост ё фрагмент дошта бошад.",
-        "Муҳлати интизорӣ аз 1 то 600 сония аст.", "Муҳлати интизориро аз 1 то 600 сония таъин кунед.",
+        "Муҳлати интизорӣ аз 1 то 600 сония аст.", "Шумораи сонияҳоро бо адади ниҳоӣ аз 1 то 600 нависед, масалан 2.5, бе воҳиди ченак.",
         "PixelForge дар ҳар иҷро то {steps} қадами агентро иҷозат медиҳад (доираи дастгиришаванда: 1–32).",
         "Шумораи қадамҳои агент бояд аз 1 то 32 бошад.",
         "Шумораи қадамҳои агент бояд адади бутун бошад.",
@@ -75,7 +75,7 @@ _COPY = {
         "Настроенная конечная точка имеет ожидаемый формат HTTP(S).",
         "PIXELFORGE_BASE_URL должен быть абсолютным HTTP(S)-адресом без встроенных учётных данных."
         " Без необработанных пробелов, управляющих символов, запроса и фрагмента.",
-        "Время ожидания составляет от 1 до 600 секунд.", "Задайте время ожидания от 1 до 600 секунд.",
+        "Время ожидания составляет от 1 до 600 секунд.", "Введите конечное число секунд от 1 до 600, например 2.5 без обозначения единицы.",
         "PixelForge допускает до {steps} шагов агента за запуск (поддерживаемый диапазон: 1–32).",
         "Количество шагов агента должно быть от 1 до 32.",
         "Количество шагов агента должно быть целым числом.",
@@ -92,7 +92,7 @@ _COPY = {
         "Sozlangan ulanish nuqtasi kutilgan HTTP(S) formatida.",
         "PIXELFORGE_BASE_URL ichki hisob ma’lumotlarisiz mutlaq HTTP(S) URL bo‘lishi kerak."
         " Kodlanmagan bo‘sh joy, boshqaruv belgisi, so‘rov yoki fragment bo‘lmasin.",
-        "Kutish vaqti 1–600 soniya oralig‘ida.", "Kutish vaqtini 1–600 soniya oralig‘ida belgilang.",
+        "Kutish vaqti 1–600 soniya oralig‘ida.", "Soniyalarni 1–600 oralig‘idagi chekli son bilan kiriting, masalan 2.5, o‘lchov birligisiz.",
         "PixelForge har bir ishga tushirishda ko‘pi bilan {steps} agent qadamiga ruxsat beradi (qo‘llanadigan oraliq: 1–32).",
         "Agent qadamlari soni 1–32 oralig‘ida bo‘lishi kerak.",
         "Agent qadamlari soni butun son bo‘lishi kerak.",
@@ -108,7 +108,7 @@ _COPY = {
         "Yapılandırılmış uç nokta beklenen HTTP(S) biçiminde.",
         "PIXELFORGE_BASE_URL, gömülü kimlik bilgisi içermeyen mutlak bir HTTP(S) URL'si olmalıdır."
         " Kodlanmamış boşluk, denetim karakteri, sorgu veya parça içermemelidir.",
-        "Zaman aşımı 1 ile 600 saniye arasında.", "Zaman aşımını 1 ile 600 saniye arasında belirleyin.",
+        "Zaman aşımı 1 ile 600 saniye arasında.", "Saniye cinsinden 1 ile 600 arasında sonlu bir sayı girin; örneğin birim eki olmadan 2.5.",
         "PixelForge her çalıştırmada en fazla {steps} ajan adımına izin verir (desteklenen aralık: 1–32).",
         "Ajan adımı sayısı 1 ile 32 arasında olmalıdır.", "Ajan adımı sayısı tam sayı olmalıdır.",
         "Sağlayıcıya bağlanılmadı; kimlik bilgileri ve modelin kullanılabilirliği denetlenmedi.",
@@ -125,7 +125,7 @@ _COPY = {
         "PIXELFORGE_BASE_URL debe ser una URL HTTP(S) absoluta sin credenciales incrustadas."
         " Sin espacios sin codificar, caracteres de control, consulta ni fragmento.",
         "El tiempo de espera está entre 1 y 600 segundos.",
-        "Configure un tiempo de espera entre 1 y 600 segundos.",
+        "Introduzca un número finito de segundos entre 1 y 600, por ejemplo 2.5 sin sufijo de unidad.",
         "PixelForge permite hasta {steps} pasos del agente por ejecución (intervalo admitido: 1–32).",
         "Los pasos del agente deben estar entre 1 y 32.", "Los pasos del agente deben ser un número entero.",
         "No se contactó con el proveedor; no se comprobaron credenciales ni disponibilidad del modelo.",
@@ -142,7 +142,7 @@ _COPY = {
         "PIXELFORGE_BASE_URL doit être une URL HTTP(S) absolue sans identifiants intégrés."
         " Sans espaces non encodés, caractères de contrôle, requête ni fragment.",
         "Le délai d’attente est compris entre 1 et 600 secondes.",
-        "Définissez un délai d’attente entre 1 et 600 secondes.",
+        "Saisissez un nombre fini de secondes entre 1 et 600, par exemple 2.5 sans suffixe d’unité.",
         "PixelForge autorise jusqu’à {steps} étapes d’agent par exécution (plage prise en charge : 1–32).",
         "Le nombre d’étapes de l’agent doit être compris entre 1 et 32.",
         "Le nombre d’étapes de l’agent doit être un entier.",
@@ -161,7 +161,7 @@ _COPY = {
         "PIXELFORGE_BASE_URL muss eine absolute HTTP(S)-URL ohne eingebettete Zugangsdaten sein."
         " Ohne unkodierten Leerraum, Steuerzeichen, Abfrage oder Fragment.",
         "Die Zeitüberschreitung liegt zwischen 1 und 600 Sekunden.",
-        "Legen Sie eine Zeitüberschreitung zwischen 1 und 600 Sekunden fest.",
+        "Geben Sie eine endliche Sekundenanzahl von 1 bis 600 ein, zum Beispiel 2.5 ohne Einheitenzusatz.",
         "PixelForge erlaubt bis zu {steps} Agentenschritte pro Durchlauf (unterstützter Bereich: 1–32).",
         "Die Anzahl der Agentenschritte muss zwischen 1 und 32 liegen.",
         "Die Anzahl der Agentenschritte muss eine ganze Zahl sein.",
@@ -178,7 +178,7 @@ _COPY = {
         "O ponto de acesso configurado tem o formato HTTP(S) esperado.",
         "PIXELFORGE_BASE_URL deve ser um URL HTTP(S) absoluto sem credenciais incorporadas."
         " Sem espaços não codificados, caracteres de controlo, consulta ou fragmento.",
-        "O tempo limite está entre 1 e 600 segundos.", "Defina um tempo limite entre 1 e 600 segundos.",
+        "O tempo limite está entre 1 e 600 segundos.", "Introduza um número finito de segundos entre 1 e 600, por exemplo 2.5 sem sufixo de unidade.",
         "O PixelForge permite até {steps} passos do agente por execução (intervalo suportado: 1–32).",
         "O número de passos do agente deve estar entre 1 e 32.",
         "O número de passos do agente deve ser um número inteiro.",
@@ -194,7 +194,7 @@ _COPY = {
         "L’endpoint configurato ha il formato HTTP(S) previsto.",
         "PIXELFORGE_BASE_URL deve essere un URL HTTP(S) assoluto senza credenziali incorporate."
         " Senza spazi non codificati, caratteri di controllo, query o frammento.",
-        "Il tempo di attesa è compreso tra 1 e 600 secondi.", "Imposta un tempo di attesa tra 1 e 600 secondi.",
+        "Il tempo di attesa è compreso tra 1 e 600 secondi.", "Inserisci un numero finito di secondi tra 1 e 600, ad esempio 2.5 senza suffisso di unità.",
         "PixelForge consente fino a {steps} passi dell’agente per esecuzione (intervallo supportato: 1–32).",
         "Il numero di passi dell’agente deve essere tra 1 e 32.",
         "Il numero di passi dell’agente deve essere un intero.",
@@ -210,7 +210,7 @@ _COPY = {
         "Endpoint yang dikonfigurasi memiliki format HTTP(S) yang diharapkan.",
         "PIXELFORGE_BASE_URL harus berupa URL HTTP(S) absolut tanpa kredensial tertanam."
         " Tanpa spasi mentah, karakter kontrol, kueri, atau fragmen.",
-        "Batas waktu berada antara 1 dan 600 detik.", "Tetapkan batas waktu antara 1 dan 600 detik.",
+        "Batas waktu berada antara 1 dan 600 detik.", "Masukkan bilangan berhingga antara 1 dan 600 detik, misalnya 2.5 tanpa akhiran satuan.",
         "PixelForge mengizinkan hingga {steps} langkah agen per eksekusi (rentang yang didukung: 1–32).",
         "Jumlah langkah agen harus antara 1 dan 32.", "Jumlah langkah agen harus berupa bilangan bulat.",
         "Penyedia tidak dihubungi; kredensial dan ketersediaan model tidak diperiksa.",
@@ -225,7 +225,7 @@ _COPY = {
         "Sazlanmış giriş nöqtəsi gözlənilən HTTP(S) formatındadır.",
         "PIXELFORGE_BASE_URL daxili giriş məlumatları olmayan mütləq HTTP(S) URL olmalıdır."
         " Kodlaşdırılmamış boşluq, idarəetmə simvolları, sorğu və fraqment olmamalıdır.",
-        "Gözləmə müddəti 1–600 saniyə arasındadır.", "Gözləmə müddətini 1–600 saniyə arasında təyin edin.",
+        "Gözləmə müddəti 1–600 saniyə arasındadır.", "1–600 aralığında sonlu saniyə sayı daxil edin, məsələn, vahid şəkilçisi olmadan 2.5.",
         "PixelForge hər icrada ən çox {steps} agent addımına icazə verir (dəstəklənən aralıq: 1–32).",
         "Agent addımlarının sayı 1 ilə 32 arasında olmalıdır.", "Agent addımlarının sayı tam ədəd olmalıdır.",
         "Təchizatçı ilə əlaqə saxlanılmadı; giriş məlumatları və modelin əlçatanlığı yoxlanılmadı.",
@@ -240,7 +240,7 @@ _COPY = {
         "已配置的端点符合预期的 HTTP(S) 格式。",
         "PIXELFORGE_BASE_URL 必须是无内嵌凭据的绝对 HTTP(S) URL。"
         " 不得包含未编码的空白、控制字符、查询或片段。",
-        "超时值介于 1 至 600 秒之间。", "请将超时值设置为 1 至 600 秒。",
+        "超时值介于 1 至 600 秒之间。", "请输入 1 至 600 秒范围内的有限数值，例如 2.5，不加单位后缀。",
         "PixelForge 每次运行最多允许 {steps} 个代理步骤（支持范围：1–32）。",
         "代理步骤数必须介于 1 至 32 之间。", "代理步骤数必须为整数。",
         "未联系提供商；未验证凭据及模型可用性。",
@@ -255,7 +255,7 @@ _COPY = {
         "कॉन्फ़िगर किया गया एंडपॉइंट अपेक्षित HTTP(S) फ़ॉर्मैट में है।",
         "PIXELFORGE_BASE_URL बिना अंतर्निहित क्रेडेंशियल वाला पूर्ण HTTP(S) URL होना चाहिए।"
         " बिना एन्कोड किए खाली स्थान, नियंत्रण वर्ण, क्वेरी या फ़्रैगमेंट न हों।",
-        "समय-सीमा 1 से 600 सेकंड के बीच है।", "समय-सीमा 1 से 600 सेकंड के बीच सेट करें।",
+        "समय-सीमा 1 से 600 सेकंड के बीच है।", "1 से 600 सेकंड की परिमित संख्या लिखें, जैसे 2.5, बिना इकाई प्रत्यय के।",
         "PixelForge हर रन में अधिकतम {steps} एजेंट चरणों की अनुमति देता है (समर्थित सीमा: 1–32)।",
         "एजेंट चरणों की संख्या 1 से 32 के बीच होनी चाहिए।", "एजेंट चरणों की संख्या पूर्णांक होनी चाहिए।",
         "प्रदाता से संपर्क नहीं किया गया; क्रेडेंशियल और मॉडल की उपलब्धता की जाँच नहीं की गई।",
@@ -270,7 +270,7 @@ _COPY = {
         "設定されたエンドポイントは想定された HTTP(S) 形式です。",
         "PIXELFORGE_BASE_URL は認証情報を埋め込まない絶対 HTTP(S) URL である必要があります。"
         " 未エンコードの空白、制御文字、クエリ、フラグメントを含めないでください。",
-        "タイムアウトは 1～600 秒の範囲内です。", "タイムアウトを 1～600 秒の範囲に設定してください。",
+        "タイムアウトは 1～600 秒の範囲内です。", "秒数を 1～600 の有限な数値で入力してください。例：2.5（単位は付けないでください）。",
         "PixelForge は1回の実行につき最大 {steps} ステップを許可します（対応範囲：1～32）。",
         "エージェントのステップ数は 1～32 の範囲である必要があります。", "エージェントのステップ数は整数である必要があります。",
         "プロバイダーへの接続は行っていません。認証情報やモデルの利用可否は確認していません。",

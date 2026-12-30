@@ -319,3 +319,60 @@ def test_localized_setup_recovery_never_echoes_values(monkeypatch, capsys):
             catalog = getattr(config_text, catalog_name, None)
             if catalog is not None:
                 assert line.endswith(catalog[language])
+
+
+def test_numeric_limits_guide_matches_offline_config_command(monkeypatch, capsys):
+    import sys
+
+    import pytest
+
+    from pixelforge import cli, config_text
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("### Set the numeric limits locally")[1].split("Do not replace an invalid setting")[0]
+    for phrase in ("finite number of seconds from 1 to 600", "fractional values such as `2.5`",
+                   "unit suffix such as `60s`", "`NaN`", "`inf`",
+                   "integer limit per agent run", "`0` becomes", "`99` becomes 32",
+                   "not a promise", "newer human-readable reports explicitly call it a maximum"):
+        assert phrase in section
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Offline limit guidance must not contact a provider or create a workspace")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(cli, "Workspace", forbidden)
+    monkeypatch.setattr("urllib.request.urlopen", forbidden)
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture")
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_API_KEY", "synthetic-private-key")
+    for timeout, steps, ok, effective in (("2.5", "99", True, 32), ("1", "0", True, 1),
+                                          ("60s", "8", False, 8), ("NaN", "8", False, 8),
+                                          ("inf", "8", False, 8)):
+        monkeypatch.setenv("PIXELFORGE_TIMEOUT", timeout)
+        monkeypatch.setenv("PIXELFORGE_MAX_STEPS", steps)
+        monkeypatch.setattr(sys, "argv", ["pixelforge", "check-config"])
+        if ok:
+            cli.main()
+        else:
+            with pytest.raises(SystemExit) as stopped:
+                cli.main()
+            assert stopped.value.code == 2
+        output = capsys.readouterr()
+        assert output.err == ""
+        report = json.loads(output.out)
+        assert report["ok"] is ok
+        statuses = {row["setting"]: row for row in report["checks"]}
+        assert str(effective) in statuses["PIXELFORGE_MAX_STEPS"]["detail"]
+        assert statuses["PIXELFORGE_TIMEOUT"]["ok"] is ok
+        for lang in ("en", "tg", "ru"):
+            monkeypatch.setattr(sys, "argv", ["pixelforge", "check-config", "--lang", lang])
+            if ok:
+                cli.main()
+            else:
+                with pytest.raises(SystemExit) as stopped:
+                    cli.main()
+                assert stopped.value.code == 2
+            output = capsys.readouterr()
+            assert output.out == config_text.render_config_text(report, lang) + "\n"
+            assert output.err == ""
+            assert "synthetic-private" not in output.out and "fixture.invalid" not in output.out

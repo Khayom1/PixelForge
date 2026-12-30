@@ -246,3 +246,22 @@ def test_invalid_endpoint_has_complete_localized_guidance(language, value, monke
     assert row.endswith(_ENDPOINT_URL_BAD[language])
     assert "private-example" not in rendered
     assert set(_ENDPOINT_URL_BAD) == set(CONFIG_TEXT_LANGUAGES)
+
+
+@pytest.mark.parametrize("language", CONFIG_TEXT_LANGUAGES)
+@pytest.mark.parametrize("value", ["60s", "NaN", "inf", "0.9", "600.1"])
+def test_invalid_timeout_guidance_uses_finite_numeric_example(language, value, monkeypatch):
+    _fixture(monkeypatch, "valid-default")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", value)
+    result = check_model_setup()
+    assert not result["ok"]
+    timeout = next(row for row in result["checks"] if row["setting"] == "PIXELFORGE_TIMEOUT")
+    assert timeout == {"setting": "PIXELFORGE_TIMEOUT", "ok": False,
+                       "detail": "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."}
+    rendered = render_config_text(result, language)
+    line = next(line for line in rendered.splitlines() if line.startswith("  PIXELFORGE_TIMEOUT "))
+    assert "1" in line and "600" in line and "2.5" in line
+    assert value not in line
+    # The numeric example is valid and never requires a provider request.
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "2.5")
+    assert check_model_setup()["ok"]
