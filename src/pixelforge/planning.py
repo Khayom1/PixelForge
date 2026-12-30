@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pixelforge.provider import ProviderError, validate_completion_finish_reason
+from pixelforge.provider import ModelReply, ProviderError, validate_completion_finish_reason
 from pixelforge.runtime import MAX_MODEL_CONTENT_BYTES, Provider, validate_user_prompt
 
 PLAN_NOTICE = "Model-generated planning draft; no project inspected or changed, no checks run."
@@ -348,6 +348,10 @@ def build_plan_messages(prompt: str) -> list[dict[str, str]]:
 def generate_game_plan(provider: Provider, prompt: str) -> str:
     """One completion, no tools, no workspace, no retries, no execution of response text."""
     reply = provider.complete(build_plan_messages(prompt), [])
+    if not isinstance(reply, ModelReply):
+        raise ProviderError("Provider returned an invalid planning response object.")
+    if not isinstance(reply.content, str) or not isinstance(reply.tool_calls, list):
+        raise ProviderError("Provider returned malformed planning content or tool calls.")
     validate_completion_finish_reason(reply.finish_reason)
     # The existing adapter exposes parsed tool_calls. No returned metadata,
     # content, or tooling is ever dispatched by this command.

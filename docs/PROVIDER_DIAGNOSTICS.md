@@ -213,6 +213,26 @@ and permissions; validate custom integrations with synthetic responses
 offline. No new requests, tool permissions or rollback of earlier
 completed work are implied by this validation.
 
+For a custom provider used by the text-only planner, the Python
+interface returns a `ModelReply` object, with text `content`, a list
+of `tool_calls` and optional text `finish_reason`. The planning
+request supplies an empty tool list and accepts no returned calls.
+An empty list is different from a missing list, an empty dictionary,
+or a tuple. Newer revisions reject an incorrect reply shape before
+presenting partial plan text:
+
+- `Provider returned an invalid planning response object.`
+- `Provider returned malformed planning content or tool calls.`
+
+These errors describe the local integration contract, not model
+quality, endpoint availability, or a complete rejected game plan.
+A successful response still needs the usual content and completion
+checks. Older revisions may raise a generic Python error or accept
+some malformed fields. Validate custom adapters with synthetic
+`ModelReply` fixtures offline; do not retry automatically or use live
+model requests to test the shape. No workspace or tool is created by
+the text-only plan command, even when the response is rejected.
+
 Providers may omit finish metadata; compatibility with such replies
 does not prove completeness or quality. Older PixelForge revisions may
 not distinguish these reported reasons. The offline preview and
