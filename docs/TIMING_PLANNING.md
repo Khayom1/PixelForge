@@ -105,3 +105,45 @@ Before accepting an actual implementation, keep these checks open:
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Ба бозии пикселии лабиринт менюи таваққуф илова кун: идома ва оғози даври нав. Соати давр дар таваққуф истад, ситораҳо баъди идома нигоҳ дошта шаванд. Танҳо даври ҳозира аз нав оғоз шавад. Идоракунии ламсӣ, клавиатура ва сабтҳо бетағйир монанд."
 pixelforge plan --preview --prompt "Ба бозии пикселии лабиринт менюи таваққуф илова кун: идома ва оғози даври нав. Соати давр дар таваққуф истад, ситораҳо баъди идома нигоҳ дошта шаванд. Танҳо даври ҳозира аз нав оғоз шавад. Идоракунии ламсӣ, клавиатура ва сабтҳо бетағйир монанд."
 ```
+
+## Plan rhythm-game timing
+
+Use a synthetic event timeline to describe the rule without sending audio
+or a chart file to a provider. For an existing pixel rhythm game, keep
+the authored event timestamps in milliseconds separate from the falling
+icon animation. Judge each event once against the input timestamp; holding
+or repeatedly pressing the key must not score it twice. Specify what
+pausing does to the timeline. Leave the hit-window size and calibration
+offset open if the game has not decided them. Preserve the original or
+authorized local audio, chart, scoring and existing controls.
+
+```sh
+pixelforge brief --kind fix --controls keyboard --profile scene-flow --format markdown --prompt "Plan a timing fix for my existing pixel rhythm game. Each icon has an authored timestamp in milliseconds; judge the Space input timestamp once per icon, not the rendered animation position. Pause freezes the chart. Preserve the original local audio, chart, scoring and keyboard controls. Leave the hit-window size and calibration offset undecided."
+pixelforge plan --preview --prompt "Plan a timing fix for my existing pixel rhythm game. Each icon has an authored timestamp in milliseconds; judge the Space input timestamp once per icon, not the rendered animation position. Pause freezes the chart. Preserve the original local audio, chart, scoring and keyboard controls. Leave the hit-window size and calibration offset undecided."
+```
+
+Keep the explicit constraints in the prompt even on older versions with
+a general timing template. The offline brief and preview do not play,
+inspect or send the audio or test the game. A later non-preview model
+request is separate and may incur costs. Use actual measurements of an
+authorized project to decide timing tolerances; an example is not proof
+of audio synchronization.
+
+Before accepting a later implementation, keep these observations unchecked:
+
+- [ ] Test inputs just inside and outside the agreed hit-window boundaries.
+- [ ] Hold or repeat Space; an already judged icon cannot score again.
+- [ ] Pause, resume and confirm that the chart follows the stated timing policy.
+- [ ] Reach the final event and confirm completion happens once without changing existing scoring.
+
+### Тоҷикӣ: механикаи ритм
+
+Вақти воқеаи сабтшударо аз ҷойи тасвир дар экран ҷудо кунед. Ҳар воқеа
+танҳо як бор баҳогузорӣ шавад. Ҳудуди қабул ва ҷуброни таъхир, агар ҳоло
+муайян набошанд, ҳамчун қарорҳои кушода бимонанд. Ин фармонҳо танҳо
+нақша ва пешнамоишанд; садо фиристода ё иҷро намешавад.
+
+```sh
+pixelforge brief --kind fix --controls keyboard --profile scene-flow --lang tg --format markdown --prompt "Барои бозии пикселии ритм нақшаи ислоҳ деҳ. Вақти ҳар нишона дар миллисония сабт шудааст; пахши Space аз рӯи вақти воридот танҳо як бор баҳогузорӣ шавад, на аз рӯи ҷойи тасвир. Дар таваққуф ҷадвал истад. Садои аслии маҳаллӣ, ҷадвал, хол ва клавиатура бетағйир монанд. Ҳудуди қабул ва ҷуброни таъхир ҳоло муайян нашудаанд."
+pixelforge plan --preview --prompt "Барои бозии пикселии ритм нақшаи ислоҳ деҳ. Вақти ҳар нишона дар миллисония сабт шудааст; пахши Space аз рӯи вақти воридот танҳо як бор баҳогузорӣ шавад, на аз рӯи ҷойи тасвир. Дар таваққуф ҷадвал истад. Садои аслии маҳаллӣ, ҷадвал, хол ва клавиатура бетағйир монанд. Ҳудуди қабул ва ҷуброни таъхир ҳоло муайян нашудаанд."
+```
