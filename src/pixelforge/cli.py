@@ -599,8 +599,6 @@ def main() -> None:
             prompt = args.prompt
             if args.stdin:
                 prompt = _read_prompt_stdin()
-                if "\x00" in prompt:
-                    raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
             validate_user_prompt(prompt)
 
         settings = Settings.from_env()

@@ -225,12 +225,7 @@ Return a concise editable plan in the user's requested language or the language 
 
 def validate_plan_prompt(prompt: str) -> None:
     """Keep input validation before configured model initialization."""
-    try:
-        validate_user_prompt(prompt)
-    except UnicodeEncodeError as exc:
-        raise ValueError("Prompt is not valid UTF-8 text.") from exc
-    if "\x00" in prompt:
-        raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
+    validate_user_prompt(prompt)
 
 
 def build_plan_messages(prompt: str) -> list[dict[str, str]]:

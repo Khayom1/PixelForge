@@ -7,7 +7,7 @@ from functools import partial
 from typing import BinaryIO, NotRequired, TypedDict
 
 from pixelforge.brief_i18n import BRIEF_LANGUAGES, brief_text
-from pixelforge.runtime import MAX_PROMPT_BYTES
+from pixelforge.runtime import MAX_PROMPT_BYTES, validate_user_prompt
 
 _KIND_STEPS = {
     "new-game": ("core-loop", "scene-flow", "pixel-art"),
@@ -120,18 +120,7 @@ def build_game_brief(
     language: str = "en",
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
-    if not isinstance(prompt, str):
-        raise TypeError("Prompt must be text.")
-    if not prompt.strip():
-        raise ValueError("Prompt cannot be empty.")
-    if "\x00" in prompt:
-        raise ValueError("Prompt contains NUL characters. Save the source as UTF-8 plain text.")
-    try:
-        prompt_size = len(prompt.encode("utf-8"))
-    except UnicodeEncodeError:
-        raise ValueError("Prompt is not valid UTF-8 text.") from None
-    if prompt_size > MAX_PROMPT_BYTES:
-        raise ValueError("Prompt exceeds the 64 KiB limit.")
+    validate_user_prompt(prompt)
     # CLI choices are already validated by argparse. Library callers need
     # the same bounded contract instead of catalog KeyError or implicit coercion.
     for value, choices, message in (

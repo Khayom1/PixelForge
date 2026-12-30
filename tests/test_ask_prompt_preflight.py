@@ -108,3 +108,49 @@ def test_ask_preserves_unicode_prompt_at_byte_limit_on_actual_model_wire(
         assert not trace.parent.exists()
     else:
         assert trace.is_file()
+
+
+@pytest.mark.parametrize(("prompt", "diagnostic"), [
+    ("", "Prompt cannot be empty."),
+    (" \n\t", "Prompt cannot be empty."),
+    ("x" * (MAX_PROMPT_BYTES + 1), "Prompt exceeds the 64 KiB limit."),
+    ("Ӣ" * (MAX_PROMPT_BYTES // 2) + "x", "Prompt exceeds the 64 KiB limit."),
+    ("fixture\x00request", "Prompt contains NUL characters. Save the source as UTF-8 plain text."),
+    ("fixture\ud800request", "Prompt is not valid UTF-8 text."),
+])
+def test_brief_plan_and_ask_share_input_validation_before_setup(
+    prompt, diagnostic, monkeypatch, capsys, tmp_path,
+):
+    _block_network(monkeypatch)
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid input must not initialize settings, a provider or a workspace")
+
+    monkeypatch.setattr("pixelforge.cli.Settings.from_env", forbidden)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr("pixelforge.cli.Workspace", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    for command, extra, code, prefix in (
+        ("brief", [], 2, "PixelForge brief: "),
+        ("plan", ["--preview"], 1, "PixelForge error: "),
+        ("plan", [], 1, "PixelForge error: "),
+        ("ask", ["--workspace", str(tmp_path / "new")], 1, "PixelForge error: "),
+    ):
+        monkeypatch.setattr(sys, "argv", ["pixelforge", command, *extra, "--prompt", prompt])
+        with pytest.raises(SystemExit) as error:
+            main()
+        assert error.value.code == code
+        output = capsys.readouterr()
+        assert output.out == ""
+        assert output.err == prefix + diagnostic + "\n"
+    assert not list(tmp_path.iterdir())
+
+
+def test_shared_validation_preserves_literal_unicode_for_offline_brief_and_plan():
+    from pixelforge.brief import build_game_brief
+    from pixelforge.planning import build_plan_messages
+    from pixelforge.runtime import validate_user_prompt
+
+    prompt = "  Саҳна: ★\nمرحبا\nKeep \ufeff marker.  "
+    validate_user_prompt(prompt)
+    assert build_game_brief(prompt)["request"] == prompt
+    assert build_plan_messages(prompt)[1] == {"role": "user", "content": prompt}
