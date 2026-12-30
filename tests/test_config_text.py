@@ -280,6 +280,10 @@ def test_incomplete_duplicate_and_conflicting_setup_projections_are_neutral(lang
         {"ok": False, "checks": checks},
         {"ok": True, "checks": [{**checks[0], "detail": "synthetic-private-value"}, *checks[1:]]},
         {"ok": 1, "checks": checks},
+        {"ok": True, "checks": [*checks, {"setting": "synthetic-private-value",
+                                          "ok": False, "detail": "synthetic-private-value"}]},
+        {"ok": True, "checks": [*checks, None]},
+        {"ok": True, "checks": [*checks, "synthetic-private-value"]},
     )
     summaries = set()
     for scenario in scenarios:

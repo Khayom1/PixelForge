@@ -151,6 +151,11 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "master and individual channels", "mute and restore the previous volume",
             "visual or text cue", "pause or scene transitions",
             "original or authorized audio", "Do not invent additional audio settings",
+            "When visual effects such as particles, screen shake or flashes are requested",
+            "effect trigger from the committed game-state change", "move collision shapes",
+            "shift input mapping", "advance the simulation clock", "reduced-motion options",
+            "effect cleanup on restart or scene exit", "simultaneous-effect limits open",
+            "Do not introduce effects or new settings in unrelated games",
             "If sprite animation is in scope", "frame dimensions", "loop or one-shot",
             "state transitions", "Preserve existing timing",
             "When camera or scrolling is in scope", "world coordinates", "viewport bounds",
@@ -800,6 +805,33 @@ def test_rhythm_plan_keeps_timing_judgments_and_unspecified_calibration_open(
         "Each falling icon has one chart timestamp in milliseconds. Press Space once within "
         "the stated hit window and never score the same icon twice. Pause freezes the chart. "
         "Keep existing scoring and controls; leave window size and calibration undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_requested_visual_effects_preserve_game_rules_and_keep_limits_open(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
+
+    for clause in (
+        "effect trigger from the committed game-state change",
+        "shift input mapping", "advance the simulation clock",
+        "effect cleanup on restart or scene exit",
+        "Do not introduce effects or new settings in unrelated games",
+    ):
+        assert clause in REVIEW_SYSTEM_PROMPT
+    prompt = (
+        "Plan a little pixel dust burst when a puzzle tile settles. Keep collision, "
+        "score and controls unchanged. Retain the existing reduced-motion option, "
+        "and leave effect intensity and duration open."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
