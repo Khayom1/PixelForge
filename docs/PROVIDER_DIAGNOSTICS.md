@@ -280,6 +280,34 @@ charges. Older revisions may handle an unexpected type differently.
 An offline test with a synthetic reply can validate this rejection
 without certifying a live model or endpoint.
 
+## Recover from invalid Unicode in agent requests or replies
+
+Even a syntactically valid JSON reply can contain an isolated Unicode
+surrogate encoded as a JSON escape. That value cannot be represented as
+valid UTF-8 text. Newer agent runtimes distinguish these fixed diagnostics:
+
+| Diagnostic | Where it failed |
+| --- | --- |
+| `Prompt is not valid UTF-8 text.` | Local request, before provider initialization. |
+| `System prompt must be valid UTF-8 text.` | Direct runtime system prompt, before provider use. |
+| `Model response content is not valid UTF-8.` | Received model message content. |
+| `Model returned a tool call ID that is not valid UTF-8.` | Received tool identifier. |
+| `Model returned a tool name that is not valid UTF-8.` | Received function name. |
+| `Model returned tool arguments that are not valid UTF-8.` | Received function arguments string. |
+
+For a malformed local request, correct the source text; retain the
+intended wording and language. A provider-side reply error is different:
+review the provider's documented JSON and Unicode support, not the
+game's files or the allowed workspace. The current batch is rejected
+before any tool is executed, but earlier completed steps are not rolled
+back. Older revisions may instead surface a generic encoding exception
+or process some malformed call metadata differently.
+
+Do not paste the full reply or API key into an issue, disable validation,
+or enable new tools to work around the error. Reproduce with synthetic
+JSON offline first; this does not certify a live endpoint. A new explicit
+provider request may incur charges.
+
 ## Example from synthetic data
 
 This illustrative response is not evidence of a live provider connection:

@@ -306,3 +306,49 @@ def test_runtime_retains_compatible_missing_call_type(tmp_path):
 
     runtime = AgentRuntime(Legacy(), build_registry(Workspace(tmp_path)))
     assert runtime.run("Describe the project.") == "Ready."
+
+
+
+@pytest.mark.parametrize("field", ["content", "id", "name", "arguments"])
+def test_bad_provider_unicode_never_runs_first_batch_tool(tmp_path, field):
+    invalid = "private-fixture" + chr(0xD800)
+
+    class MalformedUnicode:
+        calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            second = {"id": "second", "type": "function",
+                      "function": {"name": "list_project_files", "arguments": "{}"}}
+            if field == "id":
+                second["id"] = invalid
+            elif field in ("name", "arguments"):
+                second["function"][field] = invalid
+            return ModelReply(invalid if field == "content" else "", [
+                {"id": "first", "type": "function", "function": {
+                    "name": "write_text_file",
+                    "arguments": '{"path":"notes.txt","content":"must not run"}',
+                }},
+                second,
+            ])
+
+    provider = MalformedUnicode()
+    workspace = Workspace(tmp_path / "workspace")
+    runtime = AgentRuntime(provider, build_registry(workspace))
+    with pytest.raises(ValueError, match="not valid UTF-8") as failure:
+        runtime.run("Inspect synthetic project.")
+    assert "private-fixture" not in str(failure.value)
+    assert provider.calls == 1
+    assert not (workspace.root / "notes.txt").exists()
+
+
+@pytest.mark.parametrize("field", ["prompt", "system_prompt"])
+def test_bad_request_unicode_is_bounded_before_provider_call(tmp_path, field):
+    provider = FakeProvider()
+    runtime = AgentRuntime(provider, build_registry(Workspace(tmp_path)))
+    args = {"prompt": "Ordinary request", "system_prompt": None}
+    args[field] = "private-fixture" + chr(0xD800)
+    with pytest.raises(ValueError, match="is not valid UTF-8" if field == "prompt" else "must be valid UTF-8") as failure:
+        runtime.run(**args)
+    assert "private-fixture" not in str(failure.value)
+    assert provider.calls == 0
