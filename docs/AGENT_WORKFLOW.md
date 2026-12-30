@@ -770,6 +770,17 @@ NUL-containing piped text is rejected before model or workspace setup.
 If your installed ask does not list `--stdin`, keep using an explicit
 inline `--prompt` instead.
 
+Newer shared prompt validation also rejects embedded NUL characters and
+invalid Unicode text supplied inline, before either editing or read-only
+ask initializes settings, a provider, or a workspace. The fixed errors
+`Prompt contains NUL characters. Save the source as UTF-8 plain text.`
+and `Prompt is not valid UTF-8 text.` describe the request text, not a
+provider rejection. Make a clean UTF-8 plain-text copy of the intended
+request; do not paste malformed text, private content or an API key into
+an error report. Check the local command and input before submitting again.
+Valid Unicode text, including its original leading and trailing whitespace,
+is preserved. Older revisions can differ in the inline error wording.
+
 ## Report a gameplay bug without redesigning the game
 
 Write what you did, where it happened, what you saw, and what should have

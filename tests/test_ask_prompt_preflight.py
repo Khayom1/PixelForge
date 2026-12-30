@@ -29,8 +29,10 @@ def _block_network(monkeypatch):
         (" \t\n", "Prompt cannot be empty."),
         ("x" * (MAX_PROMPT_BYTES + 1), "Prompt exceeds the 64 KiB limit."),
         ("О" * (MAX_PROMPT_BYTES // 2) + "x", "Prompt exceeds the 64 KiB limit."),
+        ("synthetic\x00request", "Prompt contains NUL characters. Save the source as UTF-8 plain text."),
+        ("synthetic\ud800request", "Prompt is not valid UTF-8 text."),
     ],
-    ids=["empty", "blank", "oversized-ascii", "oversized-utf8"],
+    ids=["empty", "blank", "oversized-ascii", "oversized-utf8", "nul", "invalid-utf8"],
 )
 def test_invalid_ask_prompt_is_rejected_before_any_setup(
     tmp_path, monkeypatch, capsys, review, prompt, diagnostic
