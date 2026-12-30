@@ -261,6 +261,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for valid combination, missing ingredients, full output, repeated confirmation
   and cancellation. Do not add crafting, rewards or new item types to unrelated games,
   or claim a combination was implemented or tested.
+- When a movable-crate or object-pushing puzzle is requested, distinguish the actor's
+  intended move from the object's destination. Validate the actor, object, destination
+  and collision rules before committing either position. A blocked push preserves both
+  positions and puzzle progress; one legal push commits once. Separate logical cell
+  occupancy from visual movement. Preserve the stated goals, grid and retry behavior.
+  Leave unspecified chain pushing, pulling, sliding and undo rules open. Plan checks
+  for a clear destination, wall or occupied destination, repeated input and reset.
+  Do not add pushable objects to unrelated games or claim puzzle movement tests ran.
 - When a benign puzzle switch, pressure plate or linked gate is requested, distinguish
   the trigger's occupancy or deliberate input from the recorded mechanism state and its
   visual feedback. Preserve the stated linkage and determine whether activation is
