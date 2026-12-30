@@ -376,3 +376,48 @@ def test_numeric_limits_guide_matches_offline_config_command(monkeypatch, capsys
             assert output.out == config_text.render_config_text(report, lang) + "\n"
             assert output.err == ""
             assert "synthetic-private" not in output.out and "fixture.invalid" not in output.out
+
+
+def test_duplicate_model_list_guide_matches_mocked_recorded_ids(monkeypatch):
+    import inspect
+
+    from pixelforge.config import Settings
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("### Understand repeated IDs and the display limit", 1)[1]
+    section = section.split("The chat check is independent.", 1)[0]
+    for phrase in (
+        "first 100 distinct", "original order and spelling",
+        "Case and Unicode are preserved exactly", "111 rows and two distinct IDs",
+        "older revisions may display 100 copies", "does not establish\nthat a model is unavailable",
+        "malformed entry anywhere", "without another provider request",
+    ):
+        assert phrase in section
+    newer = "unique_ids" in inspect.getsource(OpenAICompatibleProvider.discover_capabilities)
+    model_ids = ["local-a"] * 110 + ["local-b"]
+    cases = [
+        (model_ids, ["local-a", "local-b"]),
+        (["Garden"] * 101 + ["garden", "боғ"] + [f"local-{i}" for i in range(102)],
+         ["Garden", "garden", "боғ"] + [f"local-{i}" for i in range(97)]),
+    ]
+    for listed, expected in cases:
+        calls = []
+
+        def mock(request, timeout, calls=calls, listed=listed):
+            calls.append((request.get_method(), request.full_url))
+            return io.BytesIO(json.dumps({"data": [{"id": item} for item in listed]}).encode())
+
+        monkeypatch.setattr("urllib.request.urlopen", mock)
+        report = OpenAICompatibleProvider("https://fixture.invalid/v1", "").discover_capabilities()
+        assert report.models and not report.chat_completions
+        assert list(report.model_ids) == (expected if newer else listed[:100])
+        assert report.diagnostics[0] == f"/models returned {len(listed)} model id(s)."
+        if newer:
+            assert "repeated ids omitted" in report.diagnostics[1]
+            assert any("display limited" in item for item in report.diagnostics) == (len(set(listed)) > 100)
+        assert calls == [("GET", "https://fixture.invalid/v1/models")]
+        for selected in report.model_ids:
+            settings = Settings(base_url="https://fixture.invalid/v1", model=selected)
+            settings.validate_for_model_use()
+            assert settings.model == selected
+        assert calls == [("GET", "https://fixture.invalid/v1/models")]
