@@ -1170,3 +1170,45 @@ def test_direct_completion_preserves_valid_multilingual_surrogate_pair(monkeypat
     provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
     assert provider.complete([], []).content == content
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("codepoint", [0xD800, 0xDFFF])
+@pytest.mark.parametrize("field", ["content", "nested_key", "tool_description"])
+def test_direct_provider_rejects_invalid_request_unicode_before_transport(monkeypatch, codepoint, field):
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("malformed caller text must not reach transport")
+
+    monkeypatch.setattr(urllib.request, "urlopen", unexpected)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    invalid = "private-fixture" + chr(codepoint)
+    messages = [{"role": "user", "content": "ordinary request"}]
+    tools = [{"type": "function", "function": {"name": "fixture", "description": "ordinary tool"}}]
+    if field == "content":
+        messages[0]["content"] = invalid
+    elif field == "nested_key":
+        messages[0]["fixture"] = {invalid: "ordinary value"}
+    else:
+        tools[0]["function"]["description"] = invalid
+    with pytest.raises(ProviderError, match=r"^Provider request payload is not valid UTF-8 text\.$") as failure:
+        provider.complete(messages, tools)
+    assert "private" not in str(failure.value)
+    assert failure.value.__suppress_context__
+
+
+def test_direct_provider_utf8_wire_retains_multilingual_messages_and_tools(monkeypatch):
+    requests = []
+    messages = [{"role": "user", "content": "Боғ 日本語 🌳"}]
+    tools = [{"type": "function", "function": {"name": "fixture", "description": "Маълумот"}}]
+
+    def fake(request, timeout):
+        requests.append(request.data)
+        return FakeResponse(b'{"choices":[{"message":{"content":"Ready"}}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete(messages, tools).content == "Ready"
+    assert len(requests) == 1
+    assert json.loads(requests[0].decode("utf-8")) == {
+        "model": "fixture", "messages": messages, "tools": tools, "tool_choice": "auto",
+    }
+    assert "Боғ 日本語 🌳".encode() in requests[0]
