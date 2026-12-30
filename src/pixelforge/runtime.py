@@ -12,7 +12,7 @@ from typing import Any, Protocol
 
 from pixelforge.config import valid_agent_steps
 from pixelforge.prompts import build_system_message
-from pixelforge.provider import ModelReply
+from pixelforge.provider import ModelReply, validate_completion_finish_reason
 from pixelforge.review_evidence import ReviewEvidence
 from pixelforge.tools import ToolRegistry
 
@@ -205,6 +205,7 @@ class AgentRuntime:
             reply = self.provider.complete(messages, self.tools.schemas())
             if not isinstance(reply, ModelReply):
                 raise TypeError("Provider returned an invalid response object.")
+            validate_completion_finish_reason(reply.finish_reason)
             if not isinstance(reply.content, str) or not isinstance(reply.tool_calls, list):
                 raise TypeError("Provider returned malformed message content or tool calls.")
             if _utf8_size(reply.content, "Model response content is not valid UTF-8.") > MAX_MODEL_CONTENT_BYTES:

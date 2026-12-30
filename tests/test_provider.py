@@ -1116,3 +1116,21 @@ def test_valid_direct_provider_timeout_is_not_rounded_or_rewritten(monkeypatch, 
     assert provider.discover_capabilities().chat_completions
     assert provider.complete([], []).content == "fixture reply"
     assert calls == [timeout, timeout, timeout]
+
+
+def test_completion_rejects_invalid_unicode_finish_metadata(monkeypatch):
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(json.dumps({"choices": [{
+            "finish_reason": "private-fixture\ud800",
+            "message": {"content": "private partial answer"},
+        }]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match="finish metadata is not valid UTF-8") as failure:
+        provider.complete([], [])
+    assert "private" not in str(failure.value)
+    assert len(calls) == 1
