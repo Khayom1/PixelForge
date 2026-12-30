@@ -431,7 +431,12 @@ def render_config_text(result: dict[str, object], language: str) -> str:
         else:
             recognized_outcomes.append(ok)
         lines.append(f"  {setting} [{status}] - {message}")
-    if len(recognized_outcomes) == len(_SETTINGS) and result.get("ok") is all(recognized_outcomes):
+    # A complete projection must contain exactly the known checks. Extra
+    # unknown or malformed rows may represent an unrecognized requirement;
+    # show the recognized rows, but do not declare the whole setup verified.
+    if (isinstance(checks, list) and len(checks) == len(_SETTINGS)
+            and len(recognized_outcomes) == len(_SETTINGS)
+            and result.get("ok") is all(recognized_outcomes)):
         lines[1] = copy.passed if result["ok"] is True else copy.failed
     lines += ["", copy.note]
     return "\n".join(lines)
