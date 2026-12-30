@@ -352,3 +352,36 @@ def test_bad_request_unicode_is_bounded_before_provider_call(tmp_path, field):
         runtime.run(**args)
     assert "private-fixture" not in str(failure.value)
     assert provider.calls == 0
+
+
+@pytest.mark.parametrize(("reason", "diagnostic"), [
+    ("length", "output length limit reached"),
+    ("content_filter", "content was filtered"),
+    ("private-fixture\ud800", "finish metadata is not valid UTF-8"),
+    (False, "malformed completion finish metadata"),
+])
+@pytest.mark.parametrize("with_tool", [False, True])
+def test_direct_provider_incomplete_or_malformed_finish_never_executes_or_returns(
+    tmp_path, reason, diagnostic, with_tool
+):
+    from pixelforge.provider import ProviderError
+
+    class Incomplete:
+        calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            return ModelReply("private partial answer", [{
+                "id": "partial", "type": "function",
+                "function": {"name": "write_text_file",
+                             "arguments": '{"path":"partial.txt","content":"not committed"}'},
+            }] if with_tool else [], reason)
+
+    provider = Incomplete()
+    workspace = Workspace(tmp_path / "workspace")
+    runtime = AgentRuntime(provider, build_registry(workspace))
+    with pytest.raises(ProviderError, match=diagnostic) as failure:
+        runtime.run("Inspect fixture.")
+    assert "private" not in str(failure.value)
+    assert not (workspace.root / "partial.txt").exists()
+    assert provider.calls == 1

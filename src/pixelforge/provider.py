@@ -112,6 +112,22 @@ def _parse_chat_reply(data: Any) -> ModelReply:
         raise ProviderError("Invalid Chat Completions response.") from None
 
 
+def validate_completion_finish_reason(reason: object) -> None:
+    """Reject known incomplete or malformed completion metadata before use."""
+    if reason is None:
+        return
+    if not isinstance(reason, str):
+        raise ProviderError("Provider returned malformed completion finish metadata.")
+    try:
+        reason.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ProviderError("Provider completion finish metadata is not valid UTF-8.") from None
+    if reason == "length":
+        raise ProviderError("Provider did not complete the reply: output length limit reached.")
+    if reason == "content_filter":
+        raise ProviderError("Provider did not complete the reply: content was filtered.")
+
+
 class OpenAICompatibleProvider:
     def __init__(
         self,
@@ -306,8 +322,5 @@ class OpenAICompatibleProvider:
         # dispatch even an apparently parseable partial tool call. The
         # separately bounded capability probe intentionally uses the parser
         # without this completion requirement.
-        if reply.finish_reason == "length":
-            raise ProviderError("Provider did not complete the reply: output length limit reached.")
-        if reply.finish_reason == "content_filter":
-            raise ProviderError("Provider did not complete the reply: content was filtered.")
+        validate_completion_finish_reason(reply.finish_reason)
         return reply

@@ -114,6 +114,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
         (
             (
+                "Plan a moving garden lift at 40 pixels/sec between two existing stops. "
+                "Carry the player only while supported; keep the current floor and pause rules. "
+                "Leave blocked-path behavior undecided; do not change the game yet."
+            ),
+            ("40 pixels/sec", "only while supported", "blocked-path behavior undecided"),
+        ),
+        (
+            (
                 "Plan a one-way wooden garden platform that allows jumping up and landing from above. "
                 "Keep solid floors, leave drop-through input undecided and do not edit files."
             ),
@@ -126,7 +134,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
         "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
-        "procedural-puzzle-solvability", "turn-based-action-scope", "tutorial-replay-scope", "one-way-platform-scope",
+        "procedural-puzzle-solvability", "turn-based-action-scope", "tutorial-replay-scope", "moving-platform-scope", "one-way-platform-scope",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -223,6 +231,11 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "same event twice", "calibration offsets", "unmatched-input policy open",
         "inside and outside a hit window", "final event", "original or authorized audio",
         "rhythm mechanics to unrelated games",
+        "When moving platforms are requested", "route, speed, endpoints",
+        "only to an actor supported by the moving surface, once per simulation step",
+        "order of platform movement, rider carry and collision resolution",
+        "cannot be bypassed", "blocked-path, crushing, jump departure and reversal rules open",
+        "riding a reversal, leaving the platform", "moving platforms to unrelated requests",
         "When one-way platforms or drop-through surfaces are requested",
         "permitted crossing direction", "land only on the supporting side",
         "after clearing it", "reactivation timing", "approaching from both sides",

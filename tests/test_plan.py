@@ -1179,3 +1179,23 @@ def test_requested_benign_npc_schedule_separates_time_task_and_location(
     assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+@pytest.mark.parametrize("reason", ["length", "content_filter", "private-fixture\ud800", False])
+def test_direct_planner_rejects_incomplete_or_malformed_finish_metadata(reason):
+    from pixelforge.planning import generate_game_plan
+    from pixelforge.provider import ModelReply, ProviderError
+
+    class Direct:
+        calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            assert tools == []
+            return ModelReply("private partial response", [], reason)
+
+    provider = Direct()
+    with pytest.raises(ProviderError, match="Provider") as failure:
+        generate_game_plan(provider, PROMPT)
+    assert "private" not in str(failure.value)
+    assert provider.calls == 1

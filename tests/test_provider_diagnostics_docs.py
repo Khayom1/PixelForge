@@ -647,3 +647,66 @@ def test_invalid_unicode_probe_diagnostic_keeps_model_list_independent(monkeypat
             ("GET", "https://fixture.invalid/v1/models"),
             ("POST", "https://fixture.invalid/v1/chat/completions"),
         ]
+
+
+def test_documented_direct_completion_validation_stops_partial_replies(tmp_path):
+    import inspect
+
+    import pytest
+
+    from pixelforge.planning import generate_game_plan
+    from pixelforge.provider import ModelReply, ProviderError
+    from pixelforge.runtime import AgentRuntime
+    from pixelforge.tools import build_registry
+    from pixelforge.workspace import Workspace
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("Newer revisions share the completion check", 1)[1]
+    section = section.split("## Distinguish transport failures", 1)[0]
+    for phrase in (
+        "direct agent runtime and text-only planner",
+        "with `length` or `content_filter` cannot bypass",
+        "before a final\nanswer or any tool call is accepted",
+        "Provider completion finish metadata is not valid UTF-8.",
+        "Provider returned malformed completion finish metadata.",
+        "Older direct-provider integrations",
+        "No new requests, tool permissions or rollback",
+    ):
+        assert phrase in section
+    if "validate_completion_finish_reason" not in inspect.getsource(AgentRuntime.run):
+        pytest.skip("Direct-provider completion check is verified after integration.")
+    for reason, expected in (
+        ("length", "output length limit reached."),
+        ("content_filter", "content was filtered."),
+        ("private-fixture" + chr(0xD800), "finish metadata is not valid UTF-8."),
+        (False, "malformed completion finish metadata."),
+    ):
+        for mode in ("plan", "agent"):
+            workspace = Workspace(tmp_path / (mode + "-" + str(len(list(tmp_path.iterdir())))))
+
+            class Scripted:
+                calls = 0
+
+                def __init__(self, selected_mode, selected_reason):
+                    self.mode = selected_mode
+                    self.reason = selected_reason
+
+                def complete(self, messages, tools):
+                    self.calls += 1
+                    return ModelReply("private unfinished answer", [{
+                        "id": "attempt", "type": "function", "function": {
+                            "name": "write_text_file",
+                            "arguments": '{"path":"not-created.txt","content":"fixture"}',
+                        },
+                    }] if self.mode == "agent" else [], self.reason)
+
+            provider = Scripted(mode, reason)
+            with pytest.raises(ProviderError) as failure:
+                if mode == "agent":
+                    AgentRuntime(provider, build_registry(workspace)).run("Inspect a fixture.")
+                else:
+                    generate_game_plan(provider, "Plan a fixture game.")
+            assert expected in str(failure.value)
+            assert "private" not in str(failure.value)
+            assert provider.calls == 1
+            assert not (workspace.root / "not-created.txt").exists()

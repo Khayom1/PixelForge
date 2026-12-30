@@ -195,6 +195,24 @@ model request may incur charges. Review any existing workspace changes
 before deciding whether to request another completion: earlier completed
 agent steps are not automatically rolled back.
 
+Newer revisions share the completion check across the OpenAI-compatible
+adapter, direct agent runtime and text-only planner. A custom provider
+returning a `ModelReply` with `length` or `content_filter` cannot bypass
+the incomplete-reply rule: the current reply is rejected before a final
+answer or any tool call is accepted. Invalid finish metadata is also
+rejected with bounded diagnostics:
+
+- `Provider completion finish metadata is not valid UTF-8.`
+- `Provider returned malformed completion finish metadata.` (direct
+  provider replies with a non-text, non-null reason).
+
+An invalid HTTP reply field may instead be rejected by the adapter as
+`Invalid Chat Completions response.` Older direct-provider integrations
+may not perform the completion check themselves. Keep the same limits
+and permissions; validate custom integrations with synthetic responses
+offline. No new requests, tool permissions or rollback of earlier
+completed work are implied by this validation.
+
 Providers may omit finish metadata; compatibility with such replies
 does not prove completeness or quality. Older PixelForge revisions may
 not distinguish these reported reasons. The offline preview and

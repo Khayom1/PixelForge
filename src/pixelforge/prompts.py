@@ -104,6 +104,14 @@ _GAME_RULES = """## Game state, timing, and input checks
   Plan checks just inside and outside a hit window, repeated input, pause/resume, and
   the final event. Use only original or authorized audio if audio is requested; do not
   add a soundtrack or rhythm mechanics to unrelated games or claim timing tests ran.
+- When moving platforms are requested, preserve the stated route, speed, endpoints and
+  collision rules. Separate platform movement from the rider's own movement; apply carry
+  only to an actor supported by the moving surface, once per simulation step. Define the
+  order of platform movement, rider carry and collision resolution so a solid obstacle
+  cannot be bypassed. Preserve stated pause and restart behavior. Leave unspecified
+  blocked-path, crushing, jump departure and reversal rules open. Plan checks for boarding,
+  riding a reversal, leaving the platform, and a rider blocked by an obstacle. Do not add
+  moving platforms to unrelated requests or claim motion or collision tests have run.
 - When one-way platforms or drop-through surfaces are requested, distinguish the solid
   side from the permitted crossing direction and preserve existing collision layers.
   Define the required approach and contact state, so an actor can cross only from the
