@@ -335,4 +335,14 @@ class OpenAICompatibleProvider:
             reply.content.encode("utf-8")
         except UnicodeEncodeError:
             raise ProviderError("Provider reply content is not valid UTF-8 text.") from None
+        # The direct completion API also returns the tool-call objects.
+        # Check all decoded strings and keys, including extension metadata;
+        # do not return a batch that cannot be represented as UTF-8. Runtime
+        # validation still owns tool identity, argument shape and execution.
+        try:
+            json.dumps(reply.tool_calls, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        except UnicodeEncodeError:
+            raise ProviderError("Provider reply tool calls contain invalid UTF-8 text.") from None
+        except (TypeError, ValueError, OverflowError, RecursionError):
+            raise ProviderError("Provider reply tool calls could not be represented as JSON.") from None
         return reply
