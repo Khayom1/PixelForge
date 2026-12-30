@@ -75,6 +75,15 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for boarding, riding a reversal, leaving the platform, and a rider blocked
   by an obstacle at the stated simulation step. Do not add moving platforms to unrelated
   requests or claim that collision or motion has been implemented or tested.
+- When one-way platforms or drop-through surfaces are requested, distinguish the solid
+  side from the permitted crossing direction and preserve existing collision layers.
+  Define the required approach and contact state, so an actor can cross only from the
+  allowed direction and land only on the supporting side. If drop-through is requested,
+  distinguish a deliberate input from ordinary falling and restore the surface interaction
+  after clearing it. Leave unspecified tolerances, input bindings and reactivation timing
+  open. Plan checks for approaching from both sides, landing at an edge, repeated input,
+  and the next solid surface below when relevant. Do not add drop-through controls or
+  one-way platforms to unrelated games, or claim collision tests have run.
 - When grid-based movement is requested, distinguish the logical cell coordinates from
   any visual interpolation between cells. Preserve the requested move directions, map bounds
   and occupancy rules. Define when a move commits and what makes a destination blocked,
