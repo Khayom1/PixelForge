@@ -898,27 +898,43 @@ def test_finite_request_payload_remains_exact(monkeypatch):
     assert requests == [{"model": "fixture", "messages": messages}]
 
 
-@pytest.mark.parametrize("base_url", ["synthetic-private-endpoint", "https://[invalid"])
-def test_invalid_request_construction_is_a_safe_pretransport_error(monkeypatch, base_url):
+@pytest.mark.parametrize("base_url", [
+    None, 123, "synthetic-private-endpoint", "https://[invalid",
+    "https://fixture.invalid/v1?", "https://fixture.invalid/v1#",
+    "https://fixture.invalid/space here", "https://fixture.invalid/a%XX",
+    "https://fixture.invalid/боғ", "https://fixture.invalid/a[bad]",
+    "https://fixture.invalid/v1\\bad", "https://fixture.invalid:99999/v1",
+])
+def test_invalid_endpoint_matches_setup_before_any_transport(monkeypatch, base_url):
     import traceback
 
-    def forbidden(*_args, **_kwargs):
-        pytest.fail("Malformed request must not reach urlopen")
+    from pixelforge.config import Settings, model_endpoint_error
 
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Malformed endpoint must not construct or send a request")
+
+    monkeypatch.setattr("urllib.request.Request", forbidden)
     monkeypatch.setattr("urllib.request.urlopen", forbidden)
-    provider = OpenAICompatibleProvider(base_url, "fixture")
-    expected = "Provider request could not be constructed. Check the endpoint configuration."
-    with pytest.raises(ProviderError) as error:
-        provider.complete([], [])
-    assert str(error.value) == expected
-    assert error.value.__suppress_context__
-    assert base_url not in "".join(traceback.format_exception(error.value))
-    result = provider.discover_capabilities()
-    assert not result.models and not result.chat_completions and not result.model_ids
-    assert result.diagnostics == (
-        f"/models unavailable: {expected}",
-        f"/chat/completions unavailable: {expected}",
-    )
+    expected = model_endpoint_error(base_url)
+    assert expected
+    with pytest.raises(ValueError) as setup:
+        Settings(base_url=base_url, model="fixture").validate_for_model_use()
+    assert str(setup.value) == expected
+    for model in ("fixture", ""):
+        provider = OpenAICompatibleProvider(base_url, model)
+        with pytest.raises(ProviderError) as discovery:
+            provider.discover_capabilities()
+        assert str(discovery.value) == expected
+        if model:
+            with pytest.raises(ProviderError) as error:
+                provider.complete([], [])
+            assert str(error.value) == expected
+            assert error.value.__suppress_context__
+            if isinstance(base_url, str):
+                assert base_url not in "".join(traceback.format_exception(error.value))
+    with pytest.raises(ValueError) as keyed:
+        OpenAICompatibleProvider(base_url, "fixture", "synthetic-key")
+    assert str(keyed.value) == expected
 
 
 def test_request_construction_native_error_is_not_exposed(monkeypatch):

@@ -30,6 +30,55 @@ def model_timeout_error(timeout: object) -> str | None:
     return None
 
 
+def model_endpoint_error(base_url: object) -> str | None:
+    """Return fixed endpoint guidance before configuration or provider transport."""
+    try:
+        if not isinstance(base_url, str):
+            raise TypeError("Endpoint must be text")
+        parsed = urlsplit(base_url)
+        # Accessing port also rejects non-numeric and out-of-range values.
+        port = parsed.port
+        valid_url = (
+            parsed.scheme in {"http", "https"}
+            # urlsplit silently strips some raw controls and an empty
+            # query or fragment; those delimiters break appended API paths.
+            and not any(c.isspace() or category(c) in {"Cc", "Cs"} for c in base_url)
+            # A literal Windows path separator is not a URI separator.
+            # Do not accept it as an apparently valid model endpoint.
+            and "\\" not in base_url
+            and "?" not in base_url
+            and "#" not in base_url
+            and bool(parsed.hostname)
+            and (port is None or 1 <= port <= 65535)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.query
+            and not parsed.fragment
+        )
+    except (ValueError, TypeError):
+        valid_url = False
+    if isinstance(base_url, str) and "\\" in base_url:
+        return "PIXELFORGE_BASE_URL must use forward slashes (/) for URL separators, not raw backslashes."
+    elif not valid_url:
+        return (
+            "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
+            "raw whitespace, control characters, query or fragment."
+        )
+    elif not parsed.path.isascii():
+        # http.client serializes the request target as ASCII. Do not
+        # rewrite the user's configured path or start a provider request.
+        return "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8."
+    elif re.search(r"%(?![0-9A-Fa-f]{2})", parsed.path):
+        # Validate URI syntax only; preserve valid encoded bytes verbatim.
+        return "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH)."
+    elif re.search(r"[^A-Za-z0-9._~!$&'()*+,;=:@/%-]", parsed.path):
+        # RFC 3986 section 3.3: a path allows URI segment characters,
+        # slash separators and valid percent escapes. ASCII alone is
+        # insufficient; do not guess or silently rewrite the endpoint.
+        return "PIXELFORGE_BASE_URL path contains characters that must be percent-encoded."
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     base_url: str = "https://api.openai.com/v1"
@@ -74,65 +123,9 @@ class Settings:
             model_error = model_name_error(self.model)
             if model_error is not None:
                 yield "PIXELFORGE_MODEL", model_error
-        try:
-            if not isinstance(self.base_url, str):
-                raise TypeError("Endpoint must be text")
-            parsed = urlsplit(self.base_url)
-            # Accessing port also rejects non-numeric and out-of-range values.
-            port = parsed.port
-            valid_url = (
-                parsed.scheme in {"http", "https"}
-                # urlsplit silently strips some raw controls and an empty
-                # query or fragment; those delimiters break appended API paths.
-                and not any(c.isspace() or category(c) in {"Cc", "Cs"} for c in self.base_url)
-                # A literal Windows path separator is not a URI separator.
-                # Do not accept it as an apparently valid model endpoint.
-                and "\\" not in self.base_url
-                and "?" not in self.base_url
-                and "#" not in self.base_url
-                and bool(parsed.hostname)
-                and (port is None or 1 <= port <= 65535)
-                and parsed.username is None
-                and parsed.password is None
-                and not parsed.query
-                and not parsed.fragment
-            )
-        except (ValueError, TypeError):
-            valid_url = False
-        if isinstance(self.base_url, str) and "\\" in self.base_url:
-            yield (
-                "PIXELFORGE_BASE_URL",
-                "PIXELFORGE_BASE_URL must use forward slashes (/) for URL separators, not raw backslashes.",
-            )
-        elif not valid_url:
-            yield (
-                "PIXELFORGE_BASE_URL",
-                (
-                    "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
-                    "raw whitespace, control characters, query or fragment."
-                ),
-            )
-        elif not parsed.path.isascii():
-            # http.client serializes the request target as ASCII. Do not
-            # rewrite the user's configured path or start a provider request.
-            yield (
-                "PIXELFORGE_BASE_URL",
-                "PIXELFORGE_BASE_URL path must use ASCII or percent-encoded UTF-8.",
-            )
-        elif re.search(r"%(?![0-9A-Fa-f]{2})", parsed.path):
-            # Validate URI syntax only; preserve valid encoded bytes verbatim.
-            yield (
-                "PIXELFORGE_BASE_URL",
-                "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH).",
-            )
-        elif re.search(r"[^A-Za-z0-9._~!$&'()*+,;=:@/%-]", parsed.path):
-            # RFC 3986 section 3.3: a path allows URI segment characters,
-            # slash separators and valid percent escapes. ASCII alone is
-            # insufficient; do not guess or silently rewrite the endpoint.
-            yield (
-                "PIXELFORGE_BASE_URL",
-                "PIXELFORGE_BASE_URL path contains characters that must be percent-encoded.",
-            )
+        endpoint_error = model_endpoint_error(self.base_url)
+        if endpoint_error is not None:
+            yield "PIXELFORGE_BASE_URL", endpoint_error
         # Direct callers do not pass through the environment string parser.
         # Reject booleans, non-numeric types and fractional step counts.
         # Check the range before isfinite to avoid overflowing a huge integer.

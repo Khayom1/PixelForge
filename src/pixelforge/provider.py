@@ -12,7 +12,7 @@ from ipaddress import ip_address
 from typing import Any
 from urllib.parse import urlsplit
 
-from .config import model_name_error, model_timeout_error
+from .config import model_endpoint_error, model_name_error, model_timeout_error
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 
@@ -120,11 +120,14 @@ class OpenAICompatibleProvider:
         api_key: str | None = None,
         timeout_seconds: float = 60.0,
     ) -> None:
-        self.base_url = base_url.rstrip("/")
+        self.base_url = base_url.rstrip("/") if isinstance(base_url, str) else base_url
         self.model = model
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
         if self.api_key:
+            endpoint_error = model_endpoint_error(self.base_url)
+            if endpoint_error is not None:
+                raise ValueError(endpoint_error) from None
             parsed_url = urlsplit(self.base_url)
             if parsed_url.scheme != "https" and not _is_loopback_host(parsed_url.hostname):
                 raise ValueError(
@@ -195,6 +198,9 @@ class OpenAICompatibleProvider:
             error = model_name_error(self.model)
             if error is not None:
                 raise ProviderError(error)
+        endpoint_error = model_endpoint_error(self.base_url)
+        if endpoint_error is not None:
+            raise ProviderError(endpoint_error) from None
         timeout_error = model_timeout_error(self.timeout_seconds)
         if timeout_error is not None:
             raise ProviderError(timeout_error)
@@ -273,6 +279,9 @@ class OpenAICompatibleProvider:
         error = model_name_error(self.model)
         if error is not None:
             raise ProviderError(error)
+        endpoint_error = model_endpoint_error(self.base_url)
+        if endpoint_error is not None:
+            raise ProviderError(endpoint_error) from None
         timeout_error = model_timeout_error(self.timeout_seconds)
         if timeout_error is not None:
             raise ProviderError(timeout_error)
