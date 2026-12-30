@@ -339,6 +339,7 @@ valid UTF-8 text. Newer agent runtimes distinguish these fixed diagnostics:
 | `System prompt must be valid UTF-8 text.` | Direct runtime system prompt, before provider use. |
 | `Provider request payload is not valid UTF-8 text.` | Newer built-in direct provider, before transport: invalid Unicode in a message value, nested key or tool description. |
 | `Provider reply content is not valid UTF-8 text.` | Built-in provider completion, before returning malformed content to its caller. |
+| `Provider reply tool calls contain invalid UTF-8 text.` | Newer built-in direct completion rejected decoded tool-call text or keys before returning any part of the batch. |
 | `Model response content is not valid UTF-8.` | Runtime guard for a received model message from a provider without the earlier check. |
 | `Planning reply is not valid UTF-8 text.` | Text-only planning reply, including a direct custom provider reply. |
 | `Model returned a tool call ID that is not valid UTF-8.` | Received tool identifier. |
@@ -359,6 +360,18 @@ game's files or the allowed workspace. The current batch is rejected
 before any tool is executed, but earlier completed steps are not rolled
 back. Older revisions may instead surface a generic encoding exception
 or process some malformed call metadata differently.
+
+A newer direct completion also validates the whole returned tool-call
+batch for UTF-8 representability, including nested keys and extension
+metadata. It rejects an invalid second call before returning even a valid
+first call. The fixed diagnostic contains no private reply text; the
+request already occurred and no automatic retry is made. Earlier direct
+provider revisions could return malformed tool-call metadata; custom
+providers may still reach the runtime's separate identity and argument
+guards. These guards do not parse or execute tools on behalf of a direct
+completion caller. Valid multilingual tool IDs, argument strings and
+metadata retain their decoded values. A Unicode-valid tool call is not
+proof of proper argument structure or permission to execute it.
 
 For a text-only `plan` reply, isolated high or low surrogate escapes
 can survive JSON decoding even when the transport itself is valid.
