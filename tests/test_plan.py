@@ -1097,3 +1097,44 @@ def test_requested_named_scene_travel_preserves_source_until_valid_arrival(
     assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+def test_requested_crate_puzzle_plans_atomic_push_without_inventing_rules(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.planning import PLAN_SYSTEM_PROMPT
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT
+    from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
+
+    for system in (PLAN_SYSTEM_PROMPT, REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT):
+        assert len(system.encode("utf-8")) <= MAX_SYSTEM_PROMPT_BYTES
+        for clause in (
+            "movable-crate or object-pushing puzzle",
+            "before committing either position",
+            "A blocked push preserves both",
+            "one legal push commits once",
+            "occupancy from visual movement",
+            "stated goals, grid and retry behavior",
+            "chain pushing, pulling, sliding and undo rules open",
+            "wall or occupied destination",
+            "Do not add pushable objects to unrelated games",
+            "or claim puzzle movement tests ran",
+        ):
+            assert clause in system
+    prompt = (
+        "Plan a fix for the existing pixel garden crate puzzle. The gardener can "
+        "push one wooden crate one cell onto its marked bed. If the destination "
+        "contains a wall or another crate, neither the gardener nor the crate moves. "
+        "Preserve the grid, goal rules, retry and controls. Leave chain pushes, "
+        "pulling, sliding and undo unspecified. Do not add new objects."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()

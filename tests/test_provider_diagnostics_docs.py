@@ -275,7 +275,14 @@ def test_documented_pretransport_errors_are_distinct_from_provider_response(monk
             provider.complete([{"role": "user", "content": float("nan")}], [])
         assert str(caught.value) == payload_error
     if construct_error in source:
-        provider = OpenAICompatibleProvider("synthetic-private-endpoint", "fixture")
+        # Validate this layer using a syntactically valid endpoint and a
+        # mocked constructor fault. Invalid endpoint syntax is now rejected
+        # earlier by the shared local setup rules.
+        def malformed_request(*args, **kwargs):
+            raise TypeError("synthetic-private-constructor-detail")
+
+        monkeypatch.setattr("urllib.request.Request", malformed_request)
+        provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
         with pytest.raises(ProviderError) as caught:
             provider.complete([], [])
         assert str(caught.value) == construct_error

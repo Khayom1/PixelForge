@@ -217,6 +217,10 @@ to construct the HTTP request itself before transport:
 | `Provider request payload is not supported JSON.` | Inspect the caller's local data types; use finite JSON numbers and serializable values. |
 | `Provider request could not be constructed. Check the endpoint configuration.` | Review the endpoint format with the offline configuration check before another request. |
 
+Newer direct provider calls apply the same local endpoint validation as setup
+before request construction. A malformed URL receives the corresponding
+fixed configuration guidance instead of a constructor error.
+
 These errors occur before the transport opens the request. They are not
 HTTP status codes, provider refusals or malformed received JSON. No
 automatic retry is issued. In older revisions the same caller error
