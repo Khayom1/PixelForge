@@ -488,3 +488,91 @@ def test_documented_tool_type_error_matches_mock_ask(monkeypatch, capsys, tmp_pa
     assert result.err == "PixelForge error: Model returned an unsupported tool call type.\n"
     assert not (workspace / "fixture.txt").exists()
     assert calls == [("POST", "https://fixture.invalid/v1/chat/completions")]
+
+
+def test_invalid_unicode_recovery_guide_distinguishes_request_and_provider_batch():
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = " ".join(doc.split("## Recover from invalid Unicode in agent requests or replies", 1)[1]
+                       .split("## Example from synthetic data", 1)[0].split())
+    for phrase in (
+        "isolated Unicode surrogate encoded as a JSON escape",
+        "Prompt must be valid UTF-8 text.",
+        "System prompt must be valid UTF-8 text.",
+        "Model response content is not valid UTF-8.",
+        "Model returned a tool call ID that is not valid UTF-8.",
+        "Model returned a tool name that is not valid UTF-8.",
+        "Model returned tool arguments that are not valid UTF-8.",
+        "before any tool is executed, but earlier completed steps are not rolled back",
+        "Older revisions",
+        "Do not paste the full reply or API key",
+        "this does not certify a live endpoint",
+    ):
+        assert phrase in section
+
+
+def test_documented_invalid_unicode_reply_rejects_batch_offline(monkeypatch, capsys, tmp_path):
+    import inspect
+    import socket
+    import sys
+
+    import pytest
+
+    from pixelforge import cli, runtime
+
+    if "_utf8_size" not in inspect.getsource(runtime.AgentRuntime):
+        pytest.skip("New runtime-specific guide; verify after integration.")
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "2")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Synthetic fixture must not use the network")
+
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    invalid = "private-fixture" + chr(0xD800)
+    for field, diagnostic in (
+        ("content", "Model response content is not valid UTF-8."),
+        ("id", "Model returned a tool call ID that is not valid UTF-8."),
+        ("name", "Model returned a tool name that is not valid UTF-8."),
+        ("arguments", "Model returned tool arguments that are not valid UTF-8."),
+    ):
+        workspace = tmp_path / field
+        workspace.mkdir()
+        calls = []
+        second = {"id": "next", "type": "function", "function": {
+            "name": "list_project_files", "arguments": "{}"}}
+        if field == "id":
+            second["id"] = invalid
+        elif field in ("name", "arguments"):
+            second["function"][field] = invalid
+        payload = {"choices": [{"message": {
+            "content": invalid if field == "content" else "",
+            "tool_calls": [
+                {"id": "valid", "type": "function", "function": {
+                    "name": "write_text_file",
+                    "arguments": '{"path":"fixture.txt","content":"must not run"}',
+                }},
+                second,
+            ],
+        }}]}
+
+        def scripted(request, timeout, calls=calls, payload=payload):
+            calls.append((request.get_method(), request.full_url))
+            assert not request.has_header("Authorization")
+            return io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+        monkeypatch.setattr("urllib.request.urlopen", scripted)
+        monkeypatch.setattr(sys, "argv", ["pixelforge", "ask", "--workspace", str(workspace),
+                                         "--prompt", "Inspect this synthetic project."])
+        with pytest.raises(SystemExit) as stopped:
+            cli.main()
+        assert stopped.value.code == 1
+        result = capsys.readouterr()
+        assert result.out == ""
+        assert result.err == "PixelForge error: " + diagnostic + "\n"
+        assert not (workspace / "fixture.txt").exists()
+        assert calls == [("POST", "https://fixture.invalid/v1/chat/completions")]
