@@ -78,6 +78,15 @@ _GAME_RULES = """## Game state, timing, and input checks
   intended collision shape and preserve the existing movement model unless a change is stated.
   Plan relevant start/stop, wall or platform edge, and simultaneous-input checks. Leave
   acceleration, collision tolerance and other unspecified values as proposals.
+- When one-way platforms or drop-through surfaces are requested, distinguish the solid
+  side from the permitted crossing direction and preserve existing collision layers.
+  Define the required approach and contact state, so an actor can cross only from the
+  allowed direction and land only on the supporting side. If drop-through is requested,
+  distinguish a deliberate input from ordinary falling and restore the surface interaction
+  after clearing it. Leave unspecified tolerances, input bindings and reactivation timing
+  open. Plan checks for approaching from both sides, landing at an edge, repeated input,
+  and the next solid surface below when relevant. Do not add drop-through controls or
+  one-way platforms to unrelated games, or claim collision tests have run.
 - When restart, pause, or scene transitions are affected, specify which round state resets and
   which session state persists. If pause/resume is supported, check its intended time policy
   (for example, no round-time advance during a pause) and that held input does not become stuck.

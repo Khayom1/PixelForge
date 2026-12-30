@@ -434,6 +434,7 @@ For a repeated level-completion or incorrect retry bug, see the [level progressi
 levels with dead ends, use the [reproducible layout planning recipe](PROCEDURAL_LAYOUT_PLANNING.md). For duplicate pickups or blocked
 item actions, see [inventory planning](INVENTORY_PLANNING.md). For conversation nodes and repeated
 choices, see [dialogue planning](DIALOGUE_PLANNING.md). To separate tutorial and campaign progress, use the [tutorial planning recipe](TUTORIAL_PLANNING.md). For overlapping eligible objects and stale prompts, see [contextual interaction planning](INTERACTION_PLANNING.md).
+For directional collision and drop-through, see [one-way platform planning](PLATFORM_PLANNING.md).
 
 Choose `--profile scene-flow` for an existing lifecycle problem or an
 explicitly requested scene plan. For example:

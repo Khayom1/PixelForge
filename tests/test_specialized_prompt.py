@@ -88,13 +88,20 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
             ),
             ("route to the flower", "authored tutorial", "current retry rule"),
         ),
+        (
+            (
+                "Plan a one-way wooden garden platform that allows jumping up and landing from above. "
+                "Keep solid floors, leave drop-through input undecided and do not edit files."
+            ),
+            ("wooden garden platform", "solid floors", "drop-through input undecided"),
+        ),
     ],
     ids=[
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
         "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
-        "procedural-puzzle-solvability",
+        "procedural-puzzle-solvability", "one-way-platform-scope",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -171,6 +178,10 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "erase player progress",
         "If movement or collision changes are requested", "intended collision shape",
         "simultaneous-input checks", "collision tolerance",
+        "When one-way platforms or drop-through surfaces are requested",
+        "permitted crossing direction", "land only on the supporting side",
+        "after clearing it", "reactivation timing", "approaching from both sides",
+        "next solid surface below", "one-way platforms to unrelated games",
     ):
         assert rule in rules
     assert "## Pixel-art direction and visual checks" in rules

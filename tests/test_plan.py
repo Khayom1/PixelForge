@@ -118,6 +118,11 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "rider's own movement", "remains supported", "movement, rider carry and collision resolution",
             "blocked-path, crushing, jump departure and reversal rules open",
             "riding a reversal", "rider blocked", "Do not add moving platforms to unrelated",
+            "When one-way platforms or drop-through surfaces are requested",
+            "permitted crossing direction", "required approach and contact state",
+            "land only on the supporting side", "after clearing it",
+            "reactivation timing", "approaching from both sides",
+            "next solid surface below", "one-way platforms to unrelated games",
             "When grid-based movement is requested", "logical cell coordinates",
             "visual interpolation between cells", "requested move directions", "occupancy rules",
             "when a move commits", "blocked move does not change the logical position",
@@ -759,5 +764,25 @@ def test_moving_platform_plan_keeps_rider_and_platform_rules_separate(
     assert captured.err == ""
     assert len(payloads) == 1
     assert set(payloads[0]) == {"model", "messages"}
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+
+def test_one_way_platform_plan_preserves_requested_rules_and_controls(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan one-way wooden platforms in my pixel garden platformer. Jump through "
+        "from below and land from above. Down plus jump drops through only the "
+        "current platform; keep solid floors below and existing keyboard controls. "
+        "Leave reactivation timing and collision tolerances undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
