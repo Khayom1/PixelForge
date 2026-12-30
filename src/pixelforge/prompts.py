@@ -178,6 +178,15 @@ _GAME_RULES = """## Game state, timing, and input checks
   Leave unspecified chain pushing, pulling, sliding and undo rules open. Plan checks
   for a clear destination, wall or occupied destination, repeated input and reset.
   Do not add pushable objects to unrelated games or claim puzzle movement tests ran.
+- When undo or redo of puzzle moves is requested, identify the reversible action and the
+  affected board, move count and score where stated. Record only committed moves in the undo
+  history; blocked or cancelled attempts create no entry. Restore the whole affected state
+  together, not just the displayed token. Preserve unrelated session state and the requested
+  history boundary. If redo is requested, a new committed move after undo invalidates the
+  abandoned redo branch, while a blocked attempt does not. Leave unspecified history limits,
+  completion locks and persistence open. Plan checks for an accepted move, empty history,
+  blocked moves, undo and redo or a new move where applicable. Do not add undo, redo or saving
+  to unrelated games or claim puzzle history tests ran.
 - When a benign puzzle switch, pressure plate or linked gate is requested, distinguish
   the trigger's occupancy or deliberate input from the recorded mechanism state and its
   visual feedback. Preserve the stated linkage and determine whether activation is
