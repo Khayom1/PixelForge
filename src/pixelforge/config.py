@@ -20,6 +20,16 @@ def model_name_error(model: object) -> str | None:
     return None
 
 
+def model_timeout_error(timeout: object) -> str | None:
+    """Use the same bounded timeout for CLI setup and direct provider calls."""
+    # Check type and range before isfinite to avoid overflowing huge integers.
+    if (type(timeout) not in (int, float)
+            or not 1 <= timeout <= 600
+            or not isfinite(timeout)):
+        return "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     base_url: str = "https://api.openai.com/v1"
@@ -126,10 +136,9 @@ class Settings:
         # Direct callers do not pass through the environment string parser.
         # Reject booleans, non-numeric types and fractional step counts.
         # Check the range before isfinite to avoid overflowing a huge integer.
-        if (type(self.timeout_seconds) not in (int, float)
-                or not 1 <= self.timeout_seconds <= 600
-                or not isfinite(self.timeout_seconds)):
-            yield "PIXELFORGE_TIMEOUT", "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
+        timeout_error = model_timeout_error(self.timeout_seconds)
+        if timeout_error is not None:
+            yield "PIXELFORGE_TIMEOUT", timeout_error
         if type(self.max_agent_steps) is not int or not 1 <= self.max_agent_steps <= 32:
             yield "PIXELFORGE_MAX_STEPS", "PIXELFORGE_MAX_STEPS must be between 1 and 32."
 

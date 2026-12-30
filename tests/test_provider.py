@@ -1044,3 +1044,50 @@ def test_direct_provider_empty_name_only_permits_listing(monkeypatch):
     result = provider.discover_capabilities()
     assert result.models and result.model_ids == ("fixture-model",)
     assert not result.chat_completions and calls == ["GET"]
+
+
+@pytest.mark.parametrize("timeout", [False, True, None, "synthetic-private", 0, 0.999,
+                                    600.001, float("nan"), float("inf"), -float("inf"),
+                                    10 ** 500])
+def test_direct_provider_timeout_matches_local_setup_without_transport(monkeypatch, timeout):
+    from pixelforge.config import Settings, model_timeout_error
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid timeout must not construct or send a request")
+
+    monkeypatch.setattr(urllib.request, "Request", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    expected = model_timeout_error(timeout)
+    assert expected == "PIXELFORGE_TIMEOUT must be between 1 and 600 seconds."
+    with pytest.raises(ValueError) as settings:
+        Settings(model="fixture", timeout_seconds=timeout).validate_for_model_use()
+    assert str(settings.value) == expected
+    for model in ("fixture", ""):
+        provider = OpenAICompatibleProvider("https://fixture.invalid/v1", model,
+                                            timeout_seconds=timeout)
+        with pytest.raises(ProviderError) as discovery:
+            provider.discover_capabilities()
+        assert str(discovery.value) == expected
+        if model:
+            with pytest.raises(ProviderError) as completion:
+                provider.complete([], [])
+            assert str(completion.value) == expected
+        assert "synthetic-private" not in str(discovery.value)
+
+
+@pytest.mark.parametrize("timeout", [1, 1.5, 600.0])
+def test_valid_direct_provider_timeout_is_not_rounded_or_rewritten(monkeypatch, timeout):
+    calls = []
+
+    def mock(request, timeout):
+        calls.append(timeout)
+        if request.get_method() == "GET":
+            return FakeResponse(b'{"data":[{"id":"fixture"}]}')
+        return FakeResponse(b'{"choices":[{"message":{"content":"fixture reply"}}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", mock)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture",
+                                        timeout_seconds=timeout)
+    assert provider.discover_capabilities().chat_completions
+    assert provider.complete([], []).content == "fixture reply"
+    assert calls == [timeout, timeout, timeout]
