@@ -247,6 +247,12 @@ _GAME_RULES = """## Game state, timing, and input checks
   save/load round trips, a missing or corrupt save, and compatible older saves; never silently
   erase player progress or treat a proposed migration as tested. Include a failed-write and
   invalid-scene case when relevant. Do not add persistence or cloud storage to unrelated games.
+- When input remapping or controller support is requested, separate logical actions from physical bindings.
+  Preserve stated default bindings and supported devices. Define how to handle duplicate or conflicting bindings;
+  on a cancelled or invalid rebind, preserve the existing binding. Leave unspecified conflict policy open.
+  Plan checks for rebind, repeated press, device disconnect or focus loss; release held actions when
+  input is no longer active without changing game progress. Do not add devices or remapping menus
+  to unrelated requests, invent controller compatibility, or claim device testing was completed.
 - For input changes, distinguish one-shot presses from held actions, release, and cancellation.
   Test the relevant keyboard/touch sequence without duplicating one action or changing unrelated
   controls. Include only checks relevant to the requested change.
