@@ -26,13 +26,21 @@ MAX_TOOL_RESULT_BYTES = 256 * 1024
 MAX_TOTAL_RESULT_BYTES = 1024 * 1024
 
 
+def _utf8_size(text: str, message: str) -> int:
+    """Measure valid UTF-8 without including malformed string data in errors."""
+    try:
+        return len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise ValueError(message) from None
+
+
 def validate_user_prompt(prompt: str) -> None:
     """Validate request text before starting an agent run or creating a workspace."""
     if not isinstance(prompt, str):
         raise TypeError("Prompt must be text.")
     if not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
-    if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+    if _utf8_size(prompt, "Prompt must be valid UTF-8 text.") > MAX_PROMPT_BYTES:
         raise ValueError("Prompt exceeds the 64 KiB limit.")
 
 
@@ -152,6 +160,7 @@ class AgentRuntime:
         function = call.get("function")
         if not isinstance(call_id, str):
             raise TypeError("Model returned a tool call ID that is not text.")
+        _utf8_size(call_id, "Model returned a tool call ID that is not valid UTF-8.")
         if not call_id or len(call_id) > 128:
             raise ValueError("Model returned a tool call with an invalid ID.")
         if not isinstance(function, dict):
@@ -160,11 +169,12 @@ class AgentRuntime:
         arguments = function.get("arguments", "{}")
         if not isinstance(name, str):
             raise TypeError("Model returned a tool name that is not text.")
+        _utf8_size(name, "Model returned a tool name that is not valid UTF-8.")
         if not name or len(name) > 128:
             raise ValueError("Model returned a tool call with an invalid name.")
         if not isinstance(arguments, str):
             raise TypeError(f"Tool arguments for {name} must be a JSON string.")
-        if len(arguments.encode("utf-8")) > MAX_TOOL_ARGUMENT_BYTES:
+        if _utf8_size(arguments, "Model returned tool arguments that are not valid UTF-8.") > MAX_TOOL_ARGUMENT_BYTES:
             raise ValueError(f"Tool arguments for {name} exceed the 64 KiB limit.")
         return call_id, name, arguments
 
@@ -179,7 +189,7 @@ class AgentRuntime:
             raise TypeError("System prompt must be text.")
         if (
             system_prompt is not None
-            and len(system_prompt.encode("utf-8")) > MAX_SYSTEM_PROMPT_BYTES
+            and _utf8_size(system_prompt, "System prompt must be valid UTF-8 text.") > MAX_SYSTEM_PROMPT_BYTES
         ):
             raise ValueError("System prompt exceeds the 32 KiB limit.")
 
@@ -197,7 +207,7 @@ class AgentRuntime:
                 raise TypeError("Provider returned an invalid response object.")
             if not isinstance(reply.content, str) or not isinstance(reply.tool_calls, list):
                 raise TypeError("Provider returned malformed message content or tool calls.")
-            if len(reply.content.encode("utf-8")) > MAX_MODEL_CONTENT_BYTES:
+            if _utf8_size(reply.content, "Model response content is not valid UTF-8.") > MAX_MODEL_CONTENT_BYTES:
                 raise RuntimeError("Model response content exceeded the 128 KiB safety limit.")
 
             self._trace(
