@@ -258,6 +258,8 @@ def test_plan_one_text_only_completion_preserves_prompt_and_prints_draft_notice(
     ({"content": "", "tool_calls": []}, "empty planning reply"),
     ({"content": " \n\t"}, "empty planning reply"),
     ({"content": "x" * (MAX_MODEL_CONTENT_BYTES + 1)}, "128 KiB"),
+    ({"content": "private fixture\ud800"}, "Planning reply is not valid UTF-8 text"),
+    ({"content": "private fixture low\udfff"}, "Planning reply is not valid UTF-8 text"),
     ({"content": "\x1b[2J unsafe control text"}, "control characters"),
     ({"content": "embedded\x00NUL"}, "control characters"),
     ({"content": "private synthetic prefix\ud800tail"}, "Planning reply is not valid UTF-8 text"),
@@ -274,6 +276,7 @@ def test_plan_rejects_unsuitable_reply_without_followup_or_output(
     assert error.value.code == 1
     captured = capsys.readouterr()
     assert captured.out == "" and message in captured.err
+    assert "private fixture" not in captured.err and "Traceback" not in captured.err
     assert len(payloads) == 1
     guarded_transport()
 

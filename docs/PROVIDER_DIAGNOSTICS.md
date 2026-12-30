@@ -342,6 +342,7 @@ valid UTF-8 text. Newer agent runtimes distinguish these fixed diagnostics:
 | `Prompt is not valid UTF-8 text.` | Local request, before provider initialization. |
 | `System prompt must be valid UTF-8 text.` | Direct runtime system prompt, before provider use. |
 | `Model response content is not valid UTF-8.` | Received model message content. |
+| `Planning reply is not valid UTF-8 text.` | Text-only planning reply, including a direct custom provider reply. |
 | `Model returned a tool call ID that is not valid UTF-8.` | Received tool identifier. |
 | `Model returned a tool name that is not valid UTF-8.` | Received function name. |
 | `Model returned tool arguments that are not valid UTF-8.` | Received function arguments string. |
@@ -353,6 +354,15 @@ game's files or the allowed workspace. The current batch is rejected
 before any tool is executed, but earlier completed steps are not rolled
 back. Older revisions may instead surface a generic encoding exception
 or process some malformed call metadata differently.
+
+For a text-only `plan` reply, isolated high or low surrogate escapes
+can survive JSON decoding even when the transport itself is valid.
+Recent revisions reject this content with the fixed planning diagnostic
+above, without exposing the invalid text, presenting a partial plan,
+or making another request. Older revisions may instead raise a generic
+encoding exception. Validate using a synthetic reply to the same local
+planner, not a live model. This does not establish provider quality or
+endpoint availability, and no project files or tools are involved.
 
 Do not paste the full reply or API key into an issue, disable validation,
 or enable new tools to work around the error. Reproduce with synthetic

@@ -361,8 +361,9 @@ def generate_game_plan(provider: Provider, prompt: str) -> str:
         raise ProviderError("Provider returned an empty planning reply.")
     try:
         reply_size = len(reply.content.encode("utf-8"))
-    except UnicodeEncodeError as exc:
-        raise ProviderError("Planning reply is not valid UTF-8 text.") from exc
+    except UnicodeEncodeError:
+        # Do not expose malformed response text, including in chained errors.
+        raise ProviderError("Planning reply is not valid UTF-8 text.") from None
     if reply_size > MAX_MODEL_CONTENT_BYTES:
         raise ProviderError("Planning reply exceeds the 128 KiB limit.")
     # Accept standard CRLF line endings without emitting carriage rewrites.

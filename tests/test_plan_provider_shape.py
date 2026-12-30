@@ -23,6 +23,8 @@ INVALID_REPLIES = [
     (ModelReply(VALID, {}), "malformed planning content or tool calls"),
     (ModelReply(VALID, ()), "malformed planning content or tool calls"),
     (ModelReply(VALID, "private fixture"), "malformed planning content or tool calls"),
+    (ModelReply("private fixture\ud800", []), "Planning reply is not valid UTF-8 text"),
+    (ModelReply("private fixture low\udfff", []), "Planning reply is not valid UTF-8 text"),
 ]
 
 
