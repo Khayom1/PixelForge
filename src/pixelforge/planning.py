@@ -201,6 +201,13 @@ Return a concise editable plan in the user's requested language or the language 
   and version; do not promise identical results across engines or generator versions.
   Plan checks using several representative seeds and invalid layouts, not just one successful run.
   Preserve existing randomization and retry rules; do not add procedural generation to authored levels.
+- When pathfinding for benign 2D characters is requested, distinguish the chosen destination,
+  logical walkable cells or waypoints, and the presented movement. Preserve existing map
+  boundaries, collision and character speed. A blocked or unreachable destination must not
+  teleport the character or repeatedly retry without a stated recovery rule.
+  Leave unspecified route costs, diagonal movement, replanning cadence and arrival tolerance open.
+  Plan checks for an unobstructed route, a blocked destination, a changed obstacle, and arrival.
+  Do not introduce pathfinding or new NPC behavior to unrelated games, or claim navigation tests ran.
 - When inventory, pickups, or consumable items are requested, state the item state, capacity,
   and the rules for acquiring, using or dropping items. Define the successful change and the
   no-change outcome for blocked actions, so one accepted input changes the inventory exactly once.

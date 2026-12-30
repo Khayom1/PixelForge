@@ -48,3 +48,37 @@ leave it open until agreed rather than choosing a numeric range.
 pixelforge brief --kind fix --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар бозии пикселии боғ ду объекти наздик якбора нишонаи амал нишон медиҳанд. Нақшаи ислоҳи интихоби як объект ва нест кардани нишона ҳангоми дур шудан ё иваз шудани саҳнаро деҳ. Тугмаи амал ва таъсири ҳар объектро бетағйир нигоҳ дор."
 pixelforge plan --preview --prompt "Дар бозии пикселии боғ ду объекти наздик якбора нишонаи амал нишон медиҳанд. Нақшаи ислоҳи интихоби як объект ва нест кардани нишона ҳангоми дур шудан ё иваз шудани саҳнаро деҳ. Тугмаи амал ва таъсири ҳар объектро бетағйир нигоҳ дор."
 ```
+
+## Plan a benign character route to a selected destination
+
+A non-player gardener in an existing pixel-art map should walk to a
+selected flower bed using the map's existing walkable cells or waypoints.
+Use the existing collision and movement rules; a route is not a reason
+to teleport through a blocked cell. A destination that becomes
+unreachable should follow the agreed recovery rule instead of retrying
+indefinitely. Leave costs, diagonal movement, arrival tolerance and
+replanning cadence open if unspecified.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan a gardener character walking to a selected flower bed on my existing 2D pixel map. Preserve collision, speed, and existing controls. If the destination is blocked, do not teleport or retry indefinitely; leave route costs and recovery policy undecided."
+pixelforge plan --preview --prompt "Plan a gardener character walking to a selected flower bed on my existing 2D pixel map. Preserve collision, speed, and existing controls. If the destination is blocked, do not teleport or retry indefinitely; leave route costs and recovery policy undecided."
+```
+
+- [ ] A reachable destination uses the existing walkable route and character speed.
+- [ ] An unreachable destination follows the agreed recovery policy.
+- [ ] A changed obstacle does not allow the character to cross a blocked cell or teleport.
+- [ ] Arrival ends the movement according to the game's stated rules, without a duplicate interaction.
+
+These are unchecked planned controls, not a running pathfinding implementation
+or actual navigation test.
+
+### Тоҷикӣ: роҳёбии қаҳрамон
+
+Ҳуҷайраҳои гузариш, макони интихобшуда ва ҳаракати қаҳрамонро ҷудо
+нақша гиред. Ҳангоми баста шудани роҳ қаҳрамон аз монеа нагузарад.
+Қоидаи ёфтани роҳи навро бе тасдиқ худсарона интихоб накунед.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар харитаи пикселии 2D ҳаракати боғбонро ба гулзори интихобшуда ба нақша гир. Монеаҳо, суръат ва идоракунии пешинаро нигоҳ дор. Ҳангоми баста шудани роҳ қаҳрамон ногаҳон ба макон наравад ва беохир такрор накунад; арзиши роҳ ва қоидаи барқароршавиро номуайян гузор."
+pixelforge plan --preview --prompt "Дар харитаи пикселии 2D ҳаракати боғбонро ба гулзори интихобшуда ба нақша гир. Монеаҳо, суръат ва идоракунии пешинаро нигоҳ дор. Ҳангоми баста шудани роҳ қаҳрамон ногаҳон ба макон наравад ва беохир такрор накунад; арзиши роҳ ва қоидаи барқароршавиро номуайян гузор."
+```
