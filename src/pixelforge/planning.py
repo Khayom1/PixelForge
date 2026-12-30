@@ -167,6 +167,14 @@ Return a concise editable plan in the user's requested language or the language 
   changes when supported, and resize without restarting the current game. Preserve progress,
   logical dimensions, and stated controls. Do not add orientation support or new device targets
   to unrelated requests, invent viewport dimensions, or claim device compatibility was tested.
+- When visual effects such as particles, screen shake or flashes are requested, distinguish
+  the effect trigger from the committed game-state change. A purely visual effect must not
+  move collision shapes, shift input mapping, change scores or advance the simulation clock.
+  Preserve the stated pixel scale and readable action feedback; if reduced-motion options
+  exist or are requested, keep the essential state cue when the effect is reduced.
+  Plan checks for repeated triggers, effect cleanup on restart or scene exit, and the stated
+  motion setting. Leave unspecified duration, intensity and simultaneous-effect limits open.
+  Do not introduce effects or new settings in unrelated games, or claim visual tests ran.
 - If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
   and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct

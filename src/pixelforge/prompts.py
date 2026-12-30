@@ -158,6 +158,14 @@ _GAME_RULES = """## Game state, timing, and input checks
   after scrolling or zoom, level edges, a level smaller than the viewport, and scene entry.
   Leave unspecified zoom, follow lag, and viewport dimensions open. Do not introduce camera motion
   or zoom in unrelated scenes or claim a visual check has run.
+- When visual effects such as particles, screen shake or flashes are requested, distinguish
+  the effect trigger from the committed game-state change. A purely visual effect must not
+  move collision shapes, shift input mapping, change scores or advance the simulation clock.
+  Preserve the stated pixel scale and readable action feedback; if reduced-motion options
+  exist or are requested, keep the essential state cue when the effect is reduced.
+  Plan checks for repeated triggers, effect cleanup on restart or scene exit, and the stated
+  motion setting. Leave unspecified duration, intensity and simultaneous-effect limits open.
+  Do not introduce effects or new settings in unrelated games, or claim visual tests ran.
 - If sprite animation is in scope, plan frame dimensions and atlas layout, animation states,
   frame durations, loop or one-shot behavior and relevant state transitions. Preserve existing timing
   and art constraints; leave unspecified frame counts and sizes open. Propose checks for correct
