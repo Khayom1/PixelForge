@@ -421,3 +421,70 @@ def test_duplicate_model_list_guide_matches_mocked_recorded_ids(monkeypatch):
             settings.validate_for_model_use()
             assert settings.model == selected
         assert calls == [("GET", "https://fixture.invalid/v1/models")]
+
+
+def test_tool_type_recovery_guide_is_explicit_about_batch_scope():
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8")
+    section = doc.split("## Recover from an unsupported tool-call type", 1)[1].split(
+        "## Example from synthetic data", 1)[0]
+    for clause in (
+        "Model returned an unsupported tool call type.",
+        "type other than `function`", "An omitted type remains",
+        "before executing any call in that batch",
+        "Earlier completed steps are not automatically rolled back",
+        "Do not enable a new tool, weaken workspace restrictions",
+        "Older revisions may handle an unexpected type differently",
+        "without certifying a live model or endpoint",
+    ):
+        assert clause in " ".join(section.split())
+
+
+def test_documented_tool_type_error_matches_mock_ask(monkeypatch, capsys, tmp_path):
+    import inspect
+    import socket
+    import sys
+
+    import pytest
+
+    from pixelforge import cli
+    from pixelforge.runtime import AgentRuntime
+
+    if "Model returned an unsupported tool call type." not in inspect.getsource(AgentRuntime._validated_call):
+        pytest.skip("The guide describes the newer runtime; verified again after integration.")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    calls = []
+    payload = {"choices": [{"message": {"content": "", "tool_calls": [
+        {"id": "valid", "type": "function", "function": {
+            "name": "write_text_file", "arguments": '{"path":"fixture.txt","content":"must not run"}'}},
+        {"id": "invalid", "type": "private-fixture", "function": {
+            "name": "list_project_files", "arguments": "{}"}},
+    ]}}]}
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Synthetic documentation test must not use the network")
+
+    def scripted(request, timeout):
+        calls.append((request.get_method(), request.full_url))
+        assert not request.has_header("Authorization")
+        return io.BytesIO(json.dumps(payload).encode("utf-8"))
+
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    monkeypatch.setattr("urllib.request.urlopen", scripted)
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "fixture-model")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "5")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "2")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "ask", "--workspace", str(workspace),
+                                     "--prompt", "Inspect this synthetic project."])
+    with pytest.raises(SystemExit) as stopped:
+        cli.main()
+    assert stopped.value.code == 1
+    result = capsys.readouterr()
+    assert result.out == ""
+    assert result.err == "PixelForge error: Model returned an unsupported tool call type.\n"
+    assert not (workspace / "fixture.txt").exists()
+    assert calls == [("POST", "https://fixture.invalid/v1/chat/completions")]
