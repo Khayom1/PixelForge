@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Protocol
 
+from pixelforge.config import valid_agent_steps
 from pixelforge.prompts import build_system_message
 from pixelforge.provider import ModelReply
 from pixelforge.review_evidence import ReviewEvidence
@@ -52,7 +53,7 @@ class AgentRuntime:
         trace_path: str | Path | None = None,
         review_evidence: ReviewEvidence | None = None,
     ) -> None:
-        if max_steps < 1 or max_steps > 32:
+        if not valid_agent_steps(max_steps):
             raise ValueError("max_steps must be between 1 and 32.")
         self.provider = provider
         self.tools = tools
@@ -162,6 +163,9 @@ class AgentRuntime:
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
+        max_steps = self.max_steps
+        if not valid_agent_steps(max_steps):
+            raise ValueError("max_steps must be between 1 and 32.")
         if self.review_evidence is not None:
             self.review_evidence.reset()
         validate_user_prompt(prompt)
@@ -181,7 +185,7 @@ class AgentRuntime:
         total_tool_calls = 0
         total_result_bytes = 0
 
-        for step in range(1, self.max_steps + 1):
+        for step in range(1, max_steps + 1):
             reply = self.provider.complete(messages, self.tools.schemas())
             if not isinstance(reply, ModelReply):
                 raise TypeError("Provider returned an invalid response object.")
@@ -261,4 +265,4 @@ class AgentRuntime:
                 if self.review_evidence is not None:
                     self.review_evidence.record(name, success=result.get("ok") is True, omitted=omitted)
 
-        raise RuntimeError(f"Agent reached the configured limit of {self.max_steps} steps.")
+        raise RuntimeError(f"Agent reached the configured limit of {max_steps} steps.")

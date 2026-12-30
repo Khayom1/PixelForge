@@ -230,3 +230,41 @@ def test_agent_replaces_oversized_tool_result_with_bounded_error(tmp_path) -> No
     assert provider.received is not None
     assert "omitted because the run output budget was exceeded" in provider.received
     assert len(provider.received.encode("utf-8")) < 1024
+
+
+@pytest.mark.parametrize("steps", [True, False, None, "private-marker", 0, 33, 1.0,
+                                  2.5, float("nan"), float("inf"), 10**100])
+def test_direct_runtime_rejects_invalid_steps_before_model_or_trace(tmp_path, steps):
+    from pixelforge.config import Settings
+
+    provider = FakeProvider()
+    workspace = Workspace(tmp_path / "workspace")
+    registry = build_registry(workspace)
+    trace = tmp_path / "trace.jsonl"
+    with pytest.raises(ValueError, match="PIXELFORGE_MAX_STEPS must be between 1 and 32"):
+        Settings(model="fixture", max_agent_steps=steps).validate_for_model_use()
+    with pytest.raises(ValueError, match="max_steps must be between 1 and 32"):
+        AgentRuntime(provider, registry, max_steps=steps, trace_path=trace)
+    runtime = AgentRuntime(provider, registry, trace_path=trace)
+    runtime.max_steps = steps
+    with pytest.raises(ValueError, match="max_steps must be between 1 and 32"):
+        runtime.run("Inspect the project.")
+    assert provider.calls == 0
+    assert not trace.exists()
+    assert not list(workspace.root.iterdir())
+
+
+@pytest.mark.parametrize("steps", [1, 32])
+def test_direct_runtime_valid_step_bounds_remain_usable(tmp_path, steps):
+    class Done:
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            return ModelReply("Ready", [])
+
+    provider = Done()
+    runtime = AgentRuntime(provider, build_registry(Workspace(tmp_path)), max_steps=steps)
+    assert runtime.run("Describe the project.") == "Ready"
+    assert provider.calls == 1

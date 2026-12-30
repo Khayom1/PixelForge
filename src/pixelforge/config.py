@@ -30,6 +30,11 @@ def model_timeout_error(timeout: object) -> str | None:
     return None
 
 
+def valid_agent_steps(steps: object) -> bool:
+    """Only an integer in the existing bounded step range is valid."""
+    return type(steps) is int and 1 <= steps <= 32
+
+
 def model_endpoint_error(base_url: object) -> str | None:
     """Return fixed endpoint guidance before configuration or provider transport."""
     try:
@@ -132,7 +137,7 @@ class Settings:
         timeout_error = model_timeout_error(self.timeout_seconds)
         if timeout_error is not None:
             yield "PIXELFORGE_TIMEOUT", timeout_error
-        if type(self.max_agent_steps) is not int or not 1 <= self.max_agent_steps <= 32:
+        if not valid_agent_steps(self.max_agent_steps):
             yield "PIXELFORGE_MAX_STEPS", "PIXELFORGE_MAX_STEPS must be between 1 and 32."
 
 
