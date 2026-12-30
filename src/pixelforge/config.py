@@ -109,6 +109,14 @@ class Settings:
                 "PIXELFORGE_BASE_URL",
                 "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH).",
             )
+        elif re.search(r"[^A-Za-z0-9._~!$&'()*+,;=:@/%-]", parsed.path):
+            # RFC 3986 section 3.3: a path allows URI segment characters,
+            # slash separators and valid percent escapes. ASCII alone is
+            # insufficient; do not guess or silently rewrite the endpoint.
+            yield (
+                "PIXELFORGE_BASE_URL",
+                "PIXELFORGE_BASE_URL path contains characters that must be percent-encoded.",
+            )
         # Direct callers do not pass through the environment string parser.
         # Reject booleans, non-numeric types and fractional step counts.
         # Check the range before isfinite to avoid overflowing a huge integer.

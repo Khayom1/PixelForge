@@ -334,6 +334,25 @@ _ENDPOINT_SEPARATOR_BAD = {
     "ja": "URL の区切り文字にはバックスラッシュではなくスラッシュ (/) を使用してください。",
 }
 
+# Raw non-URI ASCII path characters need explicit encoding, not normalization.
+_ENDPOINT_PATH_CHAR_BAD = {
+    "en": "Use a valid URL path; percent-encode invalid path characters (%HH).",
+    "tg": "Роҳи дурусти URL-ро истифода баред; аломатҳои нодурустро бо фоиз рамзгузорӣ кунед (%HH).",
+    "ru": "Используйте корректный путь URL; недопустимые символы кодируйте через процент (%HH).",
+    "uz": "Yaroqli URL yo‘lidan foydalaning; yaroqsiz belgilarni foiz bilan kodlang (%HH).",
+    "tr": "Geçerli bir URL yolu kullanın; geçersiz yol karakterlerini yüzde kodlayın (%HH).",
+    "es": "Use una ruta URL válida; codifique los caracteres no válidos con porcentajes (%HH).",
+    "fr": "Utilisez un chemin URL valide ; encodez les caractères invalides avec des pourcentages (%HH).",
+    "de": "Verwenden Sie einen gültigen URL-Pfad; kodieren Sie ungültige Pfadzeichen prozentual (%HH).",
+    "pt": "Use um caminho de URL válido; codifique os caracteres inválidos com percentagens (%HH).",
+    "it": "Usa un percorso URL valido; codifica i caratteri non validi con percentuali (%HH).",
+    "id": "Gunakan jalur URL yang valid; kodekan karakter jalur yang tidak valid dengan persen (%HH).",
+    "az": "Etibarlı URL yolundan istifadə edin; etibarsız simvolları faizlə kodlaşdırın (%HH).",
+    "zh": "请使用有效的 URL 路径；对无效路径字符进行百分号编码（%HH）。",
+    "hi": "मान्य URL पथ का उपयोग करें; अमान्य पथ वर्णों को प्रतिशत-एन्कोड करें (%HH)।",
+    "ja": "有効な URL パスを使用し、無効なパス文字はパーセントエンコードしてください（%HH）。",
+}
+
 # Exact consolidated endpoint diagnostic; never echo the configured address.
 _ENDPOINT_URL_BAD = {
     "en": ("Use an absolute HTTP(S) URL without embedded credentials, raw whitespace, "
@@ -482,6 +501,9 @@ def render_config_text(result: dict[str, object], language: str) -> str:
             elif (setting == "PIXELFORGE_BASE_URL" and not ok
                   and detail == "PIXELFORGE_BASE_URL path must contain valid percent escapes (%HH)."):
                 message = _ENDPOINT_ESCAPE_BAD[language]
+            elif (setting == "PIXELFORGE_BASE_URL" and not ok
+                  and detail == "PIXELFORGE_BASE_URL path contains characters that must be percent-encoded."):
+                message = _ENDPOINT_PATH_CHAR_BAD[language]
             elif setting == "PIXELFORGE_MAX_STEPS" and ok and detail in _STEPS:
                 message = copy.steps_ok.format(steps=_STEPS[detail])
         if message == copy.unavailable:
