@@ -1005,3 +1005,42 @@ def test_malformed_entry_after_duplicate_display_cap_is_still_rejected(monkeypat
     result = OpenAICompatibleProvider("https://fixture.invalid/v1", "").discover_capabilities()
     assert not result.models and result.model_ids == ()
     assert result.diagnostics[0] == "/models returned a malformed model list."
+
+
+@pytest.mark.parametrize("model", [" synthetic-private", "synthetic-private ",
+                                  "synthetic\x00private", "x" * 201, " ", None, 12, "\ud800"])
+def test_direct_provider_rejects_invalid_explicit_names_before_any_transport(monkeypatch, model):
+    from pixelforge.config import model_name_error
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Malformed model selection must not construct or send a provider request")
+
+    monkeypatch.setattr(urllib.request, "Request", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", model)
+    with pytest.raises(ProviderError) as discovery:
+        provider.discover_capabilities()
+    assert str(discovery.value) == model_name_error(model)
+    with pytest.raises(ProviderError) as completion:
+        provider.complete([], [])
+    assert str(completion.value) == (
+        "A model name is required." if model == " " else model_name_error(model)
+    )
+    assert "synthetic-private" not in str(discovery.value) + str(completion.value)
+
+
+def test_direct_provider_empty_name_only_permits_listing(monkeypatch):
+    calls = []
+
+    def mock(request, timeout):
+        calls.append(request.get_method())
+        return FakeResponse(b'{"data":[{"id":"fixture-model"}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", mock)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "")
+    with pytest.raises(ProviderError, match="A model name is required"):
+        provider.complete([], [])
+    assert calls == []
+    result = provider.discover_capabilities()
+    assert result.models and result.model_ids == ("fixture-model",)
+    assert not result.chat_completions and calls == ["GET"]
