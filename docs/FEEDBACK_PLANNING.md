@@ -473,3 +473,33 @@ without a model call or project modification.
 ```sh
 pixelforge plan --preview --prompt "Барои муаммои пикселии мувофиқати плиткаҳои мавҷуда ислоҳро ба нақша гир. Танҳо ҷойивазкунии плиткаҳои ҳамсоя иҷозат бошад; се плиткаи якхела мувофиқат кунад. Ҷойивазкунии нодуруст майдон ва шумораи ҳаракатҳоро барқарор кунад. Ҳар плиткаи мувофиқро як бор ҳисоб кун ва то анҷоми занҷири мувофиқат ҳаракати дигарро қабул накун. Холҳо, андозаи майдон, идоракунӣ ва пешрафти сабтшударо нигоҳ дор. Қоидаи пур кардани майдон, зарби холҳо ва барқароркунии майдони бе ҳаракати иҷозатшударо номуайян гузор."
 ```
+
+## Plan visual effects without changing puzzle state
+
+A dust burst can show that a tile settled, without awarding extra score
+or changing the tile's logical position. Treat the effect trigger as
+presentation of one committed move, not another move. If the game already
+has reduced-motion settings, preserve the action cue without the extra
+motion. Leave duration, intensity and simultaneous-effect limits undecided.
+
+```sh
+pixelforge plan --preview --prompt "In my existing pixel tile puzzle, plan a small dust burst after a tile settles. Preserve the board, score, input mapping and game clock. Keep the existing reduced-motion option and clear effects on restart. Leave duration and intensity undecided."
+```
+
+- [ ] One committed tile move triggers the intended cue once, without an extra move or score.
+- [ ] The effect does not change collision, input mapping or the game clock.
+- [ ] Reduced motion retains readable confirmation with the stated setting.
+- [ ] Repeated triggers and a restart clear effects according to the agreed lifecycle.
+
+The preview is an offline planning message, not a rendered effect or an
+accessibility test.
+
+### Тоҷикӣ: эффектҳои визуалӣ
+
+Эффекти визуалӣ натиҷаи як ҳаракати тасдиқшударо нишон диҳад, на ин ки
+ҳаракат ё холи иловагӣ диҳад. Танзими мавҷудаи кам кардани ҳаракат ва
+аломати фаҳмои натиҷаро нигоҳ доред.
+
+```sh
+pixelforge plan --preview --prompt "Дар бозии пикселии мавҷуда баъди ҷойгир шудани плитка эффекти каме ғуборро ба нақша гир. Майдон, хол, идоракунӣ ва вақти бозиро нигоҳ дор. Танзими мавҷудаи кам кардани ҳаракатро ҳифз кун ва ҳангоми оғози нав эффектҳоро тоза кун. Давомнокӣ ва қувваро номуайян гузор."
+```
