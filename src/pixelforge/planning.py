@@ -69,7 +69,13 @@ def generate_game_plan(provider: Provider, prompt: str) -> str:
         raise ProviderError("Planning response contained an unexpected tool call; no tools were run.")
     if not reply.content.strip():
         raise ProviderError("Provider returned an empty planning reply.")
-    if len(reply.content.encode("utf-8")) > MAX_MODEL_CONTENT_BYTES:
+    try:
+        content_size = len(reply.content.encode("utf-8"))
+    except UnicodeEncodeError:
+        # A custom provider or a JSON Unicode escape may supply an unpaired
+        # surrogate. Do not expose that content or emit a partial plan.
+        raise ProviderError("Planning reply is not valid UTF-8 text.") from None
+    if content_size > MAX_MODEL_CONTENT_BYTES:
         raise ProviderError("Planning reply exceeds the 128 KiB limit.")
     # Model text is untrusted. Reject control sequences instead of printing
     # terminal actions. Newlines and tabs are ordinary plan formatting.
