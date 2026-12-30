@@ -341,6 +341,7 @@ valid UTF-8 text. Newer agent runtimes distinguish these fixed diagnostics:
 | --- | --- |
 | `Prompt is not valid UTF-8 text.` | Local request, before provider initialization. |
 | `System prompt must be valid UTF-8 text.` | Direct runtime system prompt, before provider use. |
+| `Provider request payload is not valid UTF-8 text.` | Newer built-in direct provider, before transport: invalid Unicode in a message value, nested key or tool description. |
 | `Provider reply content is not valid UTF-8 text.` | Built-in provider completion, before returning malformed content to its caller. |
 | `Model response content is not valid UTF-8.` | Runtime guard for a received model message from a provider without the earlier check. |
 | `Planning reply is not valid UTF-8 text.` | Text-only planning reply, including a direct custom provider reply. |
@@ -349,7 +350,14 @@ valid UTF-8 text. Newer agent runtimes distinguish these fixed diagnostics:
 | `Model returned tool arguments that are not valid UTF-8.` | Received function arguments string. |
 
 For a malformed local request, correct the source text; retain the
-intended wording and language. A provider-side reply error is different:
+intended wording and language. In the newer direct provider, malformed
+Unicode anywhere in the outbound JSON payload is rejected before transport:
+no HTTP request is made and the fixed diagnostic contains no caller text.
+Older direct providers could serialize an isolated surrogate as an ASCII
+JSON escape and send that request. Valid multilingual message and tool text
+retain the same decoded JSON values even if the wire representation changes.
+Validate this boundary with a mock-only completion fixture; do not send
+malformed text to a live endpoint. A provider-side reply error is different:
 review the provider's documented JSON and Unicode support, not the
 game's files or the allowed workspace. The current batch is rejected
 before any tool is executed, but earlier completed steps are not rolled

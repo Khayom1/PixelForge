@@ -102,6 +102,7 @@ command, these errors are distinct from a terminal display problem:
 | Planning error | What happened | Safe next step |
 |---|---|---|
 | `Prompt is not valid UTF-8 text.` | The inline prompt was rejected before model configuration or a request, including in preview mode. | Save a fresh UTF-8 plain-text copy of the idea and review it using offline `plan --preview`. |
+| `Provider request payload is not valid UTF-8 text.` | A newer built-in direct provider rejected invalid Unicode before transport; no HTTP request was made. | Correct the original caller data, including nested keys and tool descriptions; reproduce only with an offline fixture. |
 | `Provider reply content is not valid UTF-8 text.` | A newer built-in provider rejected invalid reply content before handing it to the caller. | Inspect the provider's documented response format; do not automatically retry. |
 | `Planning reply is not valid UTF-8 text.` | The configured provider returned text that cannot be encoded as UTF-8; the request already occurred. | Do not use the invalid reply or automatically repeat the model request; check the provider response format separately. |
 | UTF-8 terminal or output error | Valid reply text could not be written to the selected output stream. | Check stderr and the destination; a completed request may have occurred. |

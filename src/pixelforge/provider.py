@@ -158,7 +158,12 @@ class OpenAICompatibleProvider:
             try:
                 # Refuse malformed caller payloads before any transport.
                 # The default encoder otherwise emits NaN/Infinity tokens.
-                data = json.dumps(payload, allow_nan=False).encode("utf-8")
+                # Escaping isolated surrogates as ASCII JSON would hide
+                # malformed caller text from this UTF-8 boundary. Encode
+                # valid Unicode directly, preserving the decoded JSON.
+                data = json.dumps(payload, allow_nan=False, ensure_ascii=False).encode("utf-8")
+            except UnicodeEncodeError:
+                raise ProviderError("Provider request payload is not valid UTF-8 text.") from None
             except (TypeError, ValueError, OverflowError, RecursionError):
                 raise ProviderError("Provider request payload is not supported JSON.") from None
         try:
