@@ -284,6 +284,26 @@ _ENDPOINT_ESCAPE_BAD = {
     "ja": "URL パスの各パーセント記号の後に16進数2桁を指定してください（%HH）。",
 }
 
+# A raw Windows separator is not a valid URL separator. Do not silently
+# normalize the endpoint; explain the correction without echoing its value.
+_ENDPOINT_SEPARATOR_BAD = {
+    "en": "Use forward slashes (/) for URL separators, not raw backslashes.",
+    "tg": "Барои ҷудокунии қисмҳои URL аломати (/) истифода баред, на хати моили баръакси хом.",
+    "ru": "Используйте прямые косые черты (/) в качестве разделителей URL, а не обратные косые черты.",
+    "uz": "URL ajratkichlari uchun teskari chiziq emas, oddiy qiya chiziq (/) ishlating.",
+    "tr": "URL ayırıcıları için ters eğik çizgi değil, düz eğik çizgi (/) kullanın.",
+    "es": "Use barras diagonales (/) como separadores de URL, no barras invertidas.",
+    "fr": "Utilisez des barres obliques (/) comme séparateurs d’URL, pas des barres obliques inverses.",
+    "de": "Verwenden Sie Schrägstriche (/) als URL-Trennzeichen, keine Rückwärtsschrägstriche.",
+    "pt": "Use barras normais (/) como separadores do URL, não barras invertidas.",
+    "it": "Usa barre oblique (/) come separatori dell’URL, non barre inverse.",
+    "id": "Gunakan garis miring (/) sebagai pemisah URL, bukan garis miring terbalik.",
+    "az": "URL ayırıcıları üçün tərs çəp xətt deyil, düz çəp xətt (/) istifadə edin.",
+    "zh": "URL 分隔符应使用正斜杠 (/)，不要使用未编码的反斜杠。",
+    "hi": "URL के विभाजक के लिए फ़ॉरवर्ड स्लैश (/) का उपयोग करें, बैकस्लैश का नहीं।",
+    "ja": "URL の区切り文字にはバックスラッシュではなくスラッシュ (/) を使用してください。",
+}
+
 # Exact consolidated endpoint diagnostic; never echo the configured address.
 _ENDPOINT_URL_BAD = {
     "en": ("Use an absolute HTTP(S) URL without embedded credentials, raw whitespace, "
@@ -416,6 +436,9 @@ def render_config_text(result: dict[str, object], language: str) -> str:
                   "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
                   "raw whitespace, control characters, query or fragment."):
                 message = _ENDPOINT_URL_BAD[language]
+            elif (setting == "PIXELFORGE_BASE_URL" and not ok and detail ==
+                  "PIXELFORGE_BASE_URL must use forward slashes (/) for URL separators, not raw backslashes."):
+                message = _ENDPOINT_SEPARATOR_BAD[language]
             elif key is not None:
                 message = getattr(copy, key)
             elif (setting == "PIXELFORGE_BASE_URL" and not ok
