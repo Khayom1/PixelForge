@@ -114,6 +114,12 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "accepted drop once", "cancelled gesture restores the original position",
             "pointer or touch", "cancellation, and repeated release",
             "do not introduce drag gestures or new controls",
+            "When a replenishing gameplay resource is requested", "recorded resource balance",
+            "elapsed active game time or", "committed turns", "eligible refill interval or turn",
+            "without exceeding", "blocked or cancelled action must not spend",
+            "fractional carry, missed-interval policy and persistence open",
+            "insufficient resources, exact capacity", "refill at the stated",
+            "Do not add automatic regeneration or new resource",
             "When rhythm or beat-timed gameplay is requested", "authored event timeline",
             "actual input timestamp", "hit-window boundaries", "one judgment per event",
             "same event twice", "calibration offsets", "unmatched-input policy open",
@@ -894,6 +900,35 @@ def test_requested_minimap_keeps_read_only_markers_and_discovery_scoped(
         "existing controls, level boundaries and pause behavior. Leave zoom, "
         "marker categories and persistence undecided. Closing it must not move "
         "the gardener or advance any game state."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_requested_resource_refill_plan_preserves_time_basis_and_capacity(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
+
+    for clause in (
+        "recorded resource balance", "elapsed active game time or",
+        "committed turns", "eligible refill interval or turn",
+        "blocked or cancelled action must not spend",
+        "fractional carry, missed-interval policy and persistence open",
+        "Do not add automatic regeneration or new resource",
+    ):
+        assert clause in REVIEW_SYSTEM_PROMPT
+    prompt = (
+        "Plan a watering resource in our existing pixel garden: start with 2 units, "
+        "maximum 5, spend one only on a valid watering action, restore one unit "
+        "every 3 seconds of active game time. Freeze time while paused. "
+        "Keep controls and scenes. Leave fractional carry and persistence open."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])

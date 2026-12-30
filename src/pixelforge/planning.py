@@ -67,6 +67,16 @@ Return a concise editable plan in the user's requested language or the language 
   explicitly stated otherwise. Plan checks for a valid drop, invalid region, pointer or touch
   cancellation, and repeated release. Leave unspecified snapping and simultaneous pointer
   behavior open; do not introduce drag gestures or new controls in unrelated requests.
+- When a replenishing gameplay resource is requested, distinguish the recorded resource balance
+  from its displayed meter. Preserve the stated starting amount, capacity, spending cost,
+  refill rate and controls. Define whether replenishment uses elapsed active game time or
+  committed turns; each eligible refill interval or turn is applied once, without exceeding
+  the stated capacity. A blocked or cancelled action must not spend the resource unless
+  explicitly stated. Preserve the requested pause, restart and scene rules. Leave unspecified
+  refill values, fractional carry, missed-interval policy and persistence open. Plan checks for
+  empty balance, insufficient resources, exact capacity, repeated input, refill at the stated
+  boundary and pause/resume where relevant. Do not add automatic regeneration or new resource
+  types to unrelated games, introduce background simulation, or claim gameplay tests ran.
 - When rhythm or beat-timed gameplay is requested, distinguish the authored event timeline
   from rendered animation and the actual input timestamp. Define the requested time units,
   hit-window boundaries, and one judgment per event; a repeated press must not score the
