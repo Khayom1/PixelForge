@@ -38,6 +38,25 @@ connectivity or model availability.
 | `PIXELFORGE_TIMEOUT` | Finite value between 1 and 600 seconds. |
 | `PIXELFORGE_MAX_STEPS` | Integer; the existing effective range is 1–32. |
 
+### Set the numeric limits locally
+
+`PIXELFORGE_TIMEOUT` accepts a finite number of seconds from 1 to 600,
+including fractional values such as `2.5`. Use a decimal point; do not
+append a unit suffix such as `60s`. Nonfinite values such as `NaN` or
+`inf`, and values outside the range, fail the offline check. Recent
+human-readable setup reports provide a numeric correction example in
+all 15 supported languages; older reports may give only the range.
+
+`PIXELFORGE_MAX_STEPS` is an integer limit per agent run, not a promise
+that every permitted step will be used. Environment values below 1 or
+above 32 are clamped to the supported range: for example, `0` becomes
+1 and `99` becomes 32. A noninteger value fails the offline check.
+The existing JSON report retains the effective value in its explanatory
+message; newer human-readable reports explicitly call it a maximum.
+These limits neither verify the provider nor predict the duration or
+cost of a model-assisted run. Check them with `pixelforge check-config`
+before deliberately contacting a provider.
+
 Do not replace an invalid setting with a guessed endpoint or copy a key
 into a URL or prompt. Recent revisions apply the same local validation
 before the existing `diagnose` capability requests; invalid settings
