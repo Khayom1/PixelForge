@@ -974,3 +974,44 @@ def test_requested_benign_item_combination_plan_is_atomic_and_scoped(
     assert len(payloads) == 1
     assert payloads[0]["messages"][1]["content"] == prompt
     guarded_transport()
+
+
+def test_requested_collection_objective_counts_committed_events_once(
+    monkeypatch, capsys, guarded_transport
+):
+    from pixelforge.planning import PLAN_SYSTEM_PROMPT
+    from pixelforge.prompts import REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT
+    from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
+
+    for system in (PLAN_SYSTEM_PROMPT, REVIEW_SYSTEM_PROMPT, SYSTEM_PROMPT):
+        assert len(system.encode("utf-8")) <= MAX_SYSTEM_PROMPT_BYTES
+        for clause in (
+            "qualifying event, target quantity and current recorded progress",
+            "progress counter distinct from inventory",
+            "qualifying event once, not each frame, reload or duplicate callback",
+            "distinguishing objective completion from collecting any",
+            "explicitly requested reward",
+            "unspecified progress reset, over-target counting and reward-claim rules open",
+            "an unrelated event, a repeated event, exact target",
+            "Do not add quests, rewards, narrative or persistence",
+            "or claim objective tests ran",
+        ):
+            assert clause in system
+    prompt = (
+        "Plan a checklist in our existing 2D pixel garden: deliver three distinct "
+        "seed packets to the named planter. Only a committed delivery counts; a "
+        "duplicate delivery notification must not advance the counter. Carrying a "
+        "packet does not count as delivery. Keep the existing inventory, stage and "
+        "retry rule. Mark the objective complete at three. Do not add rewards, "
+        "quests or saves; leave reset and over-target policy undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][0]["content"] == PLAN_SYSTEM_PROMPT
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()

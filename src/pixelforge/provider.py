@@ -208,11 +208,20 @@ class OpenAICompatibleProvider:
             ):
                 diagnostics.append("/models returned a malformed model list.")
             else:
-                # Keep the original IDs; an empty, well-formed list is valid.
+                # Keep exact selectable IDs in first-seen order. Repeated
+                # rows must not hide other names behind the existing cap.
+                # An empty, well-formed list remains valid.
                 ids = [item["id"] for item in data["data"]]
+                unique_ids = list(dict.fromkeys(ids))
                 models_ok = True
-                model_ids = tuple(ids[:100])
+                model_ids = tuple(unique_ids[:100])
                 diagnostics.append(f"/models returned {len(ids)} model id(s).")
+                if len(unique_ids) != len(ids):
+                    diagnostics.append(
+                        f"/models contained {len(unique_ids)} distinct model id(s); repeated ids omitted."
+                    )
+                if len(unique_ids) > len(model_ids):
+                    diagnostics.append("Model list display limited to the first 100 distinct ids.")
         except ProviderError as exc:
             diagnostics.append(f"/models unavailable: {exc}")
 

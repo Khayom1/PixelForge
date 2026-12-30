@@ -953,3 +953,55 @@ def test_discoverable_unicode_ids_are_selectable_without_rewriting(monkeypatch):
         settings = Settings(base_url="https://fixture.invalid/v1", model=name)
         settings.validate_for_model_use()
         assert settings.model == name
+
+
+@pytest.mark.parametrize("count", [3, 103])
+def test_diagnose_model_list_uses_exact_distinct_ids_before_display_cap(
+    monkeypatch, capsys, count
+):
+    import sys
+
+    from pixelforge.cli import main
+
+    ids = ["Garden", "garden", "боғ"] + [f"fixture/model-{i}" for i in range(count - 3)]
+    listed = [ids[0]] * 110 + ids[1:] + [ids[-1], ids[0]]
+    calls = []
+
+    def mock(request, timeout):
+        calls.append((request.get_method(), request.full_url))
+        assert request.data is None
+        return FakeResponse(json.dumps({"data": [{"id": item} for item in listed]}).encode())
+
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1")
+    monkeypatch.setenv("PIXELFORGE_MODEL", "")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "diagnose"])
+    monkeypatch.setattr(urllib.request, "urlopen", mock)
+    main()
+    captured = capsys.readouterr()
+    assert not captured.err
+    report = json.loads(captured.out)
+    expected = [
+        f"/models returned {len(listed)} model id(s).",
+        f"/models contained {count} distinct model id(s); repeated ids omitted.",
+    ]
+    if count > 100:
+        expected.append("Model list display limited to the first 100 distinct ids.")
+    expected.append("Chat probe skipped because no model name is configured.")
+    assert report == {
+        "endpoint": "https://fixture.invalid/v1", "models": True,
+        "chat_completions": False, "model_ids": ids[:100], "diagnostics": expected,
+    }
+    assert calls == [("GET", "https://fixture.invalid/v1/models")]
+
+
+def test_malformed_entry_after_duplicate_display_cap_is_still_rejected(monkeypatch):
+    ids = [{"id": f"fixture/model-{i}"} for i in range(110)]
+    ids += [{"id": "fixture/model-0"}, {"id": " private"}]
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs:
+                        FakeResponse(json.dumps({"data": ids}).encode()))
+    result = OpenAICompatibleProvider("https://fixture.invalid/v1", "").discover_capabilities()
+    assert not result.models and result.model_ids == ()
+    assert result.diagnostics[0] == "/models returned a malformed model list."

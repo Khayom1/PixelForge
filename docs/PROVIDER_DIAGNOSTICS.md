@@ -127,6 +127,30 @@ certify the valid-looking subset or repeat malformed payload values.
 Older revisions may accept a list with invalid entries. A count larger
 than 100 describes the list, not the number of IDs shown.
 
+### Understand repeated IDs and the display limit
+
+Recent revisions keep the first 100 distinct, selectable model IDs in
+their original order and spelling. Repeated rows no longer consume
+places in the displayed list. Case and Unicode are preserved exactly;
+names that look similar are not necessarily the same ID. The first
+diagnostic still counts all recorded rows. When rows repeat, another
+diagnostic reports the distinct count; when more than 100 distinct IDs
+were returned, a separate message explains the display limit.
+
+For example, a synthetic list containing 110 repetitions of `local-a`
+followed by `local-b` has 111 rows and two distinct IDs. A newer result
+displays both IDs; older revisions may display 100 copies of the first
+ID and omit the second. A missing ID in a capped list does not establish
+that a model is unavailable. Check the provider's own documented
+model list instead of guessing an ID or repeatedly sending requests.
+
+A malformed entry anywhere in the response still invalidates the list;
+the display limit does not discard validation of later entries.
+Selecting a listed ID means copying its exact value deliberately, not
+automatically switching models. Use `pixelforge check-config` to verify
+local settings without another provider request. That offline check
+does not prove availability or model quality.
+
 The chat check is independent. When no model name is configured, it is
 skipped, and `chat_completions` is false. Otherwise the existing bounded
 probe sends the selected model a small literal message. Recent revisions
