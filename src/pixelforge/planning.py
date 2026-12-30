@@ -67,6 +67,14 @@ Return a concise editable plan in the user's requested language or the language 
   explicitly stated otherwise. Plan checks for a valid drop, invalid region, pointer or touch
   cancellation, and repeated release. Leave unspecified snapping and simultaneous pointer
   behavior open; do not introduce drag gestures or new controls in unrelated requests.
+- When rhythm or beat-timed gameplay is requested, distinguish the authored event timeline
+  from rendered animation and the actual input timestamp. Define the requested time units,
+  hit-window boundaries, and one judgment per event; a repeated press must not score the
+  same event twice. Preserve the stated chart, scoring, controls, and pause rules. Leave
+  unspecified timing windows, calibration offsets, and unmatched-input policy open.
+  Plan checks just inside and outside a hit window, repeated input, pause/resume, and
+  the final event. Use only original or authorized audio if audio is requested; do not
+  add a soundtrack or rhythm mechanics to unrelated games or claim timing tests ran.
 - When moving platforms are requested, preserve the stated route, speed, endpoints and
   collision rules. Separate platform movement from the rider's own movement; carry only
   an actor that remains supported by the moving surface. Define the order of platform

@@ -114,6 +114,11 @@ def _scripted_transport(monkeypatch, reply, expected_prompt=PROMPT):
             "accepted drop once", "cancelled gesture restores the original position",
             "pointer or touch", "cancellation, and repeated release",
             "do not introduce drag gestures or new controls",
+            "When rhythm or beat-timed gameplay is requested", "authored event timeline",
+            "actual input timestamp", "hit-window boundaries", "one judgment per event",
+            "same event twice", "calibration offsets", "unmatched-input policy open",
+            "inside and outside a hit window", "final event", "original or authorized audio",
+            "rhythm mechanics to unrelated games",
             "When moving platforms are requested", "route, speed, endpoints",
             "rider's own movement", "remains supported", "movement, rider carry and collision resolution",
             "blocked-path, crushing, jump departure and reversal rules open",
@@ -775,6 +780,25 @@ def test_one_way_platform_plan_preserves_requested_rules_and_controls(
         "from below and land from above. Down plus jump drops through only the "
         "current platform; keep solid floors below and existing keyboard controls. "
         "Leave reactivation timing and collision tolerances undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert not captured.err
+    assert len(payloads) == 1
+    assert payloads[0]["messages"][1]["content"] == prompt
+    guarded_transport()
+
+def test_rhythm_plan_keeps_timing_judgments_and_unspecified_calibration_open(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a tiny pixel timing game with a local original audio track already supplied. "
+        "Each falling icon has one chart timestamp in milliseconds. Press Space once within "
+        "the stated hit window and never score the same icon twice. Pause freezes the chart. "
+        "Keep existing scoring and controls; leave window size and calibration undecided."
     )
     payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])

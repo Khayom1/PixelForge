@@ -18,6 +18,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
     [
         (
             (
+                "Plan hit timing in my existing two-key pixel rhythm game. Use the existing "
+                "local original audio, preserve chart timestamps in milliseconds and the score. "
+                "Each event is judged once; leave calibration and window size undecided."
+            ),
+            ("two-key pixel rhythm game", "milliseconds", "calibration and window size undecided"),
+        ),
+        (
+            (
                 "  Барои бозии парвариши гулҳо нақшаро ба тоҷикӣ навис. "
                 "Дар худи бозӣ тугмаҳо «Начать» ва «Заново» ба русӣ бошанд. "
                 "Ба src/game.js тағйир надеҳ.\n"
@@ -97,6 +105,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
     ],
     ids=[
+        "rhythm-timing-scope",
         "multilingual-new-game-brief", "bounded-game-bug-fix", "undecided-puzzle-mechanic",
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
@@ -178,6 +187,11 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "erase player progress",
         "If movement or collision changes are requested", "intended collision shape",
         "simultaneous-input checks", "collision tolerance",
+        "When rhythm or beat-timed gameplay is requested", "authored event timeline",
+        "actual input timestamp", "hit-window boundaries", "one judgment per event",
+        "same event twice", "calibration offsets", "unmatched-input policy open",
+        "inside and outside a hit window", "final event", "original or authorized audio",
+        "rhythm mechanics to unrelated games",
         "When one-way platforms or drop-through surfaces are requested",
         "permitted crossing direction", "land only on the supporting side",
         "after clearing it", "reactivation timing", "approaching from both sides",
