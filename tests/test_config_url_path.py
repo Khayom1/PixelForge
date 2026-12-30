@@ -144,3 +144,51 @@ def test_raw_backslash_is_not_a_valid_endpoint_separator(url, monkeypatch, capsy
         output = capsys.readouterr()
         assert not output.out and "forward slashes (/)" in output.err
         assert "fixture.invalid" not in output.err
+
+@pytest.mark.parametrize("character", ['<', '>', '"', '{', '}', '[', ']', '|', '^', chr(96)])
+def test_invalid_ascii_path_character_fails_before_provider_without_rewriting(character, monkeypatch, capsys):
+    from pixelforge.config_text import _ENDPOINT_PATH_CHAR_BAD
+
+    url = "https://fixture.invalid/marker" + character + "/v1"
+    for key, value in {
+        "PIXELFORGE_BASE_URL": url, "PIXELFORGE_MODEL": "fixture",
+        "PIXELFORGE_TIMEOUT": "10", "PIXELFORGE_MAX_STEPS": "8",
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("PIXELFORGE_API_KEY", raising=False)
+    report = check_model_setup()
+    assert not report["ok"]
+    expected = "PIXELFORGE_BASE_URL path contains characters that must be percent-encoded."
+    row = next(row for row in report["checks"] if row["setting"] == "PIXELFORGE_BASE_URL")
+    assert row["detail"] == expected and row["ok"] is False
+    assert set(_ENDPOINT_PATH_CHAR_BAD) == set(CONFIG_TEXT_LANGUAGES)
+    for language in CONFIG_TEXT_LANGUAGES:
+        output = render_config_text(report, language)
+        assert _ENDPOINT_PATH_CHAR_BAD[language] in output and "%HH" in output
+        assert "fixture.invalid" not in output and "marker" not in output
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid path characters must not initialize a model provider")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    for arguments in (["plan", "--prompt", "A pixel garden."], ["diagnose"]):
+        monkeypatch.setattr(sys, "argv", ["pixelforge", *arguments])
+        with pytest.raises(SystemExit) as failure:
+            cli.main()
+        assert failure.value.code == 1
+        stdout = capsys.readouterr()
+        assert not stdout.out and expected in stdout.err and "fixture.invalid" not in stdout.err
+    encoded = "https://fixture.invalid/marker" + quote(character, safe="") + "/v1"
+    settings = Settings(base_url=encoded, model="fixture")
+    settings.validate_for_model_use()
+    settings.validate_for_capability_discovery()
+    assert settings.base_url == encoded
+
+
+def test_valid_uri_segment_punctuation_remains_opaque_and_unchanged():
+    path = "a-._~!$&'()*+,;=:@/b%5B"
+    endpoint = "https://fixture.invalid/" + path
+    settings = Settings(base_url=endpoint, model="fixture")
+    settings.validate_for_model_use()
+    settings.validate_for_capability_discovery()
+    assert settings.base_url == endpoint
