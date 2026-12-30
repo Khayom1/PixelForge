@@ -17,9 +17,9 @@ def test_interaction_examples_are_literal_offline_and_unchecked(monkeypatch, cap
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(INTERACTION_PLANNING.md)" in workflow
     assert "(docs/INTERACTION_PLANNING.md)" in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert guide.count("- [ ]") == 13 and "- [x]" not in guide
+    assert guide.count("- [ ]") == 17 and "- [x]" not in guide
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
-    assert len(commands) == 12
+    assert len(commands) == 16
 
     def forbidden(*_args, **_kwargs):
         raise AssertionError("Offline planning must not inspect projects or contact providers")
@@ -38,8 +38,12 @@ def test_interaction_examples_are_literal_offline_and_unchecked(monkeypatch, cap
     assert "A read-only marker does not move the" in guide
     assert "Undiscovered areas remain hidden" in guide
     assert "not a generated minimap or verified" in guide
+    assert "One of two occupants leaving keeps it open" in guide
+    assert "held action or duplicate event" in guide
+    assert "not a generated mechanism or actual gameplay" in guide
     for (locale,kind), brief, preview in zip(
-        (("en","fix"), ("tg","fix"), ("en","feature"), ("tg","feature"), ("en","feature"), ("tg","feature")),
+        (("en","fix"), ("tg","fix"), ("en","feature"), ("tg","feature"),
+         ("en","feature"), ("tg","feature"), ("en","feature"), ("tg","feature")),
         commands[::2], commands[1::2],
     ):
         assert brief[-1] == preview[-1]

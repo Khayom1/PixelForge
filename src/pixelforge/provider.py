@@ -189,6 +189,12 @@ class OpenAICompatibleProvider:
 
     def discover_capabilities(self) -> ProviderCapabilities:
         """Probe only documented, read-only OpenAI-compatible endpoints."""
+        # Library callers may bypass the CLI's Settings validation. Only
+        # the explicitly empty name permits list-only discovery.
+        if self.model != "":
+            error = model_name_error(self.model)
+            if error is not None:
+                raise ProviderError(error)
         diagnostics: list[str] = []
         models_ok = False
         chat_ok = False
@@ -259,8 +265,11 @@ class OpenAICompatibleProvider:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
     ) -> ModelReply:
-        if not self.model.strip():
+        if isinstance(self.model, str) and not self.model.strip():
             raise ProviderError("A model name is required.")
+        error = model_name_error(self.model)
+        if error is not None:
+            raise ProviderError(error)
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
         if tools:
             payload.update({"tools": tools, "tool_choice": "auto"})

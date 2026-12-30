@@ -115,3 +115,41 @@ runtime behavior.
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар бозии пикселии боғ харитаи хурди танҳо барои диданро ба нақша гир. Танҳо ҷойҳои кашфшуда ва ҷойи ҳозираи боғбонро нишон деҳ. Ҳудуди харита, таваққуф ва идоракуниро нигоҳ дор; бастани харита қаҳрамонро ҳаракат надиҳад. Масштаб, вақти навсозӣ ва нигоҳдории ҷойҳои кашфшударо номуайян гузор."
 pixelforge plan --preview --prompt "Дар бозии пикселии боғ харитаи хурди танҳо барои диданро ба нақша гир. Танҳо ҷойҳои кашфшуда ва ҷойи ҳозираи боғбонро нишон деҳ. Ҳудуди харита, таваққуф ва идоракуниро нигоҳ дор; бастани харита қаҳрамонро ҳаракат надиҳад. Масштаб, вақти навсозӣ ва нигоҳдории ҷойҳои кашфшударо номуайян гузор."
 ```
+
+## Plan a puzzle pressure plate without duplicating state changes
+
+Separate the eligible occupants of a plate from the linked gate state.
+For this example the gate stays open while at least one eligible crate
+or gardener occupies the plate. It is a momentary rule, not a toggle.
+A second occupant arriving or one of two occupants leaving must not
+close the gate. Keep the existing collision layers, controls and retry
+behavior; leave blocked closing and reset timing open unless specified.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan one pressure plate and its existing wooden garden gate in my 2D pixel puzzle. Open the gate while an eligible crate or gardener occupies the plate. If two occupants are present, one leaving must not close it. Preserve collision, controls and retry; leave blocked closing and reset timing undecided."
+pixelforge plan --preview --prompt "Plan one pressure plate and its existing wooden garden gate in my 2D pixel puzzle. Open the gate while an eligible crate or gardener occupies the plate. If two occupants are present, one leaving must not close it. Preserve collision, controls and retry; leave blocked closing and reset timing undecided."
+```
+
+- [ ] The first eligible occupant opens the gate once; another arrival
+  does not toggle it closed.
+- [ ] One of two occupants leaving keeps it open; the last departure
+  follows the agreed closing rule.
+- [ ] A held action or duplicate event cannot repeat a committed change.
+- [ ] A blocked closing transition and retry preserve the agreed
+  collision and state policy.
+
+These checks are proposed, not a generated mechanism or actual gameplay
+test. A latching switch or toggle would need its own explicitly requested
+rule rather than being inferred from this example.
+
+### Тоҷикӣ: лавҳаи фишорӣ ва дарвоза
+
+Ҳолати лавҳаи фишорӣ ва ҳолати дарвозаро аз ҳам ҷудо кунед. Дарвоза то
+вақте кушода мемонад, ки ҳадди ақал як объекти иҷозатшуда рӯи лавҳа
+бошад. Агар яке аз ду объект дур шавад, дарвоза ҳанӯз баста нашавад.
+Қоидаи бастан ҳангоми монеа ва барқароршавиро худсарона муайян накунед.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар муаммои пикселии 2D як лавҳаи фишорӣ ва дарвозаи чӯбии мавҷударо ба нақша гир. Дарвоза то вақте кушода бошад, ки қуттӣ ё боғбон рӯи лавҳа аст. Агар яке аз ду объект дур шавад, дарвоза баста нашавад. Монеаҳо, идоракунӣ ва қоидаи такрори бозиро нигоҳ дор; бастан ҳангоми монеа ва вақти барқароршавиро номуайян гузор."
+pixelforge plan --preview --prompt "Дар муаммои пикселии 2D як лавҳаи фишорӣ ва дарвозаи чӯбии мавҷударо ба нақша гир. Дарвоза то вақте кушода бошад, ки қуттӣ ё боғбон рӯи лавҳа аст. Агар яке аз ду объект дур шавад, дарвоза баста нашавад. Монеаҳо, идоракунӣ ва қоидаи такрори бозиро нигоҳ дор; бастан ҳангоми монеа ва вақти барқароршавиро номуайян гузор."
+```

@@ -251,6 +251,17 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for valid combination, missing ingredients, full output, repeated confirmation
   and cancellation. Do not add crafting, rewards or new item types to unrelated games,
   or claim a combination was implemented or tested.
+- When a benign puzzle switch, pressure plate or linked gate is requested, distinguish
+  the trigger's occupancy or deliberate input from the recorded mechanism state and its
+  visual feedback. Preserve the stated linkage and determine whether activation is
+  momentary, latched or toggle-based only from the requested rules. Count an eligible
+  arrival or press once; a held input must not toggle repeatedly. For occupancy-based
+  rules, track eligible occupants separately so one departure does not release a plate
+  still occupied by another. Preserve existing collision and retry behavior. Leave
+  unspecified trigger priorities, closing behavior while blocked, and reset rules open.
+  Plan checks for entry and exit, held input, multiple occupants and blocked transitions
+  where relevant. Do not add switches, gates or new puzzles to unrelated games,
+  or claim mechanism tests ran.
 - When a benign collection objective or progress checklist is requested, identify the stated
   objective, qualifying event, target quantity and current recorded progress. Keep the
   progress counter distinct from inventory and the displayed checklist. Count a committed
