@@ -323,4 +323,11 @@ class OpenAICompatibleProvider:
         # separately bounded capability probe intentionally uses the parser
         # without this completion requirement.
         validate_completion_finish_reason(reply.finish_reason)
+        # A JSON-escaped isolated surrogate can survive decoding even when
+        # the response bytes were valid UTF-8. Library callers must receive
+        # the same bounded text failure as the CLI, not malformed content.
+        try:
+            reply.content.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ProviderError("Provider reply content is not valid UTF-8 text.") from None
         return reply
