@@ -98,6 +98,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
         (
             (
+                "Plan a fix to our alternating seed-placement game. Tapping a blocked "
+                "tile keeps the current turn; an accepted placement advances only once. "
+                "Keep the existing win rule and do not add a timer or AI opponent."
+            ),
+            ("alternating seed-placement game", "blocked tile", "existing win rule"),
+        ),
+        (
+            (
                 "Plan a one-way wooden garden platform that allows jumping up and landing from above. "
                 "Keep solid floors, leave drop-through input undecided and do not edit files."
             ),
@@ -110,7 +118,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
         "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
-        "procedural-puzzle-solvability", "one-way-platform-scope",
+        "procedural-puzzle-solvability", "turn-based-action-scope", "one-way-platform-scope",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -187,6 +195,12 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "erase player progress",
         "If movement or collision changes are requested", "intended collision shape",
         "simultaneous-input checks", "collision tolerance",
+        "When turn-based gameplay is requested", "active player or actor",
+        "selecting an action from committing it", "must not consume the turn",
+        "Resolve an accepted action once", "input policy during resolution",
+        "stated turn order and win conditions", "pass, timeout and opponent behavior open",
+        "repeated submission", "Do not add turns to unrelated real-time games",
+        "invent opponent AI", "or claim gameplay testing",
         "When rhythm or beat-timed gameplay is requested", "authored event timeline",
         "actual input timestamp", "hit-window boundaries", "one judgment per event",
         "same event twice", "calibration offsets", "unmatched-input policy open",
