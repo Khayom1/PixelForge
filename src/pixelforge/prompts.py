@@ -213,6 +213,13 @@ _GAME_RULES = """## Game state, timing, and input checks
   Plan checks for repeated input, unavailable choices, reaching the ending and re-entering the conversation.
   Preserve the existing dialogue text and language unless changes are requested. Do not add dialogue or story branches
   to unrelated games, and leave unspecified outcomes open.
+- When checkpoints, respawns, or retry from a checkpoint are requested, define checkpoint
+  activation conditions and the last valid spawn position. Preserve stated reset and carry-over
+  rules for collected items, score, hazards, and scene state. Validate the intended arrival before
+  restoring the checkpoint; a blocked spawn must not silently erase valid progress. Resolve one
+  retry once and leave unspecified recovery policy open. Plan checks before the first checkpoint,
+  after activation, repeated deaths, and a blocked spawn. Do not treat checkpoint state as a
+  persistent save, introduce checkpoints in unrelated games, or claim runtime tests ran.
 - When persistent saves are requested, distinguish persistent progress from transient round state.
   Preserve existing slots and save format unless migration is explicitly requested. Identify the
   intended slot, schema version and required scene or progress identifiers. Validate a candidate

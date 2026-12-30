@@ -122,6 +122,14 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         ),
         (
             (
+                "Plan respawning at the last garden checkpoint after a fall. Keep collected keys "
+                "and score, reset the moving platforms, and leave the save format unchanged. "
+                "The blocked spawn recovery is undecided; do not edit files."
+            ),
+            ("collected keys", "reset the moving platforms", "save format unchanged", "recovery is undecided"),
+        ),
+        (
+            (
                 "Plan a one-way wooden garden platform that allows jumping up and landing from above. "
                 "Keep solid floors, leave drop-through input undecided and do not edit files."
             ),
@@ -134,7 +142,7 @@ from pixelforge.runtime import MAX_SYSTEM_PROMPT_BYTES
         "preserve-pixel-art-direction",
         "consistent-timed-game-mechanics",
         "camera-input-coordinate-fix", "level-progression-once", "clear-feedback-without-extra-mechanics",
-        "procedural-puzzle-solvability", "turn-based-action-scope", "tutorial-replay-scope", "moving-platform-scope", "one-way-platform-scope",
+        "procedural-puzzle-solvability", "turn-based-action-scope", "tutorial-replay-scope", "moving-platform-scope", "checkpoint-respawn-scope", "one-way-platform-scope",
     ],
 )
 def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
@@ -211,6 +219,12 @@ def test_ask_sends_game_brief_rules_separately_from_the_original_pitch(
         "which session state persists", "check its intended time policy", "held input does not become stuck",
         "Do not add saves or background", "one-shot presses from held actions",
         "Include only checks relevant to the requested change",
+        "When checkpoints, respawns, or retry from a checkpoint are requested",
+        "activation conditions and the last valid spawn position",
+        "collected items, score, hazards, and scene state", "restoring the checkpoint",
+        "retry once", "recovery policy open", "before the first checkpoint",
+        "after activation, repeated deaths, and a blocked spawn",
+        "introduce checkpoints in unrelated games",
         "When persistent saves are requested", "transient round state",
         "Preserve existing slots and save format", "missing or corrupt save",
         "erase player progress",
