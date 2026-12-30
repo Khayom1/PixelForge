@@ -64,3 +64,48 @@ def test_cli_brief_short_reads_match_inline(tmp_path, monkeypatch, capsys):
     assert not captured.err
     assert json.loads(captured.out)["request"] == text
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("mode,flags,exit_code", [
+    ("brief", [], 2),
+    ("plan", ["--preview"], 1),
+    ("plan", [], 1),
+    ("ask", ["--workspace", "missing-game"], 1),
+    ("ask", ["--workspace", "missing-game", "--read-only"], 1),
+])
+@pytest.mark.parametrize("failure", ["closed", "text-only", "late-closed"])
+def test_unavailable_stdin_is_a_bounded_error_before_setup(
+    monkeypatch, capsys, tmp_path, mode, flags, exit_code, failure,
+):
+    monkeypatch.chdir(tmp_path)
+    if failure == "text-only":
+        stream = io.StringIO("unavailable binary input")
+    elif failure == "closed":
+        stream = io.TextIOWrapper(io.BytesIO(b"draft"))
+        stream.close()
+    else:
+        class LateClosed(ShortReads):
+            def read(self, size=-1):
+                if self.tell():
+                    raise ValueError("private stream detail")
+                return super().read(size)
+        stream = io.TextIOWrapper(LateClosed(b"ab"))
+    monkeypatch.setattr(sys, "stdin", stream)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", mode, "--stdin", *flags])
+
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("Unavailable input must not initialize model or workspace")
+
+    monkeypatch.setattr("pixelforge.cli.Settings.from_env", unexpected)
+    monkeypatch.setattr("pixelforge.cli.Workspace", unexpected)
+    monkeypatch.setattr("pixelforge.cli.OpenAICompatibleProvider", unexpected)
+    with pytest.raises(SystemExit) as stopped:
+        main()
+    assert stopped.value.code == exit_code
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    prefix = "PixelForge brief:" if mode == "brief" else "PixelForge error:"
+    diagnostic = ("Could not read prompt input from stdin." if failure == "late-closed"
+                  else "Use an open UTF-8 binary stdin stream, or use --prompt.")
+    assert captured.err == f"{prefix} {diagnostic}\n"
+    assert not list(tmp_path.iterdir())

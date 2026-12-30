@@ -69,7 +69,11 @@ def read_brief_input(stream: BinaryIO) -> str:
         # split UTF-8 character or a short initial read cannot truncate a brief.
         while len(data) <= MAX_PROMPT_BYTES:
             remaining = MAX_PROMPT_BYTES + 1 - len(data)
-            chunk = stream.read(remaining)
+            try:
+                chunk = stream.read(remaining)
+            except (OSError, ValueError):
+                # Closed streams can raise ValueError instead of OSError.
+                raise OSError("Invalid binary stream read") from None
             if not isinstance(chunk, bytes):
                 raise OSError("Invalid binary stream read")
             if len(chunk) > remaining:

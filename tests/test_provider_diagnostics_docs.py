@@ -280,3 +280,42 @@ def test_documented_pretransport_errors_are_distinct_from_provider_response(monk
             provider.complete([], [])
         assert str(caught.value) == construct_error
         assert "synthetic-private" not in str(caught.value)
+
+
+def test_localized_setup_recovery_never_echoes_values(monkeypatch, capsys):
+    import sys
+
+    import pytest
+
+    from pixelforge import cli, config_text
+
+    doc = (ROOT / "docs/PROVIDER_DIAGNOSTICS.md").read_text(encoding="utf-8")
+    assert "15 supported setup-report languages" in doc
+    assert "only a generic setting error" in doc
+    assert "Both formats omit the configured values" in doc
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Offline recovery guidance must not contact a provider or create a workspace")
+
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    monkeypatch.setattr(cli, "Workspace", forbidden)
+    monkeypatch.setattr("urllib.request.urlopen", forbidden)
+    monkeypatch.setenv("PIXELFORGE_MODEL", " synthetic-private-model")
+    monkeypatch.setenv("PIXELFORGE_BASE_URL", "https://fixture.invalid/v1?synthetic-private-query")
+    monkeypatch.setenv("PIXELFORGE_TIMEOUT", "10")
+    monkeypatch.setenv("PIXELFORGE_MAX_STEPS", "8")
+    monkeypatch.setenv("PIXELFORGE_API_KEY", "synthetic-private-key")
+    for language in ("en", "tg", "ru"):
+        monkeypatch.setattr(sys, "argv", ["pixelforge", "check-config", "--lang", language])
+        with pytest.raises(SystemExit) as exited:
+            cli.main()
+        assert exited.value.code == 2
+        result = capsys.readouterr()
+        assert result.err == ""
+        assert "synthetic-private" not in result.out and "fixture.invalid" not in result.out
+        for field, catalog_name in (("PIXELFORGE_MODEL", "_MODEL_TEXT_BAD"),
+                                    ("PIXELFORGE_BASE_URL", "_ENDPOINT_URL_BAD")):
+            line = next(row for row in result.out.splitlines() if row.startswith(f"  {field} "))
+            catalog = getattr(config_text, catalog_name, None)
+            if catalog is not None:
+                assert line.endswith(catalog[language])

@@ -314,6 +314,38 @@ _ENDPOINT_ESCAPE_BAD = {
     "ja": "URL パスの各パーセント記号の後に16進数2桁を指定してください（%HH）。",
 }
 
+# Exact consolidated endpoint diagnostic; never echo the configured address.
+_ENDPOINT_URL_BAD = {
+    "en": ("Use an absolute HTTP(S) URL without embedded credentials, raw whitespace, "
+           "control characters, a query or a fragment."),
+    "tg": ("Суроғаи мутлақи HTTP(S)-ро бе маълумоти воридшавӣ, фосилаҳои хом, "
+           "аломатҳои идоракунӣ, қисми дархост ё фрагмент истифода баред."),
+    "ru": ("Используйте абсолютный HTTP(S)-адрес без встроенных учётных данных, пробелов, "
+           "управляющих символов, запроса или фрагмента."),
+    "uz": ("Ichki hisob ma’lumotlari, kodlanmagan bo‘sh joylar, boshqaruv belgilari, "
+           "so‘rov yoki fragmentsiz mutlaq HTTP(S) URL ishlating."),
+    "tr": ("Gömülü kimlik bilgileri, ham boşluklar, kontrol karakterleri, sorgu veya "
+           "parça içermeyen mutlak bir HTTP(S) URL kullanın."),
+    "es": ("Use una URL HTTP(S) absoluta sin credenciales incrustadas, espacios sin codificar, "
+           "caracteres de control, consulta ni fragmento."),
+    "fr": ("Utilisez une URL HTTP(S) absolue sans identifiants intégrés, espaces non encodés, "
+           "caractères de contrôle, requête ni fragment."),
+    "de": ("Verwenden Sie eine absolute HTTP(S)-URL ohne eingebettete Zugangsdaten, unkodierte "
+           "Leerzeichen, Steuerzeichen, Abfrage oder Fragment."),
+    "pt": ("Use um URL HTTP(S) absoluto sem credenciais incorporadas, espaços não codificados, "
+           "caracteres de controlo, consulta ou fragmento."),
+    "it": ("Usa un URL HTTP(S) assoluto senza credenziali incorporate, spazi non codificati, "
+           "caratteri di controllo, query o frammento."),
+    "id": ("Gunakan URL HTTP(S) absolut tanpa kredensial tertanam, spasi mentah, "
+           "karakter kontrol, kueri, atau fragmen."),
+    "az": ("Daxili giriş məlumatları, kodlaşdırılmamış boşluqlar, idarəetmə simvolları, "
+           "sorğu və ya fraqment olmayan mütləq HTTP(S) URL istifadə edin."),
+    "zh": "请使用绝对 HTTP(S) URL，不含内嵌凭据、原始空白字符、控制字符、查询或片段。",
+    "hi": ("ऐसा पूर्ण HTTP(S) URL इस्तेमाल करें जिसमें अंतर्निहित क्रेडेंशियल, बिना एन्कोड किए खाली स्थान, "
+           "नियंत्रण वर्ण, क्वेरी या फ़्रैगमेंट न हों।"),
+    "ja": "認証情報、未エンコードの空白、制御文字、クエリ、フラグメントを含まない絶対 HTTP(S) URL を使用してください。",
+}
+
 # A valid-length model name can still fail on whitespace or control text.
 # Keep the specific recovery guidance without printing the configured name.
 _MODEL_TEXT_BAD = {
@@ -388,6 +420,10 @@ def render_config_text(result: dict[str, object], language: str) -> str:
             if (setting == "PIXELFORGE_MODEL" and not ok and detail ==
                     "PIXELFORGE_MODEL must not contain leading or trailing whitespace or invalid control text."):
                 message = _MODEL_TEXT_BAD[language]
+            elif (setting == "PIXELFORGE_BASE_URL" and not ok and detail ==
+                  "PIXELFORGE_BASE_URL must be an absolute HTTP(S) URL without embedded credentials, "
+                  "raw whitespace, control characters, query or fragment."):
+                message = _ENDPOINT_URL_BAD[language]
             elif key is not None:
                 message = getattr(copy, key)
             elif (setting == "PIXELFORGE_BASE_URL" and not ok
