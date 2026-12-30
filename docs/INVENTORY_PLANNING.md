@@ -73,3 +73,40 @@ replenishment system or evidence of a gameplay test.
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар боғи пикселии 2D захираи обро ба нақша гир. Дар оғоз 2 воҳид, ҳадди зиёд 5, танҳо барои обёрии қабулшуда 1 воҳид кам шавад. Ҳар 3 сонияи вақти фаъоли бозӣ 1 воҳид барқарор шавад, дар таваққуф не. Идоракунӣ ва саҳнаҳоро нигоҳ дор; ҳиссаи вақти боқимонда ва нигоҳдории захираро номуайян гузор."
 pixelforge plan --preview --prompt "Дар боғи пикселии 2D захираи обро ба нақша гир. Дар оғоз 2 воҳид, ҳадди зиёд 5, танҳо барои обёрии қабулшуда 1 воҳид кам шавад. Ҳар 3 сонияи вақти фаъоли бозӣ 1 воҳид барқарор шавад, дар таваққуф не. Идоракунӣ ва саҳнаҳоро нигоҳ дор; ҳиссаи вақти боқимонда ва нигоҳдории захираро номуайян гузор."
 ```
+
+## Plan an item combination without losing or duplicating ingredients
+
+If the requested garden game combines 2 daisies and 1 ribbon into
+1 bouquet, keep the displayed recipe selection separate from the
+committed inventory change. The game must check the exact ingredients
+and sufficient output space before consuming anything. Treat the
+accepted transaction as one change: no partial expenditure, extra
+bouquet, or reward from repeated confirmation. Keep the existing item
+identifiers and controls. Leave unspecified recipe unlocks, batch
+size and overflow behavior open.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --format markdown --prompt "Plan a bouquet recipe in my existing 2D pixel garden: combine 2 daisies and 1 ribbon into 1 bouquet only when there is output space. Missing ingredients or cancellation must leave everything unchanged. Preserve item identifiers and controls; leave unlocks and batch size undecided."
+pixelforge plan --preview --prompt "Plan a bouquet recipe in my existing 2D pixel garden: combine 2 daisies and 1 ribbon into 1 bouquet only when there is output space. Missing ingredients or cancellation must leave everything unchanged. Preserve item identifiers and controls; leave unlocks and batch size undecided."
+```
+
+- [ ] An accepted recipe consumes exactly the stated ingredients and adds exactly one bouquet.
+- [ ] Insufficient ingredients or a full output destination preserves both inventories.
+- [ ] Cancelling the selected recipe preserves state without consuming anything.
+- [ ] Repeated confirmation cannot apply the same accepted transaction twice.
+
+The preview and brief do not implement a recipe system or verify a
+gameplay transaction. Leave all these checks unchecked until the actual
+implementation is tested.
+
+### Тоҷикӣ: якҷоякунии ашё
+
+Дар мисоли боғи пикселӣ 2 гули ромашка ва 1 тасма ба 1 гулдаста
+табдил меёбанд. Пеш аз тағйири захираҳо мавҷудияти ҳамаи ашё ва ҷойи
+натиҷаро санҷидан лозим аст. Ҳангоми рад ё бекор кардани амал ашё
+кам нашавад. Як тасдиқи қабулшуда танҳо як маротиба иҷро шавад.
+
+```sh
+pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар боғи пикселии 2D якҷоякунии 2 гули ромашка ва 1 тасмаро ба 1 гулдаста ба нақша гир, танҳо агар барои натиҷа ҷой бошад. Агар ашё нарасад ё амал бекор шавад, захираҳо бетағйир монанд. Номҳои ашё ва идоракуниро нигоҳ дор; шарти кушодани дастур ва миқдори якҷоякуниро номуайян гузор."
+pixelforge plan --preview --prompt "Дар боғи пикселии 2D якҷоякунии 2 гули ромашка ва 1 тасмаро ба 1 гулдаста ба нақша гир, танҳо агар барои натиҷа ҷой бошад. Агар ашё нарасад ё амал бекор шавад, захираҳо бетағйир монанд. Номҳои ашё ва идоракуниро нигоҳ дор; шарти кушодани дастур ва миқдори якҷоякуниро номуайян гузор."
+```

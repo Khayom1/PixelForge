@@ -12,6 +12,8 @@ from ipaddress import ip_address
 from typing import Any
 from urllib.parse import urlsplit
 
+from .config import model_name_error
+
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 
 
@@ -201,8 +203,7 @@ class OpenAICompatibleProvider:
                 diagnostics.append("/models returned an unexpected JSON shape.")
             elif any(
                 not isinstance(item, dict)
-                or not isinstance(item.get("id"), str)
-                or not item["id"].strip()
+                or model_name_error(item.get("id")) is not None
                 for item in data["data"]
             ):
                 diagnostics.append("/models returned a malformed model list.")

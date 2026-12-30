@@ -241,6 +241,16 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for overlapping targets, repeated input, an out-of-range target, and a cancelled
   interaction. Apply a valid state change once, and preserve state for blocked actions.
   Do not introduce interaction ranges, new objects, or controls in unrelated games.
+- When benign crafting or item-combination rules are requested, identify the stated recipe,
+  ingredients, quantities, output and capacity. Show recipe selection separately from committing
+  the combination. Validate all required ingredients and output space before changing either
+  inventory: one accepted combination consumes its ingredients and adds its output once.
+  A missing ingredient, full destination or cancelled selection leaves both unchanged unless
+  explicitly stated otherwise. Preserve existing recipes, item identifiers and controls.
+  Leave unspecified unlock conditions, recipe discovery, batch size and overflow policy open.
+  Plan checks for valid combination, missing ingredients, full output, repeated confirmation
+  and cancellation. Do not add crafting, rewards or new item types to unrelated games,
+  or claim a combination was implemented or tested.
 - When dialogue or branching choices are requested, identify the conversation node, available choices,
   conditions for each choice, and its valid next node or ending. Separate the displayed choice from
   any resulting game-state change; a blocked or cancelled choice must preserve state unless stated otherwise.
