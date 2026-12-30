@@ -268,3 +268,41 @@ def test_direct_runtime_valid_step_bounds_remain_usable(tmp_path, steps):
     runtime = AgentRuntime(provider, build_registry(Workspace(tmp_path)), max_steps=steps)
     assert runtime.run("Describe the project.") == "Ready"
     assert provider.calls == 1
+
+
+@pytest.mark.parametrize("bad", [
+    None, 1, "private-fixture", [], True,
+    {"id": "bad", "type": "private-fixture", "function": {"name": "write_text_file"}},
+    {"id": "bad", "type": None, "function": {"name": "write_text_file"}},
+    {"id": "bad", "type": {}, "function": {"name": "write_text_file"}},
+])
+def test_runtime_rejects_malformed_call_kind_before_any_tool_in_batch(tmp_path, bad):
+    class MalformedBatch:
+        def complete(self, messages, tools):
+            return ModelReply("", [{
+                "id": "valid-first", "type": "function",
+                "function": {"name": "write_text_file",
+                             "arguments": '{"path":"notes.txt","content":"must not run"}'},
+            }, bad])
+
+    workspace = Workspace(tmp_path / "workspace")
+    runtime = AgentRuntime(MalformedBatch(), build_registry(workspace))
+    expected = "unsupported tool call type" if isinstance(bad, dict) else "not an object"
+    with pytest.raises((ValueError, TypeError), match=expected) as error:
+        runtime.run("Review the synthetic project.")
+    assert "private-fixture" not in str(error.value)
+    assert not (workspace.root / "notes.txt").exists()
+
+
+def test_runtime_retains_compatible_missing_call_type(tmp_path):
+    class Legacy:
+        def complete(self, messages, tools):
+            if len(messages) == 2:
+                return ModelReply("", [{
+                    "id": "compatible", "function": {"name": "list_project_files", "arguments": "{}"},
+                }])
+            assert messages[-1]["tool_call_id"] == "compatible"
+            return ModelReply("Ready.", [])
+
+    runtime = AgentRuntime(Legacy(), build_registry(Workspace(tmp_path)))
+    assert runtime.run("Describe the project.") == "Ready."
