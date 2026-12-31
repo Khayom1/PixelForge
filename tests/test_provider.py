@@ -1357,3 +1357,44 @@ def test_direct_completion_valid_container_keeps_payload_and_optional_tool_omiss
         {"model": "fixture", "messages": messages},
         {"model": "fixture", "messages": messages, "tools": tools, "tool_choice": "auto"},
     ]
+
+
+@pytest.mark.parametrize("status,expected", [
+    (401, "Provider returned HTTP 401."),
+    (429, "Provider returned HTTP 429."),
+    (503, "Provider returned HTTP 503."),
+    ("synthetic-private-code", "Provider returned an invalid HTTP error status."),
+    (None, "Provider returned an invalid HTTP error status."),
+    (True, "Provider returned an invalid HTTP error status."),
+    (999, "Provider returned an invalid HTTP error status."),
+])
+@pytest.mark.parametrize("cleanup_fails", [False, True])
+def test_http_error_closes_response_without_reading_or_exposing_native_details(
+    monkeypatch, status, expected, cleanup_fails,
+):
+    import io
+    import traceback
+    from unittest.mock import Mock
+
+    stream = io.BytesIO(b"synthetic-private-body")
+    error = urllib.error.HTTPError(
+        "https://fixture.invalid/v1", status, "synthetic-private-reason", {}, stream,
+    )
+    error.close = (Mock(side_effect=OSError("synthetic-private-cleanup"))
+                   if cleanup_fails else Mock(wraps=error.close))
+    error.read = Mock()
+    fetch = Mock(side_effect=error)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([{"role": "user", "content": "Garden"}], [])
+    assert str(caught.value) == expected
+    assert "synthetic-private-" not in "".join(traceback.format_exception(caught.value))
+    error.close.assert_called_once_with()
+    error.read.assert_not_called()
+    assert fetch.call_count == 1
+    if cleanup_fails:
+        assert stream.tell() == 0
+        stream.close()
+    else:
+        assert stream.closed

@@ -199,8 +199,18 @@ class OpenAICompatibleProvider:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as exc:
-            # Keep the status; remote reason phrases can contain sensitive text.
-            raise ProviderError(f"Provider returned HTTP {exc.code}.") from None
+            # urllib exposes HTTP errors as response objects. Release the
+            # body without reading it; cleanup must not alter error evidence.
+            try:
+                exc.close()
+            except (OSError, http.client.HTTPException):
+                pass
+            # Keep only a genuine HTTP status. Native reason text and
+            # malformed adapter metadata can include sensitive information.
+            code = exc.code
+            if type(code) is not int or not 100 <= code <= 599:
+                raise ProviderError("Provider returned an invalid HTTP error status.") from None
+            raise ProviderError(f"Provider returned HTTP {code}.") from None
         except http.client.HTTPException:
             # A malformed status line or interrupted body is not a completed reply.
             # Do not display the native status text or partially received bytes.
