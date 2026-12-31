@@ -597,7 +597,20 @@ def main() -> None:
                     )
                     raise SystemExit(2) from None
             else:
-                print(json.dumps(draft, indent=2))
+                # A structured brief is not usable if only a prefix arrives.
+                # Keep the ASCII-safe JSON shape and never retry a partial write.
+                payload = json.dumps(draft, indent=2) + "\n"
+                try:
+                    stream = sys.stdout
+                    if stream is None or stream.write(payload) != len(payload):
+                        raise OSError("incomplete JSON brief write")
+                    stream.flush()
+                except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+                    _fixed_output_diagnostic(
+                        "PixelForge brief: could not write the complete JSON brief to stdout. "
+                        "No provider contacted; check your output destination."
+                    )
+                    raise SystemExit(2) from None
             return
 
         if args.command == "check-config":
