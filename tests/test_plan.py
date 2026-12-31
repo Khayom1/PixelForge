@@ -1202,3 +1202,35 @@ def test_direct_planner_rejects_incomplete_or_malformed_finish_metadata(reason):
         generate_game_plan(provider, PROMPT)
     assert "private" not in str(failure.value)
     assert provider.calls == 1
+
+
+def test_requested_jump_buffer_and_coyote_window_remain_bounded(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a fix for my existing pixel platformer: retain the 80 ms jump buffer "
+        "before landing and a 100 ms coyote window after leaving the ground. "
+        "A buffered press may trigger just one jump; no additional air jumps. "
+        "Keep existing movement, levels, controls and saved progress. "
+        "Leave exact boundary ordering undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    messages = payloads[0]["messages"]
+    assert messages[1]["content"] == prompt
+    for constraint in (
+        "When jump buffering or coyote time is requested",
+        "queued jump intent", "grounded or recently supported",
+        "consume a qualifying press once", "without adding air jumps",
+        "elapsed active game time", "expiry and boundary ordering open",
+        "just inside and outside each window", "held or repeated input",
+        "landing and departure in the same update", "do not add jump assistance",
+    ):
+        assert constraint in " ".join(messages[0]["content"].split())
+    guarded_transport()
