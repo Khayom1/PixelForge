@@ -574,7 +574,7 @@ def test_plan_rejects_carriage_rewrites_and_unsafe_mixed_line_endings(
     assert len(payloads) == 1
     guarded_transport()
 
-@pytest.mark.parametrize("control", [chr(code) for code in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))])
+@pytest.mark.parametrize("control", [chr(code) for code in (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A))])
 def test_plan_rejects_explicit_bidi_formatting_in_displayed_reply(
     control, monkeypatch, capsys, guarded_transport
 ):
@@ -594,7 +594,7 @@ def test_plan_rejects_explicit_bidi_formatting_in_displayed_reply(
 def test_plan_preserves_normal_rtl_letters_combining_marks_and_mixed_digits(
     monkeypatch, capsys, guarded_transport
 ):
-    reply = "خُطَّة اللعبة: 2 levels.\n- [ ] تَحقّق من الحركة."
+    reply = "خُطَّة اللعبة: 2 levels.\n- [ ] تَحقّق من الحركة. می\u200cروم / ع\u200dر"
     payloads = _scripted_transport(monkeypatch, {"content": reply})
     monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", PROMPT])
     cli.main()
