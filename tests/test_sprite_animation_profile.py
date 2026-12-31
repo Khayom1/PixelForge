@@ -109,6 +109,9 @@ def test_sprite_animation_profile_requires_decisions_not_invented_defaults(
     assert "frame order" in draft["acceptance_checks"][-2]
     assert "render rates" in draft["acceptance_checks"][-1]
     assert "one-shot" in draft["acceptance_checks"][-1]
+    assert "sprite anchor and collision bounds stable across poses" in draft["acceptance_checks"][-2]
+    assert "held input does not restart playback each update" in draft["acceptance_checks"][-1]
+    assert "interrupted one-shots do not trigger completion effects" in draft["acceptance_checks"][-1]
     assert output.err == "" and not list(tmp_path.iterdir())
 
 

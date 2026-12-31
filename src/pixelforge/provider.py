@@ -331,6 +331,14 @@ class OpenAICompatibleProvider:
         timeout_error = model_timeout_error(self.timeout_seconds)
         if timeout_error is not None:
             raise ProviderError(timeout_error)
+        # Direct callers do not necessarily go through the runtime or
+        # argparse. Reject malformed containers before transport rather
+        # than silently omitting falsey tool values (None, {}, or false).
+        # Keep valid object contents and the existing empty-list contract.
+        if not isinstance(messages, list) or any(not isinstance(message, dict) for message in messages):
+            raise ProviderError("Provider messages must be a list of objects.") from None
+        if not isinstance(tools, list) or any(not isinstance(tool, dict) for tool in tools):
+            raise ProviderError("Provider tools must be a list of objects.") from None
         payload: dict[str, Any] = {"model": self.model, "messages": messages}
         if tools:
             payload.update({"tools": tools, "tool_choice": "auto"})

@@ -272,6 +272,25 @@ Newer direct provider calls apply the same local endpoint validation as setup
 before request construction. A malformed URL receives the corresponding
 fixed configuration guidance instead of a constructor error.
 
+For a direct Python completion call, newer revisions validate the
+outer request shape as well. `Provider messages must be a list of objects.`
+and `Provider tools must be a list of objects.` mean that the corresponding
+argument is malformed. Pass a list of dictionaries; use an empty list
+when no tools are requested, not `None`, `{}` or `False`. This check
+does not validate the provider-specific semantics of every field.
+Earlier revisions may transmit malformed message containers or silently
+omit a falsey malformed tool container.
+
+Newer revisions also require every outgoing JSON object key, including
+nested message and tool metadata keys, to be text. Python's JSON encoder
+can otherwise turn non-text keys into strings, even creating duplicate
+fields from `1` and `"1"`. The fixed diagnostic is
+`Provider request payload is not supported JSON.` Correct local data
+before trying another request; preserve valid numeric-looking text keys
+and multilingual values. Use mock-only fixtures to reproduce an old
+revision's behavior, never send a deliberately ambiguous request to a
+live provider.
+
 These errors occur before the transport opens the request. They are not
 HTTP status codes, provider refusals or malformed received JSON. No
 automatic retry is issued. In older revisions the same caller error
