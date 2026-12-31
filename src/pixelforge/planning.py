@@ -102,6 +102,15 @@ Return a concise editable plan in the user's requested language or the language 
   open. Plan checks for approaching from both sides, landing at an edge, repeated input,
   and the next solid surface below when relevant. Do not add drop-through controls or
   one-way platforms to unrelated games, or claim collision tests have run.
+- When jump buffering or coyote time is requested, distinguish a queued jump intent
+  from the actor's grounded or recently supported state. Preserve the stated jump count,
+  controls, platform rules, and buffer and grace durations. Measure each window in elapsed active game time,
+  consume a qualifying press once, and expire an unused intent without adding air jumps.
+  Define how new input replaces or retains an existing intent and whether pause freezes or
+  clears it; preserve requested behavior and leave unspecified expiry and boundary ordering open.
+  Plan checks just inside and outside each window, held or repeated input, landing and departure
+  in the same update, and pause or reset where relevant. Keep existing level and saved state;
+  do not add jump assistance to unrelated games or claim controller or motion tests ran.
 - When grid-based movement is requested, distinguish the logical cell coordinates from
   any visual interpolation between cells. Preserve the requested move directions, map bounds
   and occupancy rules. Define when a move commits and what makes a destination blocked,
