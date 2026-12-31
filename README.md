@@ -385,6 +385,9 @@ still succeed and write a warning to stderr; JSON remains parseable on stdout.
 Text output escapes nonprinting characters and, in current source revisions,
 filenames the terminal cannot represent. JSON preserves exact names. Inspect a narrower folder when
 you need more detail. A listing is not a project validation or build.
+Check the exit status and output before using a listing. Newer revisions
+report incomplete output as an error, distinct from the deliberate 200-path
+limit. See [listing output recovery](docs/UTF8_OUTPUT.md#offline-file-listing-output).
 
 ### Read a verification report
 
