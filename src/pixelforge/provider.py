@@ -99,6 +99,13 @@ def _declared_response_length(response: Any) -> int | None:
     # partial-status responses have already been rejected by the caller.
     if response.headers.get_all("Content-Range", []):
         raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+    # A non-streamed full JSON request cannot be certified by metadata
+    # explicitly declaring an event stream or multipart range. Keep absent
+    # and legacy generic media types compatible; JSON still needs validation.
+    media_types = response.headers.get_all("Content-Type", [])
+    if any(value.split(";", 1)[0].strip().lower() in {"text/event-stream", "multipart/byteranges"}
+           for value in media_types):
+        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
     # The native HTTP reader does not decode content codings. Accept absent
     # metadata or a single explicit identity coding; never certify a JSON
     # body behind an unsupported or ambiguous content representation.
