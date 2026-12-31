@@ -233,6 +233,16 @@ class OpenAICompatibleProvider:
                 # a partial body happens to parse as JSON. Do not certify it.
                 if getattr(response, "status", None) == 206:
                     raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+                missing_status = object()
+                status = getattr(response, "status", missing_status)
+                # Some library adapters omit status. Retain that legacy shape,
+                # but a supplied status must actually confirm a full 2xx
+                # response; returned HTTP failures match raised HTTP errors.
+                if status is not missing_status:
+                    if type(status) is not int or not 100 <= status <= 599:
+                        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+                    if not 200 <= status <= 299:
+                        raise ProviderError(f"Provider returned HTTP {status}.") from None
                 declared_length = _declared_response_length(response)
                 body = response.read(MAX_RESPONSE_BYTES + 1)
                 # A bounded read may return parseable JSON despite a truncated
