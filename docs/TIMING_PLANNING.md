@@ -189,3 +189,45 @@ Before accepting an implementation, keep these verification tasks open:
 pixelforge brief --kind feature --controls undecided --profile scene-flow --lang tg --format markdown --prompt "Барои деҳаи пикселии мавҷуда реҷаи фурӯшандаро тарҳрезӣ кун: соати 07:00 бо вақти бозӣ аз хона барояд, пиёда ба мағоза равад ва танҳо баъди расидан онро кушояд. Агар дарвоза баста бошад, интизор шавад ва баъди кушодан роҳро давом диҳад; ногаҳон ҷой иваз накунад. Дар таваққуф соат ва ҳаракат истанд. Ҳаракати берун аз экран ва гузариши вақт ҳоло муайян нестанд; гуфтугӯҳо ҳифз шаванд."
 pixelforge plan --preview --prompt "Барои деҳаи пикселии мавҷуда реҷаи фурӯшандаро тарҳрезӣ кун: соати 07:00 бо вақти бозӣ аз хона барояд, пиёда ба мағоза равад ва танҳо баъди расидан онро кушояд. Агар дарвоза баста бошад, интизор шавад ва баъди кушодан роҳро давом диҳад; ногаҳон ҷой иваз накунад. Дар таваққуф соат ва ҳаракат истанд. Ҳаракати берун аз экран ва гузариши вақт ҳоло муайян нестанд; гуфтугӯҳо ҳифз шаванд."
 ```
+
+## Plan stable sprite animation transitions
+
+For a synthetic pixel garden game, the character's watering animation
+currently resets on every held-input update, and switching poses shifts
+its feet. Define an idle loop and a one-shot watering animation, with
+the same foot anchor and unchanged collision bounds across poses.
+A held input must not restart the one-shot. In this example, only a
+completed watering action marks the flower once; an interrupted animation
+does not mark it. Preserve the existing atlas, frame timing, controls and
+scoring. Leave other interruption priorities undecided.
+
+```sh
+pixelforge brief --kind fix --controls keyboard --profile scene-flow --format markdown --prompt "Plan a sprite animation fix for my pixel garden. Keep the existing atlas, frame duration, foot anchor and collision bounds. Start watering once on the intended state transition, not every held-input update. Mark the flower only once on completed watering, not when interrupted. Preserve controls and scoring; other interruption priorities are undecided."
+pixelforge plan --preview --prompt "Plan a sprite animation fix for my pixel garden. Keep the existing atlas, frame duration, foot anchor and collision bounds. Start watering once on the intended state transition, not every held-input update. Mark the flower only once on completed watering, not when interrupted. Preserve controls and scoring; other interruption priorities are undecided."
+```
+
+Some newer agent guidance explicitly covers stable anchors and one-shot
+completion. With older versions, keep these rules in the user prompt.
+The brief remains editable and unchecked; the preview only shows request
+messages. Neither command reads a game, generates sprites, contacts a
+provider or verifies an animation.
+
+Keep these acceptance checks open until an actual implementation is tested:
+
+- [ ] Compare the feet and collision bounds across the idle and watering poses.
+- [ ] Hold the watering input; the animation advances instead of resetting every update.
+- [ ] Interrupt the action according to the chosen rule; the flower remains unmarked.
+- [ ] Complete a watering action once and confirm the flower is marked once, including repeated callbacks.
+
+### Тоҷикӣ: гузариши аниматсия
+
+Нуқтаи устувори пой ва ҳудуди бархӯрд дар кадрҳо ҳифз шаванд.
+Аниматсияи обдиҳӣ ҳангоми гузариш ба ҳолати нав як маротиба оғоз
+шавад, на дар ҳар кадри нигоҳ доштани тугма. Танҳо баъди анҷоми
+амал гул як бор қайд шавад; агар амал қатъ шавад, гул қайд нашавад.
+Ин фармонҳо танҳо нақша ва пешнамоиши дархост медиҳанд.
+
+```sh
+pixelforge brief --kind fix --controls keyboard --profile scene-flow --lang tg --format markdown --prompt "Барои боғи пикселӣ нақшаи ислоҳи аниматсия деҳ. Атласи тасвирҳо, вақти кадр, нуқтаи пой ва ҳудуди бархӯрд ҳифз шаванд. Обдиҳӣ ҳангоми гузариши ҳолат як бор оғоз шавад, на дар ҳар кадри нигоҳ доштани тугма. Гул танҳо баъди анҷоми обдиҳӣ як бор қайд шавад, на ҳангоми қатъ. Идоракунӣ ва хол бетағйир монанд; афзалияти дигар қатъшавиҳо ҳоло муайян нест."
+pixelforge plan --preview --prompt "Барои боғи пикселӣ нақшаи ислоҳи аниматсия деҳ. Атласи тасвирҳо, вақти кадр, нуқтаи пой ва ҳудуди бархӯрд ҳифз шаванд. Обдиҳӣ ҳангоми гузариши ҳолат як бор оғоз шавад, на дар ҳар кадри нигоҳ доштани тугма. Гул танҳо баъди анҷоми обдиҳӣ як бор қайд шавад, на ҳангоми қатъ. Идоракунӣ ва хол бетағйир монанд; афзалияти дигар қатъшавиҳо ҳоло муайян нест."
+```

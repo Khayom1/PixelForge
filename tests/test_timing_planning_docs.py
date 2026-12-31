@@ -133,7 +133,7 @@ def test_rhythm_timing_recipe_preserves_explicit_rules_and_is_offline(monkeypatc
 
 def test_resident_routine_recipe_preserves_time_and_location_offline(monkeypatch, capsys, tmp_path):
     guide = (ROOT / "docs/TIMING_PLANNING.md").read_text(encoding="utf-8")
-    section = guide.split("## Plan a resident's daily routine")[1]
+    section = guide.split("## Plan a resident's daily routine")[1].split("## Plan stable sprite animation transitions")[0]
     commands = [shlex.split(line) for line in section.splitlines() if line.startswith("pixelforge ")]
     assert len(commands) == 4
     assert section.count("- [ ]") == 4 and "- [x]" not in section
@@ -163,6 +163,45 @@ def test_resident_routine_recipe_preserves_time_and_location_offline(monkeypatch
         assert brief[-1] in result.out and "- [ ]" in result.out
         assert "- [x]" not in result.out and not result.err
         assert preview[1:3] == ["plan", "--preview"]
+        monkeypatch.setattr(sys, "argv", preview)
+        cli.main()
+        result = capsys.readouterr()
+        assert json.loads(result.out)[1] == {"role": "user", "content": preview[-1]}
+        assert "no provider contacted" in result.err
+        assert not list(tmp_path.iterdir())
+
+
+def test_sprite_transition_recipe_is_offline_and_preserves_scope(monkeypatch, capsys, tmp_path):
+    guide = (ROOT / "docs/TIMING_PLANNING.md").read_text(encoding="utf-8")
+    section = guide.split("## Plan stable sprite animation transitions")[1]
+    commands = [shlex.split(line) for line in section.splitlines() if line.startswith("pixelforge ")]
+    assert len(commands) == 4
+    assert section.count("- [ ]") == 4 and "- [x]" not in section
+    assert "same foot anchor" in section and "does not mark it" in section
+    assert "contact" in section and "verifies an animation" in section
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("Offline animation planning must not use a provider or inspect a workspace")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    monkeypatch.setattr(cli, "Workspace", forbidden)
+    monkeypatch.setattr(cli.Settings, "from_env", forbidden)
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", forbidden)
+    for locale, brief, preview in zip(("en", "tg"), commands[::2], commands[1::2]):
+        assert brief[-1] == preview[-1]
+        assert brief[brief.index("--profile") + 1] == "scene-flow"
+        assert brief[brief.index("--kind") + 1] == "fix"
+        if locale == "tg":
+            assert brief[brief.index("--lang") + 1] == "tg"
+        monkeypatch.setattr(sys, "argv", brief)
+        cli.main()
+        result = capsys.readouterr()
+        assert brief[-1] in result.out and "- [ ]" in result.out and "- [x]" not in result.out
+        assert not result.err
         monkeypatch.setattr(sys, "argv", preview)
         cli.main()
         result = capsys.readouterr()

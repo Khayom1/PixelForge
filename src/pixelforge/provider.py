@@ -76,6 +76,20 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _require_text_json_keys(value: Any) -> None:
+    # json.dumps coerces int, float, bool and None keys into strings.
+    # That can silently change callers' data or create duplicate JSON
+    # fields (for example 1 and "1") in a tool schema or message.
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise TypeError("JSON object keys must be text")
+            _require_text_json_keys(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _require_text_json_keys(item)
+
+
 def _parse_chat_reply(data: Any) -> ModelReply:
     try:
         # A successful reply must be an object with a nonempty choice array.
@@ -161,6 +175,7 @@ class OpenAICompatibleProvider:
                 # Escaping isolated surrogates as ASCII JSON would hide
                 # malformed caller text from this UTF-8 boundary. Encode
                 # valid Unicode directly, preserving the decoded JSON.
+                _require_text_json_keys(payload)
                 data = json.dumps(payload, allow_nan=False, ensure_ascii=False).encode("utf-8")
             except UnicodeEncodeError:
                 raise ProviderError("Provider request payload is not valid UTF-8 text.") from None
