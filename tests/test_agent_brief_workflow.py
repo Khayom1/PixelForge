@@ -185,3 +185,63 @@ def test_ask_replays_diagnosis_of_a_gameplay_bug_without_edits(tmp_path, monkeyp
         ("read_text_file", True),
     ]
     assert BUG_REPORT not in trace and "restartRound" not in trace
+
+
+def test_ask_trace_records_only_registered_tool_names(tmp_path, monkeypatch, capsys):
+    workspace = tmp_path / "trace-fixture"
+    workspace.mkdir()
+    source = workspace / "notes.txt"
+    original = "ordinary fixture content, not trace metadata"
+    source.write_text(original, encoding="utf-8")
+    prompt = "ordinary prompt echo marker 741"
+    unknown_name = prompt
+    missing = "missing-fixture-path.txt"
+    calls = [
+        tool_message("read-ok", "read_text_file", {"path": "notes.txt"}),
+        tool_message("unknown", unknown_name, {"ignored": "ordinary argument marker"}),
+        tool_message("read-failed", "read_text_file", {"path": missing}),
+    ]
+    exchanges = []
+
+    def respond(payload, messages):
+        exchanges.append(len(messages))
+        assert unknown_name not in {tool["function"]["name"] for tool in payload["tools"]}
+        if len(exchanges) == 1:
+            return {"tool_calls": calls}
+        assert len(exchanges) == 2
+        assert messages[-4]["tool_calls"] == calls
+        results = messages[-3:]
+        assert [item["tool_call_id"] for item in results] == [call["id"] for call in calls]
+        assert [item["name"] for item in results] == [
+            call["function"]["name"] for call in calls
+        ]
+        decoded = [json.loads(item["content"]) for item in results]
+        assert decoded[0] == {"ok": True, "result": {"path": "notes.txt", "content": original}}
+        assert decoded[1] == {"ok": False, "error": f"Unknown tool: {unknown_name}"}
+        assert decoded[2]["ok"] is False
+        return {"content": "Fixture complete."}
+
+    run_scripted_ask(monkeypatch, workspace, prompt, 2, respond)
+
+    assert len(exchanges) == 2
+    output = capsys.readouterr()
+    assert output.out.strip() == "Fixture complete." and output.err == ""
+    assert source.read_text(encoding="utf-8") == original
+    trace = (workspace / ".pixelforge" / "traces.jsonl").read_text(encoding="utf-8")
+    records = [json.loads(line) for line in trace.splitlines()]
+    assert len(records) == 5
+    assert len({record["run_id"] for record in records}) == 1
+    assert [(record["step"], record["event"]) for record in records] == [
+        (1, "model_response"), (1, "tool_result"), (1, "tool_result"),
+        (1, "tool_result"), (2, "model_response"),
+    ]
+    assert [record["tool_call_count"] for record in records
+            if record["event"] == "model_response"] == [3, 0]
+    assert [(record["tool"], record["ok"]) for record in records
+            if record["event"] == "tool_result"] == [
+        ("read_text_file", True), ("other_requests", False), ("read_text_file", False),
+    ]
+    for marker in (prompt, original, missing, "ordinary argument marker", "notes.txt"):
+        assert marker not in trace
+    assert sorted(p.relative_to(workspace).as_posix() for p in workspace.rglob("*")
+                  if p.is_file()) == [".pixelforge/traces.jsonl", "notes.txt"]
