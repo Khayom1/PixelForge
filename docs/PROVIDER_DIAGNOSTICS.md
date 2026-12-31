@@ -271,6 +271,22 @@ than sending malformed requests to the provider. This behavior does not
 confirm a model's availability, validate its output, or remove costs
 already incurred by a request.
 
+A newer built-in adapter also distinguishes HTTP framing failures from
+JSON parsing. A response that ends before its advertised Content-Length
+is incomplete, even if the received bytes form valid JSON. In revisions
+with bounded-length validation, the same fixed incomplete-response
+diagnostic applies; bodies beyond the 5 MiB safety limit retain their
+separate size-limit diagnostic.
+
+For a full JSON request, a revision with partial-response handling
+rejects **HTTP 206 Partial Content** before reading its body. A byte
+range is not a complete provider reply. Neither the model-list check
+nor the chat probe certifies this partial response. Ordinary complete
+successful responses remain usable. Older revisions may accept a parseable partial response
+when the native bounded read or HTTP success handling returns it.
+Review the adapter using synthetic HTTP fixtures, not a real provider
+request. No range request or automatic retry is added.
+
 ### Distinguish a local request error from a provider response
 
 Newer source revisions can reject a malformed outgoing payload or fail

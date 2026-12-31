@@ -1398,3 +1398,131 @@ def test_http_error_closes_response_without_reading_or_exposing_native_details(
         stream.close()
     else:
         assert stream.closed
+
+
+@pytest.mark.parametrize("framing", ["exact", "connection-close", "truncated", "oversized"])
+def test_real_http_response_bounded_read_checks_declared_length(monkeypatch, framing):
+    import http.client
+    import io
+    import traceback
+
+    requests = []
+    responses = []
+
+    class OfflineSocket:
+        def __init__(self, wire):
+            self.wire = wire
+
+        def makefile(self, *_args, **_kwargs):
+            return io.BytesIO(self.wire)
+
+    def fake(request, timeout):
+        requests.append(request.full_url)
+        payload = (
+            b'{"data":[{"id":"fixture"}]}'
+            if request.full_url.endswith("/models") else
+            b'{"choices":[{"message":{"content":"synthetic-private-body"}}]}'
+        )
+        if framing == "oversized":
+            payload += b" " * MAX_RESPONSE_BYTES
+        header = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
+        if framing != "connection-close":
+            declared = len(payload) + (19 if framing == "truncated" else 0)
+            header += b"Content-Length: " + str(declared).encode("ascii") + b"\r\n"
+        response = http.client.HTTPResponse(OfflineSocket(header + b"\r\n" + payload))
+        response.begin()
+        responses.append(response)
+        return response
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if framing in {"truncated", "oversized"}:
+        expected = (
+            "Provider returned an incomplete or malformed HTTP response."
+            if framing == "truncated" else
+            "Provider response exceeded the 5 MiB safety limit."
+        )
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden puzzle"}], [])
+        assert str(caught.value) == expected
+        assert "synthetic-private-body" not in "".join(traceback.format_exception(caught.value))
+        capabilities = provider.discover_capabilities()
+        assert not capabilities.models and not capabilities.chat_completions
+        assert capabilities.diagnostics == (
+            f"/models unavailable: {expected}",
+            f"/chat/completions unavailable: {expected}",
+        )
+    else:
+        assert provider.complete([{"role": "user", "content": "Garden puzzle"}], []).content == (
+            "synthetic-private-body"
+        )
+        capabilities = provider.discover_capabilities()
+        assert capabilities.models and capabilities.chat_completions
+        assert capabilities.model_ids == ("fixture",)
+    assert requests == [
+        "https://fixture.invalid/v1/chat/completions",
+        "https://fixture.invalid/v1/models",
+        "https://fixture.invalid/v1/chat/completions",
+    ]
+    assert all(response.isclosed() for response in responses)
+
+
+@pytest.mark.parametrize("status", [200, 201, 206])
+def test_partial_http_success_does_not_certify_provider_reply(monkeypatch, status):
+    import http.client
+    import io
+    import traceback
+    from unittest.mock import Mock
+
+    responses = []
+
+    class OfflineSocket:
+        def __init__(self, wire):
+            self.wire = wire
+
+        def makefile(self, *_args, **_kwargs):
+            return io.BytesIO(self.wire)
+
+    def fake(request, timeout):
+        payload = (
+            b'{"data":[{"id":"fixture"}]}'
+            if request.full_url.endswith("/models") else
+            b'{"choices":[{"message":{"content":"synthetic-private-body"}}]}'
+        )
+        header = (
+            f"HTTP/1.1 {status} Fixture\r\nConnection: close\r\n"
+            f"Content-Length: {len(payload)}\r\n"
+        )
+        if status == 206:
+            header += f"Content-Range: bytes 0-{len(payload)-1}/{len(payload)+20}\r\n"
+        response = http.client.HTTPResponse(OfflineSocket(header.encode() + b"\r\n" + payload))
+        response.begin()
+        response.read = Mock(wraps=response.read)
+        responses.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if status == 206:
+        expected = "Provider returned an incomplete or malformed HTTP response."
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(caught.value) == expected
+        assert "synthetic-private-body" not in "".join(traceback.format_exception(caught.value))
+        cap = provider.discover_capabilities()
+        assert not cap.models and not cap.chat_completions
+        assert cap.diagnostics == (
+            f"/models unavailable: {expected}",
+            f"/chat/completions unavailable: {expected}",
+        )
+        for response in responses:
+            response.read.assert_not_called()
+    else:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "synthetic-private-body"
+        cap = provider.discover_capabilities()
+        assert cap.models and cap.chat_completions and cap.model_ids == ("fixture",)
+        for response in responses:
+            response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+    assert fetch.call_count == 3
+    assert all(response.isclosed() for response in responses)

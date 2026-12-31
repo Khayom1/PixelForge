@@ -240,6 +240,12 @@ def build_game_brief(
 
 def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     """Render the draft; fence the prompt as literal text instead of interpreting markup."""
+    # Library callers receive the same fixed locale error as brief creation.
+    if language not in BRIEF_LANGUAGES:
+        raise ValueError("Unknown brief language.")
+    # An editable draft may have been modified since build_game_brief.
+    # Reapply the same text/UTF-8/size contract without changing the draft.
+    validate_user_prompt(brief["request"])
     # The JSON draft retains the exact request. Markdown can be printed
     # directly to a terminal, so render nonprinting control characters as
     # visible Unicode escapes and treat paired CRLF as normal line endings.

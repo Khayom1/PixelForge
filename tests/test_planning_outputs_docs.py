@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 import pixelforge
+from pixelforge.brief import build_game_brief, format_brief_markdown
+from pixelforge.brief_i18n import BRIEF_LANGUAGES, brief_text
 from pixelforge.cli import build_parser
 from pixelforge.planning import PLAN_PREVIEW_NOTICE, PLAN_SYSTEM_PROMPT, generate_game_plan
 from pixelforge.provider import ModelReply, ProviderError
@@ -237,3 +239,40 @@ def test_plan_display_guidance_distinguishes_formatting_controls_from_rtl_text()
         else:
             assert generate_game_plan(provider, IDEA) == provider.reply
         assert provider.calls == 1
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_direct_brief_example_uses_same_locale_for_draft_and_markdown(language):
+    doc = DOC.read_text("utf-8")
+    assert 'language not in BRIEF_LANGUAGES' in doc
+    assert 'format_brief_markdown(draft, language=language)' in doc
+    assert "Changing only the formatter locale does not translate the draft" in doc
+    assert language in BRIEF_LANGUAGES
+    draft = build_game_brief(IDEA, language=language, kind="undecided", controls="undecided")
+    rendered = format_brief_markdown(draft, language=language)
+    assert rendered.startswith("# " + brief_text(language, "md.title") + "\n")
+    assert f"```text\n{IDEA}\n```" in rendered
+    assert draft["note"] in rendered
+    assert all(f"- [ ] {check}" in rendered for check in draft["acceptance_checks"])
+    assert draft["request"] == IDEA and draft["defaults"] == []
+    # Relabeling is not translation; already localized draft text remains.
+    other = "tg" if language == "en" else "en"
+    mixed = format_brief_markdown(draft, language=other)
+    assert mixed.startswith("# " + brief_text(other, "md.title") + "\n")
+    assert draft["note"] in mixed
+    assert all(f"- [ ] {check}" in mixed for check in draft["acceptance_checks"])
+
+
+def test_documented_newer_locale_error_before_draft_access():
+    doc = DOC.read_text("utf-8")
+    assert 'ValueError("Unknown brief language.")' in doc
+    for function in (build_game_brief, format_brief_markdown):
+        argument = IDEA if function is build_game_brief else {}
+        if "Unknown brief language." in inspect.getsource(function):
+            with pytest.raises(ValueError, match=r"^Unknown brief language\.$"):
+                function(argument, language="synthetic-private-locale")
+        else:
+            # The older API can fail in the catalog or when reading a missing
+            # draft. Validate membership before invoking either function.
+            assert "synthetic-private-locale" not in BRIEF_LANGUAGES
+            with pytest.raises(KeyError):
+                function(argument, language="synthetic-private-locale")
