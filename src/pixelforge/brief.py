@@ -269,6 +269,42 @@ def build_game_brief(
 
 
 
+_DESIGN_SECTIONS = frozenset(
+    section for sections in _KIND_STEPS.values() for section in sections
+) | frozenset(
+    steps[0] for steps in _PROFILE_STEPS.values()
+) | frozenset({
+    "input-choice", "viewport", "tile-grid", "genre", "logical-canvas",
+    "palette-budget", "asset-source",
+})
+
+
+def _valid_brief_prose(value: object) -> bool:
+    if not isinstance(value, str) or not value.strip() or "\x00" in value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _validate_edited_brief_structure(brief: GameBrief) -> None:
+    if not _valid_brief_prose(brief.get("note")):
+        raise ValueError("Brief note must be nonempty UTF-8 text.")
+    steps = brief.get("design_steps")
+    if not isinstance(steps, list) or not all(
+        isinstance(item, dict) and isinstance(item.get("section"), str)
+        and item["section"] in _DESIGN_SECTIONS and _valid_brief_prose(item.get("decide"))
+        for item in steps
+    ):
+        raise ValueError("Brief design steps must be a list of valid section and decision objects.")
+    for field, label in (("acceptance_checks", "acceptance checks"), ("defaults", "defaults")):
+        values = brief.get(field)
+        if not isinstance(values, list) or not all(_valid_brief_prose(value) for value in values):
+            raise ValueError(f"Brief {label} must be a list of nonempty UTF-8 text.")
+
+
 def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     """Render the draft; fence the prompt as literal text instead of interpreting markup."""
     # Library callers receive the same fixed locale error as brief creation.
@@ -285,6 +321,7 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
             _validate_numeric_choice(field, brief[field])
     if "canvas_size" in brief:
         _validate_canvas_dimensions(brief["canvas_size"])
+    _validate_edited_brief_structure(brief)
     # The JSON draft retains the exact request. Markdown can be printed
     # directly to a terminal, so render nonprinting control characters as
     # visible Unicode escapes and treat paired CRLF as normal line endings.

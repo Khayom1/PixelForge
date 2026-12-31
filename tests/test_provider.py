@@ -1622,3 +1622,43 @@ def test_transfer_coding_is_supported_before_accepting_provider_json(monkeypatch
         response.read.assert_not_called()
     fetch.assert_called_once()
     assert response.isclosed()
+
+
+@pytest.mark.parametrize("status", [101, 199, 200, 201, 206, 301, 401, 429, 503, 599,
+                                    600, True, "200", "private-marker", None])
+def test_explicit_returned_http_status_cannot_certify_failed_response(monkeypatch, status):
+    from unittest.mock import Mock
+
+    requests = []
+
+    def fake(request, timeout):
+        payload = (b'{"data":[{"id":"fixture"}]}' if request.full_url.endswith("/models") else
+                   b'{"choices":[{"message":{"content":"fixture-ready"}}]}')
+        response = FakeResponse(payload)
+        response.status = status
+        response.read = Mock(wraps=response.read)
+        requests.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if status in (200, 201):
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+        caps = provider.discover_capabilities()
+        assert caps.models and caps.chat_completions
+        for response in requests:
+            response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+    else:
+        expected = ("Provider returned an incomplete or malformed HTTP response."
+                    if type(status) is not int or not 100 <= status <= 599 or status == 206
+                    else f"Provider returned HTTP {status}.")
+        with pytest.raises(ProviderError) as error:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(error.value) == expected
+        caps = provider.discover_capabilities()
+        assert not caps.models and not caps.chat_completions
+        assert caps.diagnostics == (f"/models unavailable: {expected}", f"/chat/completions unavailable: {expected}")
+        for response in requests:
+            response.read.assert_not_called()
+    assert fetch.call_count == 3
