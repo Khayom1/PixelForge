@@ -175,3 +175,19 @@ def test_markdown_exposes_directional_formatting_controls_without_altering_reque
     assert all(control not in markdown for control in controls)
     assert "".join(f"\\u{ord(control):04x}" for control in controls) in markdown
     assert "`end`" in markdown and "- [x]" not in markdown
+
+
+@pytest.mark.parametrize("invalid_language", ["", "synthetic-private-language", None, [], {}, False, 1])
+def test_direct_markdown_formatter_rejects_unknown_locale_before_reading_draft(invalid_language):
+    from pixelforge.brief import build_game_brief, format_brief_markdown
+
+    with pytest.raises(ValueError, match=r"^Unknown brief language\.$") as build_error:
+        build_game_brief("Synthetic game brief", language=invalid_language)
+    # A caller may provide a missing draft alongside an invalid locale.
+    # The locale diagnostic must be deterministic and must not open it.
+    valid_draft = build_game_brief("Synthetic game brief")
+    for draft in (valid_draft, {}):
+        with pytest.raises(ValueError, match=r"^Unknown brief language\.$") as format_error:
+            format_brief_markdown(draft, language=invalid_language)
+        assert str(format_error.value) == str(build_error.value)
+        assert "synthetic-private" not in str(format_error.value)
