@@ -72,6 +72,38 @@ specific layout, genre, dimensions or assets. If your installed help lacks
 neutral choices, keep your question open and choose flags only when ready.
 For a localized file on an older terminal, see [UTF-8 output](UTF8_OUTPUT.md).
 
+## Keep the language consistent in Python integrations
+
+When using the Python brief functions directly, pass the same supported
+locale to both creation and Markdown rendering. The draft contains already
+localized guidance, while the formatter selects heading and field labels.
+Changing only the formatter locale does not translate the draft or the
+original request. The default for either function is English.
+
+```python
+from pixelforge.brief import build_game_brief, format_brief_markdown
+from pixelforge.brief_i18n import BRIEF_LANGUAGES
+
+language = "tg"
+if language not in BRIEF_LANGUAGES:
+    raise ValueError("Choose a supported brief language.")
+draft = build_game_brief("A 2D garden puzzle", language=language,
+                         kind="undecided", controls="undecided")
+markdown = format_brief_markdown(draft, language=language)
+```
+
+Choose codes from the installed catalog rather than guessing from the
+user's text. To change the display language, rebuild from the original
+request and explicit choices, then render using the same new code; do
+not discard edits to an existing draft. Newer revisions reject an
+unsupported locale in both public functions with the fixed
+`ValueError("Unknown brief language.")` diagnostic; rendering rejects it
+before reading the draft. Older versions may raise a catalog lookup error
+instead, so the explicit membership check works on either version.
+Do not display an arbitrary rejected locale in a diagnostic or silently
+substitute another language. This example is local only; it returns a
+string, not a file, implemented game or provider request.
+
 ## Recognize an offline model-request preview
 
 Only when the installed help explicitly advertises `--preview`, run:
