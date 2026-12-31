@@ -58,3 +58,52 @@ def test_mocked_http_response_matches_documented_version(framing, monkeypatch):
         assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
     fetch.assert_called_once()
     assert response.isclosed()
+
+
+def test_guide_describes_ambiguous_http_length_without_certifying_json():
+    guide = " ".join((Path(__file__).resolve().parents[1] /
+                      "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8").split())
+    for phrase in (
+        "Identical repeated decimal Content-Length values are accepted",
+        "Conflicting lengths, negative or nondecimal lengths, and simultaneous Transfer-Encoding and Content-Length are rejected",
+        "against the bounded body",
+        "Earlier revisions may accept otherwise parseable JSON",
+        "raw header values are not printed, and there is no automatic retry",
+    ):
+        assert phrase in guide
+
+
+@pytest.mark.parametrize("framing", ["equal", "conflicting", "negative", "combined-truncated"])
+def test_version_aware_explicit_length_examples(framing, monkeypatch):
+    import pixelforge.provider as provider_module
+
+    supported = hasattr(provider_module, "_declared_response_length")
+    body = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
+    size = len(body)
+    values = {
+        "equal": [str(size), str(size)],
+        "conflicting": [str(size), str(size + 1)],
+        "negative": ["-1"],
+        "combined-truncated": [f"{size+1}, {size+1}"],
+    }[framing]
+    wire = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
+    for value in values:
+        wire += b"Content-Length: " + value.encode() + b"\r\n"
+
+    class OfflineSocket:
+        def makefile(self, *_args, **_kwargs):
+            return io.BytesIO(wire + b"\r\n" + body)
+
+    response = http.client.HTTPResponse(OfflineSocket())
+    response.begin()
+    fetch = Mock(return_value=response)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if supported and framing != "equal":
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(caught.value) == "Provider returned an incomplete or malformed HTTP response."
+    else:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    fetch.assert_called_once()
+    assert response.isclosed()

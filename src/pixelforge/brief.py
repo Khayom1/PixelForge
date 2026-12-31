@@ -31,6 +31,23 @@ _PROFILE_STEPS = {
 }
 BRIEF_PROFILES = tuple(_PROFILE_STEPS)
 
+# One catalog-choice contract for both constructing and rendering a draft.
+# A builder can omit choices; a stored draft must have kind and controls.
+_CHOICE_RULES = {
+    "kind": (BRIEF_KINDS, "Unknown brief kind."),
+    "controls": (BRIEF_CONTROLS, "Unknown control choice."),
+    "layout": (BRIEF_LAYOUTS, "Unknown layout."),
+    "genre": (BRIEF_GENRES, "Unknown genre."),
+    "asset_source": (BRIEF_ASSET_SOURCES, "Unknown asset source."),
+    "profile": (BRIEF_PROFILES, "Unknown design profile."),
+}
+
+
+def _validate_choice(field: str, value: object) -> None:
+    choices, message = _CHOICE_RULES[field]
+    if not isinstance(value, str) or value not in choices:
+        raise ValueError(message)
+
 
 class BriefStep(TypedDict):
     section: str
@@ -123,16 +140,12 @@ def build_game_brief(
     validate_user_prompt(prompt)
     # CLI choices are already validated by argparse. Library callers need
     # the same bounded contract instead of catalog KeyError or implicit coercion.
-    for value, choices, message in (
-        (kind, BRIEF_KINDS, "Unknown brief kind."),
-        (controls, BRIEF_CONTROLS, "Unknown control choice."),
-        (layout, BRIEF_LAYOUTS, "Unknown layout."),
-        (genre, BRIEF_GENRES, "Unknown genre."),
-        (asset_source, BRIEF_ASSET_SOURCES, "Unknown asset source."),
-        (profile, BRIEF_PROFILES, "Unknown design profile."),
+    for field, value in (
+        ("kind", kind), ("controls", controls), ("layout", layout), ("genre", genre),
+        ("asset_source", asset_source), ("profile", profile),
     ):
-        if value is not None and value not in choices:
-            raise ValueError(message)
+        if value is not None:
+            _validate_choice(field, value)
     if language not in BRIEF_LANGUAGES:
         raise ValueError("Unknown brief language.")
     if tile_size is not None and (type(tile_size) is not int or not 1 <= tile_size <= 256):
@@ -246,6 +259,9 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     # An editable draft may have been modified since build_game_brief.
     # Reapply the same text/UTF-8/size contract without changing the draft.
     validate_user_prompt(brief["request"])
+    for field in _CHOICE_RULES:
+        if field in ("kind", "controls") or field in brief:
+            _validate_choice(field, brief.get(field))
     # The JSON draft retains the exact request. Markdown can be printed
     # directly to a terminal, so render nonprinting control characters as
     # visible Unicode escapes and treat paired CRLF as normal line endings.
