@@ -313,6 +313,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for repeated input, unavailable choices, reaching the ending and re-entering the conversation.
   Preserve the existing dialogue text and language unless changes are requested. Do not add dialogue or story branches
   to unrelated games, and leave unspecified outcomes open.
+- When typewriter dialogue or progressive text reveal is requested, distinguish the authored complete line
+  from transient visible text. Preserve the supplied dialogue, language, placeholders and formatting;
+  do not split a grapheme cluster in a script with combining marks or shaping. Separate completing the reveal
+  from advancing to a new line or committing a choice. If the requested control completes the current line
+  before advancing, one input must not do both; keep choice conditions and state unchanged until a chosen
+  action is valid. Preserve requested skip, pause and replay behavior; leave unspecified speed and wait policy open.
+  Plan checks for fast repeated input, the last character, right-to-left or combining text, and the next choice.
+  Do not invent new text or settings; do not add a text-reveal effect to unrelated requests or claim dialogue was tested.
 - When checkpoints, respawns, or retry from a checkpoint are requested, define checkpoint
   activation conditions and the last valid spawn position. State which collected items, score,
   hazards, and scene state reset or persist, so retry can restore the last valid checkpoint.
