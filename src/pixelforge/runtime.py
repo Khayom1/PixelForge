@@ -46,6 +46,10 @@ def validate_user_prompt(prompt: str) -> None:
         raise ValueError("Prompt exceeds the 64 KiB limit.")
 
 
+class MalformedModelReply(TypeError):
+    """Received model metadata has the wrong shape, not a tool execution error."""
+
+
 class Provider(Protocol):
     def complete(
         self,
@@ -153,7 +157,7 @@ class AgentRuntime:
     @staticmethod
     def _validated_call(call: dict[str, Any]) -> tuple[str, str, str]:
         if not isinstance(call, dict):
-            raise TypeError("Model returned a tool call that is not an object.")
+            raise MalformedModelReply("Model returned a tool call that is not an object.")
         # Some compatible local providers omit the legacy type field. If
         # supplied, it must describe a function call, not another tool kind.
         if "type" in call and call["type"] != "function":
@@ -161,21 +165,21 @@ class AgentRuntime:
         call_id = call.get("id")
         function = call.get("function")
         if not isinstance(call_id, str):
-            raise TypeError("Model returned a tool call ID that is not text.")
+            raise MalformedModelReply("Model returned a tool call ID that is not text.")
         _utf8_size(call_id, "Model returned a tool call ID that is not valid UTF-8.")
         if not call_id or len(call_id) > 128:
             raise ValueError("Model returned a tool call with an invalid ID.")
         if not isinstance(function, dict):
-            raise TypeError("Model returned a tool call function that is not an object.")
+            raise MalformedModelReply("Model returned a tool call function that is not an object.")
         name = function.get("name")
         arguments = function.get("arguments", "{}")
         if not isinstance(name, str):
-            raise TypeError("Model returned a tool name that is not text.")
+            raise MalformedModelReply("Model returned a tool name that is not text.")
         _utf8_size(name, "Model returned a tool name that is not valid UTF-8.")
         if not name or len(name) > 128:
             raise ValueError("Model returned a tool call with an invalid name.")
         if not isinstance(arguments, str):
-            raise TypeError(f"Tool arguments for {name} must be a JSON string.")
+            raise MalformedModelReply(f"Tool arguments for {name} must be a JSON string.")
         if _utf8_size(arguments, "Model returned tool arguments that are not valid UTF-8.") > MAX_TOOL_ARGUMENT_BYTES:
             raise ValueError(f"Tool arguments for {name} exceed the 64 KiB limit.")
         return call_id, name, arguments
@@ -206,10 +210,10 @@ class AgentRuntime:
         for step in range(1, max_steps + 1):
             reply = self.provider.complete(messages, self.tools.schemas())
             if not isinstance(reply, ModelReply):
-                raise TypeError("Provider returned an invalid response object.")
+                raise MalformedModelReply("Provider returned an invalid response object.")
             validate_completion_finish_reason(reply.finish_reason)
             if not isinstance(reply.content, str) or not isinstance(reply.tool_calls, list):
-                raise TypeError("Provider returned malformed message content or tool calls.")
+                raise MalformedModelReply("Provider returned malformed message content or tool calls.")
             if _utf8_size(reply.content, "Model response content is not valid UTF-8.") > MAX_MODEL_CONTENT_BYTES:
                 raise RuntimeError("Model response content exceeded the 128 KiB safety limit.")
 

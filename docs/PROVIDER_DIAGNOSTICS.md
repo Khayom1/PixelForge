@@ -515,6 +515,14 @@ completion caller. Valid multilingual tool IDs, argument strings and
 metadata retain their decoded values. A Unicode-valid tool call is not
 proof of proper argument structure or permission to execute it.
 
+If `ask` reports `Model returned malformed response metadata.`, the runtime
+rejected an incorrectly typed received message or nested tool-call field.
+No tool in that malformed batch is executed; earlier completed steps are
+not rolled back. The CLI exits 1 with a fixed diagnostic, without echoing
+provider-selected names or argument contents. The prior model request may
+already have completed; no automatic retry is made. Direct Python runtime
+callers retain a `TypeError`-compatible exception for this shape failure.
+
 For a text-only `plan` reply, isolated high or low surrogate escapes
 can survive JSON decoding even when the transport itself is valid.
 Recent revisions reject this content with the fixed planning diagnostic

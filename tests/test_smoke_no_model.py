@@ -72,7 +72,7 @@ def test_smoke_does_not_hide_a_broken_install(clean_python):
     assert "PixelForge is not installed" not in result.stderr
 
 
-def install_cli_fixture(python, *, entry_points="pixelforge = pixelforge.cli:main", module="", change=""):
+def install_cli_fixture(python, *, entry_points="pixelforge = pixelforge.cli:console_main", module="", change=""):
     package = SMOKE.parents[1] / "src" / "pixelforge"
     setup = r'''
 import shutil

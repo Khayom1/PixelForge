@@ -36,7 +36,7 @@ def offline(event, args):
 
 sys.addaudithook(offline)
 try:
-    from pixelforge.cli import main
+    from pixelforge.cli import console_main
 except ModuleNotFoundError as error:
     if error.name != "pixelforge":
         raise
@@ -48,11 +48,11 @@ try:
     ]
 except PackageNotFoundError:
     entry_points = []
-if entry_points != ["pixelforge.cli:main"]:
+if entry_points != ["pixelforge.cli:console_main"]:
     raise SystemExit(BROKEN_ENTRY_POINT_EXIT)
 # Never load an arbitrary callable from metadata.
 sys.argv[0] = "pixelforge"
-main()
+console_main()
 """
 
 

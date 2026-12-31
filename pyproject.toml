@@ -18,7 +18,7 @@ keywords = ["ai-agent", "2d-games", "game-development", "phaser", "local-llm", "
 dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6"]
 
 [project.scripts]
-pixelforge = "pixelforge.cli:main"
+pixelforge = "pixelforge.cli:console_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

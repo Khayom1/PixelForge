@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import sys
 from pathlib import Path, PurePath, PureWindowsPath
@@ -34,7 +35,7 @@ from pixelforge.planning import (
 from pixelforge.prompts import REVIEW_SYSTEM_PROMPT
 from pixelforge.provider import OpenAICompatibleProvider, ProviderError
 from pixelforge.review_evidence import ReviewEvidence
-from pixelforge.runtime import AgentRuntime, validate_user_prompt
+from pixelforge.runtime import AgentRuntime, MalformedModelReply, validate_user_prompt
 from pixelforge.tools import (
     build_registry,
     build_review_registry,
@@ -334,6 +335,10 @@ def _open_binary_output(stream):
     return None
 
 
+class _IncompleteOutput(SystemExit):
+    """The requested presentation could not be delivered."""
+
+
 def _write_utf8_output(binary, message: str) -> bool:
     """Write a fixed presentation to an existing stream, detecting incomplete output."""
     try:
@@ -413,7 +418,7 @@ def _write_model_reply(command: str, content: str) -> None:
         _fixed_output_diagnostic(
             f"PixelForge {command}: could not write the complete reply to stdout. {recovery}"
         )
-        raise SystemExit(2) from None
+        raise _IncompleteOutput(2) from None
 
 
 def main() -> None:
@@ -430,7 +435,7 @@ def main() -> None:
                     raise SystemExit(2)
                 if not _write_utf8_output(binary_stdout, render_command_guide(args.language)):
                     _fixed_output_diagnostic("PixelForge guide: could not write the complete UTF-8 guide to stdout.")
-                    raise SystemExit(1)
+                    raise _IncompleteOutput(1)
                 return
             try:
                 _print_lossless_human_output(render_command_guide(args.language))
@@ -497,6 +502,7 @@ def main() -> None:
                             "PixelForge verify: static verification failed; no result was produced. "
                             "Could not write the localized UTF-8 error to stderr."
                         )
+                        raise _IncompleteOutput(1) from None
                     raise SystemExit(1) from None
                 try:
                     # stderr can use backslash replacement instead of failing on
@@ -516,7 +522,7 @@ def main() -> None:
                     _fixed_output_diagnostic(
                         "PixelForge verify: could not write the complete UTF-8 static verification summary to stdout."
                     )
-                    raise SystemExit(1)
+                    raise _IncompleteOutput(1)
             else:
                 try:
                     _print_lossless_human_output(render_verify_text(result, args.language))
@@ -545,7 +551,7 @@ def main() -> None:
                     "PixelForge inspect: could not write the complete project listing to stdout. "
                     "Check your output destination."
                 )
-                raise SystemExit(2) from None
+                raise _IncompleteOutput(2) from None
             if len(files) > INSPECT_FILE_LIMIT:
                 print(
                     f"Showing only the first {INSPECT_FILE_LIMIT} project files. "
@@ -585,7 +591,7 @@ def main() -> None:
                 if binary_stdout is not None:
                     if not _write_utf8_output(binary_stdout, format_brief_markdown(draft, language=args.language)):
                         _fixed_output_diagnostic("PixelForge brief: could not write the complete UTF-8 Markdown to stdout.")
-                        raise SystemExit(1)
+                        raise _IncompleteOutput(1)
                     return
                 try:
                     _print_lossless_human_output(format_brief_markdown(draft, language=args.language))
@@ -621,7 +627,7 @@ def main() -> None:
                 # a new file and not a global terminal/stream reconfiguration.
                 if not _write_utf8_output(binary_stdout, render_config_text(result, args.language)):
                     _fixed_output_diagnostic("PixelForge error: Could not write the complete UTF-8 setup report.")
-                    raise SystemExit(1)
+                    raise _IncompleteOutput(1)
             else:
                 try:
                     _print_lossless_human_output(render_config_text(result, args.language))
@@ -652,7 +658,7 @@ def main() -> None:
                         "PixelForge plan preview: could not write the complete request messages to stdout. "
                         "No provider contacted; check your output destination."
                     )
-                    raise SystemExit(2) from None
+                    raise _IncompleteOutput(2) from None
                 _fixed_output_diagnostic(PLAN_PREVIEW_NOTICE)
                 return
             validate_plan_prompt(prompt)
@@ -724,10 +730,28 @@ def main() -> None:
         else:
             reply = runtime.run(prompt)
         _write_model_reply("ask", reply)
+    except MalformedModelReply:
+        _fixed_output_diagnostic("PixelForge error: Model returned malformed response metadata.")
+        raise SystemExit(1) from None
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:
         print(f"PixelForge error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
 
 
+def console_main() -> None:
+    """Exit the standalone command without retrying a failed output write.
+
+    A buffered CPython stream can retain bytes after a failed flush. Normal
+    interpreter shutdown tries to flush it again and may replace the documented
+    exit status with exit 120. Only the process entry point avoids that second flush, after
+    the available diagnostic has been written. The callable main() keeps
+    its SystemExit contract and never terminates an embedding process.
+    """
+    try:
+        main()
+    except _IncompleteOutput as error:
+        os._exit(error.code)
+
+
 if __name__ == "__main__":
-    main()
+    console_main()
