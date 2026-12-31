@@ -1795,3 +1795,57 @@ def test_oversized_declared_http_length_stops_before_body_read(monkeypatch, decl
             response.read.assert_not_called()
         assert response.isclosed()
     assert fetch.call_count == 3
+
+
+@pytest.mark.parametrize("ranges,valid", [
+    ([], True),
+    (["bytes 0-10/200"], False),
+    (["bytes 0-52/53"], False),
+    (["bytes */200"], False),
+    ([""], False),
+    (["synthetic-private-range"], False),
+    (["bytes 0-10/200", "bytes 0-10/200"], False),
+])
+def test_content_range_metadata_cannot_certify_full_json_under_200(monkeypatch, ranges, valid):
+    import http.client
+    import io
+    from unittest.mock import Mock
+
+    responses = []
+
+    def fake(request, timeout):
+        body = (b'{"data":[{"id":"fixture"}]}' if request.full_url.endswith("/models")
+                else b'{"choices":[{"message":{"content":"fixture-ready"}}]}')
+        wire = f"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {len(body)}\r\n".encode()
+        for value in ranges:
+            wire += b"Content-Range: " + value.encode("ascii") + b"\r\n"
+
+        class OfflineSocket:
+            def makefile(self, *_args, **_kwargs):
+                return io.BytesIO(wire + b"\r\n" + body)
+
+        response = http.client.HTTPResponse(OfflineSocket())
+        response.begin()
+        response.read = Mock(wraps=response.read)
+        responses.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if valid:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    else:
+        with pytest.raises(ProviderError) as exc:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(exc.value) == "Provider returned an incomplete or malformed HTTP response."
+    capabilities = provider.discover_capabilities()
+    assert (capabilities.models, capabilities.chat_completions) == (valid, valid)
+    for response in responses:
+        if valid:
+            response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+        else:
+            response.read.assert_not_called()
+        assert response.isclosed()
+    assert "synthetic-private-range" not in str(capabilities.diagnostics)
+    assert fetch.call_count == 3

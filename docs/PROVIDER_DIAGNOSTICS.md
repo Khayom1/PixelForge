@@ -365,6 +365,18 @@ when the native bounded read or HTTP success handling returns it.
 Review the adapter using synthetic HTTP fixtures, not a real provider
 request. No range request or automatic retry is added.
 
+A supporting revision additionally rejects unsolicited Content-Range
+metadata on an otherwise successful full JSON response, even HTTP 200.
+A range field, including an empty or repeated field, cannot certify a
+complete representation for this request. The built-in adapter rejects
+it before reading the body, with the same fixed malformed-response
+diagnostic. An ordinary complete response without Content-Range remains
+supported. Earlier revisions may accept parseable JSON behind such
+metadata, despite already rejecting HTTP 206. A partial reply must not
+be treated as a successful capability or planning result.
+Check the local adapter with synthetic fixtures; no new range request,
+automatic retry or raw header output is introduced.
+
 ### Distinguish a local request error from a provider response
 
 Newer source revisions can reject a malformed outgoing payload or fail

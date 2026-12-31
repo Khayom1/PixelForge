@@ -1234,3 +1234,35 @@ def test_requested_jump_buffer_and_coyote_window_remain_bounded(
     ):
         assert constraint in " ".join(messages[0]["content"].split())
     guarded_transport()
+
+
+def test_dialogue_reveal_plan_preserves_text_and_separates_advance(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a typewriter text fix in my existing pixel story game. "
+        "The action key first reveals the complete line and a later press advances it. "
+        "Keep the Tajik and Russian dialogue, choices, translations and saved progress. "
+        "Do not advance a choice while text is still revealing. Leave text speed undecided."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    messages = payloads[0]["messages"]
+    assert messages[1]["content"] == prompt
+    for constraint in (
+        "When typewriter dialogue or progressive text reveal is requested",
+        "authored complete line", "transient visible text",
+        "do not split a grapheme cluster",
+        "completing the reveal from advancing", "one input must not do both",
+        "keep choice conditions and state", "speed and wait policy open",
+        "fast repeated input", "right-to-left or combining text",
+        "do not add a text-reveal effect",
+    ):
+        assert constraint in " ".join(messages[0]["content"].split())
+    guarded_transport()
