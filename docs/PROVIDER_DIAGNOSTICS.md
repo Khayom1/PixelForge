@@ -523,6 +523,12 @@ provider-selected names or argument contents. The prior model request may
 already have completed; no automatic retry is made. Direct Python runtime
 callers retain a `TypeError`-compatible exception for this shape failure.
 
+When a tool argument string exceeds the 64 KiB runtime limit, `ask`
+exits 1 with a fixed size-limit diagnostic, without echoing the
+model-selected tool name or argument contents. No call in that batch is
+executed, and no automatic retry is made. The runtime's size limit and
+direct `ValueError` contract remain unchanged.
+
 For a text-only `plan` reply, isolated high or low surrogate escapes
 can survive JSON decoding even when the transport itself is valid.
 Recent revisions reject this content with the fixed planning diagnostic

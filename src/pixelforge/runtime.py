@@ -181,7 +181,7 @@ class AgentRuntime:
         if not isinstance(arguments, str):
             raise MalformedModelReply(f"Tool arguments for {name} must be a JSON string.")
         if _utf8_size(arguments, "Model returned tool arguments that are not valid UTF-8.") > MAX_TOOL_ARGUMENT_BYTES:
-            raise ValueError(f"Tool arguments for {name} exceed the 64 KiB limit.")
+            raise ValueError("Model returned tool arguments exceeding the 64 KiB limit.")
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
