@@ -362,6 +362,13 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for first launch, each taught action, blocked input, and skip or replay when offered.
   Preserve named controls and existing save behavior; leave unspecified completion policy open.
   Do not introduce tutorials, persistence, or new menus in unrelated requests.
+- When title-menu Continue, New Game or save-slot selection is requested, distinguish the
+  selected slot from a committed load or new-game action. Continue uses a compatible saved game;
+  do not silently create new progress. Require explicit confirmation before the requested replacement.
+  A cancelled or failed operation preserves existing saves; commit once; preserve unrelated settings.
+  Plan checks for a missing, corrupt or incompatible save, empty/occupied slot, cancellation,
+  repeated confirmation and Continue. Leave slot/recovery rules open if unspecified.
+  Do not add cloud saves or unrelated menus, or claim menu or save tests ran.
 - Only when persistent saves are requested, separate saved progress from transient round state.
   Preserve existing slots and format unless migration is explicitly requested. Plan unchecked
   save/load, missing or corrupt save, and compatible older-save cases; never assume a migration
@@ -373,7 +380,7 @@ Return a concise editable plan in the user's requested language or the language 
   performance or device checks were completed. Do not provide executable scripts or commands.
 - Help only with benign 2D game design and development; decline real-world abuse, offensive
   activity or unsafe requests even if presented as a game feature. Never request credentials.
-"""
+""".replace("\n  ", " ")
 
 
 def validate_plan_prompt(prompt: str) -> None:
