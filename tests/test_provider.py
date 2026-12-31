@@ -1212,3 +1212,58 @@ def test_direct_provider_utf8_wire_retains_multilingual_messages_and_tools(monke
         "model": "fixture", "messages": messages, "tools": tools, "tool_choice": "auto",
     }
     assert "Боғ 日本語 🌳".encode() in requests[0]
+
+
+@pytest.mark.parametrize("field", ["id", "type", "name", "arguments", "extension_key", "extension_value"])
+@pytest.mark.parametrize("codepoint", [0xD800, 0xDFFF])
+def test_direct_completion_rejects_invalid_unicode_anywhere_in_tool_batch(monkeypatch, field, codepoint):
+    invalid = "private-fixture" + chr(codepoint)
+    first = {"id": "valid", "type": "function", "function": {
+        "name": "list_project_files", "arguments": "{}",
+    }}
+    second = {"id": "second", "type": "function", "function": {
+        "name": "read_text_file", "arguments": "{}",
+    }}
+    if field in ("id", "type"):
+        second[field] = invalid
+    elif field in ("name", "arguments"):
+        second["function"][field] = invalid
+    elif field == "extension_key":
+        second["metadata"] = {invalid: True}
+    else:
+        second["metadata"] = {"nested": [invalid]}
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(json.dumps({"choices": [{"message": {
+            "content": "", "tool_calls": [first, second],
+        }}]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match="tool calls contain invalid UTF-8 text") as failure:
+        provider.complete([], [])
+    assert str(failure.value) == "Provider reply tool calls contain invalid UTF-8 text."
+    assert failure.value.__suppress_context__
+    assert len(calls) == 1
+
+
+def test_direct_completion_preserves_valid_multilingual_tool_batch(monkeypatch):
+    batch = [{"id": "боғ", "type": "function", "function": {
+        "name": "read_text_file", "arguments": '{"path":"боғ 日本語 🌳.txt"}',
+    }, "metadata": {"日本語": ["🌳"]}}]
+    calls = []
+
+    def fake(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse(json.dumps({"choices": [{"message": {
+            "content": "Нақша", "tool_calls": batch,
+        }}]}).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    reply = provider.complete([], [])
+    assert reply.content == "Нақша"
+    assert reply.tool_calls == batch
+    assert len(calls) == 1

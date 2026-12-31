@@ -253,6 +253,14 @@ _GAME_RULES = """## Game state, timing, and input checks
   Plan checks for rebind, repeated press, device disconnect or focus loss; release held actions when
   input is no longer active without changing game progress. Do not add devices or remapping menus
   to unrelated requests, invent controller compatibility, or claim device testing was completed.
+- When local co-op or shared-device play is requested, preserve the stated player count,
+  supported devices and camera rules. Plan how to separate each player's input ownership
+  and shared and per-player state, with independent movement or actions where requested.
+  Define shared goals and how simultaneous interactions resolve without processing
+  one completion event twice. Leave unspecified player join, leave, retry and disconnect
+  policies open. Plan checks for both players acting together, conflicting inputs,
+  and preservation of the stated shared progress. Do not introduce network play,
+  additional controllers or multiplayer to unrelated requests, or claim device testing.
 - For input changes, distinguish one-shot presses from held actions, release, and cancellation.
   Test the relevant keyboard/touch sequence without duplicating one action or changing unrelated
   controls. Include only checks relevant to the requested change.

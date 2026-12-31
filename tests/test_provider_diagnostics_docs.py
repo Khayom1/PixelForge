@@ -545,12 +545,16 @@ def test_documented_invalid_unicode_reply_rejects_batch_offline(monkeypatch, cap
     content_diagnostic = (direct_diagnostic
                           if direct_diagnostic in inspect.getsource(OpenAICompatibleProvider.complete)
                           else "Model response content is not valid UTF-8.")
+    batch_diagnostic = "Provider reply tool calls contain invalid UTF-8 text."
+    earlier_batch_guard = batch_diagnostic in inspect.getsource(OpenAICompatibleProvider.complete)
     for field, diagnostic in (
         ("content", content_diagnostic),
         ("id", "Model returned a tool call ID that is not valid UTF-8."),
         ("name", "Model returned a tool name that is not valid UTF-8."),
         ("arguments", "Model returned tool arguments that are not valid UTF-8."),
     ):
+        if field != "content" and earlier_batch_guard:
+            diagnostic = batch_diagnostic
         workspace = tmp_path / field
         workspace.mkdir()
         calls = []
