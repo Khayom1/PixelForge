@@ -273,7 +273,7 @@ class AgentRuntime:
                         "run_id": run_id,
                         "step": step,
                         "event": "tool_result",
-                        "tool": name,
+                        "tool": self.tools.trace_name(name),
                         "ok": result.get("ok", False),
                     }
                 )

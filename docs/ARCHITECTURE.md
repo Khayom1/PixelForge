@@ -108,7 +108,9 @@ a validation of the underlying model. See
    runtime limit.
 7. In normal mode, append compact run metadata to
    `.pixelforge/traces.jsonl`. The trace does not contain prompts, keys or full
-   file contents. Read-only mode creates no run trace.
+   file contents. Registered tool names are retained for diagnostics;
+   unregistered tool names are recorded only as `other_requests`, without
+   changing the model's tool-result messages. Read-only mode creates no run trace.
 
 ### Optional read-only evidence
 

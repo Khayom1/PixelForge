@@ -451,7 +451,8 @@ is model guidance, not automatic compatibility certification.
 
 The runtime bounds agent steps, tool calls and bytes. Normal runs can
 record compact metadata in `.pixelforge/traces.jsonl`, not prompts, keys
-or full file contents. Read-only review creates no trace. There is no
+or full file contents. Unregistered tool names are recorded only as
+`other_requests`. Read-only review creates no trace. There is no
 unrestricted shell, subprocess, network-fetch, or package-install tool
 available to the model. Guarded workspace operations reduce traversal,
 link, and common secret/private-metadata risks, but a normal run can edit

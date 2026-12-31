@@ -44,6 +44,10 @@ class ToolRegistry:
     def schemas(self) -> list[dict[str, Any]]:
         return [tool.schema() for tool in self._tools.values()]
 
+    def trace_name(self, name: str) -> str:
+        """Keep registered identifiers, never persist arbitrary model-supplied names."""
+        return name if name in self._tools else "other_requests"
+
     def execute(self, name: str, raw_arguments: str) -> dict[str, Any]:
         tool = self._tools.get(name)
         if tool is None:
