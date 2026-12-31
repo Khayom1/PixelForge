@@ -94,6 +94,12 @@ def _declared_response_length(response: Any) -> int | None:
     """Read an unambiguous explicit HTTP length before accepting a JSON body."""
     if not isinstance(response, http.client.HTTPResponse):
         return None
+    # The native HTTP reader does not decode content codings. Accept absent
+    # metadata or a single explicit identity coding; never certify a JSON
+    # body behind an unsupported or ambiguous content representation.
+    encoding = response.headers.get_all("Content-Encoding", [])
+    if encoding and (len(encoding) != 1 or encoding[0].strip().lower() != "identity"):
+        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
     headers = response.headers.get_all("Content-Length", [])
     transfer = response.headers.get_all("Transfer-Encoding", [])
     # urllib decodes a single chunked transfer coding, not arbitrary coding
