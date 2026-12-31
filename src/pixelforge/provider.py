@@ -90,6 +90,31 @@ def _require_text_json_keys(value: Any) -> None:
             _require_text_json_keys(item)
 
 
+def _declared_response_length(response: Any) -> int | None:
+    """Read an unambiguous explicit HTTP length before accepting a JSON body."""
+    if not isinstance(response, http.client.HTTPResponse):
+        return None
+    headers = response.headers.get_all("Content-Length", [])
+    if not headers:
+        return None
+    # A repeated identical decimal length is unambiguous; conflicting or
+    # malformed values and simultaneous transfer encoding cannot certify a
+    # complete representation. Keep native header text out of diagnostics.
+    values = [token.strip() for field in headers for token in field.split(",")]
+    if (response.headers.get_all("Transfer-Encoding")
+            or any(not token.isascii() or not token.isdecimal() for token in values)):
+        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+    normalized = {token.lstrip("0") or "0" for token in values}
+    if len(normalized) != 1:
+        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+    digits = normalized.pop()
+    # No need to convert an arbitrarily large integer: the existing bounded
+    # read will reject oversized bodies or fail to match the declared size.
+    if len(digits) > len(str(MAX_RESPONSE_BYTES)):
+        return MAX_RESPONSE_BYTES + 1
+    return min(int(digits), MAX_RESPONSE_BYTES + 1)
+
+
 def _parse_chat_reply(data: Any) -> ModelReply:
     try:
         # A successful reply must be an object with a nonempty choice array.
@@ -202,16 +227,15 @@ class OpenAICompatibleProvider:
                 # a partial body happens to parse as JSON. Do not certify it.
                 if getattr(response, "status", None) == 206:
                     raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+                declared_length = _declared_response_length(response)
                 body = response.read(MAX_RESPONSE_BYTES + 1)
-                # A bounded http.client read can silently reach EOF before
-                # the advertised Content-Length, even with parseable JSON.
-                # Preserve the byte-cap diagnostic for an oversized body;
-                # otherwise a positive remaining length is incomplete HTTP.
-                if (
-                    len(body) <= MAX_RESPONSE_BYTES
-                    and isinstance(response, http.client.HTTPResponse)
-                    and response.length is not None
-                    and response.length > 0
+                # A bounded read may return parseable JSON despite a truncated
+                # or malformed declared length. Preserve the oversized-body
+                # diagnostic, otherwise require the complete declared body.
+                if len(body) <= MAX_RESPONSE_BYTES and (
+                    declared_length is not None and len(body) != declared_length
+                    or isinstance(response, http.client.HTTPResponse)
+                    and response.length is not None and response.length > 0
                 ):
                     raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
         except urllib.error.HTTPError as exc:
