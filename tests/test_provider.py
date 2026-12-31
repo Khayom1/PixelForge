@@ -1267,3 +1267,50 @@ def test_direct_completion_preserves_valid_multilingual_tool_batch(monkeypatch):
     assert reply.content == "Нақша"
     assert reply.tool_calls == batch
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("invalid", [
+    {1: "fixture"}, {1: "fixture", "1": "synthetic-private-field"},
+    {None: "fixture", "null": "synthetic-private-field"},
+    {True: "fixture", "true": "synthetic-private-field"},
+    {2.5: "fixture", "2.5": "synthetic-private-field"},
+    {"nested": [{0: "fixture"}]},
+])
+@pytest.mark.parametrize("location", ["message", "tool"])
+def test_request_rejects_non_text_keys_before_transport(monkeypatch, invalid, location):
+    import traceback
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Ambiguous caller object must not reach transport")
+
+    monkeypatch.setattr(urllib.request, "Request", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    messages = [{"role": "user", "content": "A pixel garden"}]
+    tools = [{"type": "function", "function": {"name": "fixture"}}]
+    if location == "message":
+        messages[0]["metadata"] = invalid
+    else:
+        tools[0]["function"]["parameters"] = {"type": "object", "properties": invalid}
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError, match=r"^Provider request payload is not supported JSON\.$") as error:
+        provider.complete(messages, tools)
+    assert error.value.__suppress_context__
+    display = "".join(traceback.format_exception(error.value))
+    assert "synthetic-private-field" not in display
+
+
+def test_request_preserves_numeric_looking_and_multilingual_string_keys(monkeypatch):
+    calls = []
+    fields = {"1": "Боғ", "null": "🌱", "true": {"日本語": ["value", 2]}}
+    messages = [{"role": "user", "content": "A pixel garden", "metadata": fields}]
+    tools = [{"type": "function", "function": {"name": "fixture",
+                                              "parameters": {"type": "object", "properties": fields}}}]
+
+    def fake(request, timeout):
+        calls.append(json.loads(request.data))
+        return FakeResponse(b'{"choices":[{"message":{"content":"Ready"}}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    assert provider.complete(messages, tools).content == "Ready"
+    assert calls == [{"model": "fixture", "messages": messages, "tools": tools, "tool_choice": "auto"}]
