@@ -1298,3 +1298,36 @@ def test_depth_order_plan_preserves_collision_and_authored_layers(
     ):
         assert constraint in " ".join(messages[0]["content"].split())
     guarded_transport()
+
+
+def test_in_game_shop_plan_keeps_virtual_currency_and_inventory_consistent(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a shop fix in my existing pixel farming game. Buying a seed packet "
+        "costs 3 fictional coins and puts one packet in inventory. If the bag is full "
+        "or the player cancels, no coins should be spent. Keep the existing prices, "
+        "controls and progress. Do not add real payments or new products."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    messages = payloads[0]["messages"]
+    assert messages[1]["content"] == prompt
+    for constraint in (
+        "When an ordinary in-game shop or virtual-currency exchange is requested",
+        "fictional balance", "quoted price", "selection from a committed exchange",
+        "validate the stated balance and inventory capacity",
+        "one accepted exchange changes the balance and item state once",
+        "cancelled or unaffordable exchange", "preserve both",
+        "price, stock and restocking rules open",
+        "repeated confirmation", "do not add real payments",
+        "claim shop tests ran",
+    ):
+        assert constraint in " ".join(messages[0]["content"].split())
+    guarded_transport()
