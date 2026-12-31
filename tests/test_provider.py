@@ -1314,3 +1314,46 @@ def test_request_preserves_numeric_looking_and_multilingual_string_keys(monkeypa
     provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
     assert provider.complete(messages, tools).content == "Ready"
     assert calls == [{"model": "fixture", "messages": messages, "tools": tools, "tool_choice": "auto"}]
+
+
+@pytest.mark.parametrize("invalid", [None, False, True, 0, "", "private-fixture", {}, (),
+                                      ({"role": "user"},), [None], ["private-fixture"], [1], [False],
+                                      [{"role": "user"}, []]])
+@pytest.mark.parametrize("field", ["messages", "tools"])
+def test_direct_completion_container_validation_before_transport(monkeypatch, invalid, field):
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Malformed completion container must not construct or send a request")
+
+    monkeypatch.setattr(urllib.request, "Request", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    messages = [{"role": "user", "content": "Garden"}]
+    tools = []
+    if field == "messages":
+        messages = invalid
+    else:
+        tools = invalid
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    with pytest.raises(ProviderError) as error:
+        provider.complete(messages, tools)
+    assert str(error.value) == f"Provider {field} must be a list of objects."
+    assert "private-fixture" not in str(error.value)
+
+
+def test_direct_completion_valid_container_keeps_payload_and_optional_tool_omission(monkeypatch):
+    calls = []
+    messages = [{"role": "user", "content": "Боғ", "metadata": {"future": [1, True]}}]
+    tools = [{"type": "function", "function": {"name": "fixture"}}]
+
+    def fake(request, timeout):
+        calls.append(json.loads(request.data))
+        return FakeResponse(b'{"choices":[{"message":{"content":"Ready"}}]}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    for valid_messages, valid_tools in [([], []), (messages, []), (messages, tools)]:
+        assert provider.complete(valid_messages, valid_tools).content == "Ready"
+    assert calls == [
+        {"model": "fixture", "messages": []},
+        {"model": "fixture", "messages": messages},
+        {"model": "fixture", "messages": messages, "tools": tools, "tool_choice": "auto"},
+    ]
