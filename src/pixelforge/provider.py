@@ -95,14 +95,20 @@ def _declared_response_length(response: Any) -> int | None:
     if not isinstance(response, http.client.HTTPResponse):
         return None
     headers = response.headers.get_all("Content-Length", [])
+    transfer = response.headers.get_all("Transfer-Encoding", [])
+    # urllib decodes a single chunked transfer coding, not arbitrary coding
+    # chains or repeated fields. Without this check an unsupported coding
+    # can be treated as connection-close JSON and falsely certify a reply.
+    if transfer and (len(transfer) != 1 or transfer[0].lower() != "chunked"
+                     or not response.chunked or headers):
+        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
     if not headers:
         return None
     # A repeated identical decimal length is unambiguous; conflicting or
     # malformed values and simultaneous transfer encoding cannot certify a
     # complete representation. Keep native header text out of diagnostics.
     values = [token.strip() for field in headers for token in field.split(",")]
-    if (response.headers.get_all("Transfer-Encoding")
-            or any(not token.isascii() or not token.isdecimal() for token in values)):
+    if any(not token.isascii() or not token.isdecimal() for token in values):
         raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
     normalized = {token.lstrip("0") or "0" for token in values}
     if len(normalized) != 1:

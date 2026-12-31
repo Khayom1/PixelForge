@@ -1575,3 +1575,50 @@ def test_explicit_http_length_is_unambiguous_before_accepting_json(monkeypatch, 
         assert "synthetic-private-length" not in "".join(traceback.format_exception(caught.value))
     fetch.assert_called_once()
     assert response.isclosed()
+
+
+@pytest.mark.parametrize("encoding,valid", [
+    ([], True), (["chunked"], True), (["CHUNKED"], True),
+    (["gzip"], False), (["identity"], False), (["gzip, chunked"], False),
+    (["chunked, gzip"], False), (["chunked", "chunked"], False),
+    (["chunked", "gzip"], False), ([""], False), (["synthetic-private-coding"], False),
+])
+def test_transfer_coding_is_supported_before_accepting_provider_json(monkeypatch, encoding, valid):
+    import http.client
+    import io
+    import traceback
+    from unittest.mock import Mock
+
+    body = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
+    wire = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
+    for value in encoding:
+        wire += b"Transfer-Encoding: " + value.encode() + b"\r\n"
+    wire += b"\r\n"
+    # Supply correct chunk framing when urllib recognizes the first header.
+    # For an unsupported coding, a readable JSON body must not imply success.
+    if encoding and encoding[0].lower() == "chunked":
+        wire += f"{len(body):x}\r\n".encode() + body + b"\r\n0\r\n\r\n"
+    else:
+        wire += body
+
+    class OfflineSocket:
+        def makefile(self, *_args, **_kwargs):
+            return io.BytesIO(wire)
+
+    response = http.client.HTTPResponse(OfflineSocket())
+    response.begin()
+    response.read = Mock(wraps=response.read)
+    fetch = Mock(return_value=response)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if valid:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+        response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+    else:
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(caught.value) == "Provider returned an incomplete or malformed HTTP response."
+        assert "synthetic-private-coding" not in "".join(traceback.format_exception(caught.value))
+        response.read.assert_not_called()
+    fetch.assert_called_once()
+    assert response.isclosed()

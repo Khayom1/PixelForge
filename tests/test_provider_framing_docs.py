@@ -107,3 +107,53 @@ def test_version_aware_explicit_length_examples(framing, monkeypatch):
         assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
     fetch.assert_called_once()
     assert response.isclosed()
+
+
+def test_guide_distinguishes_supported_transfer_coding():
+    guide = " ".join((Path(__file__).resolve().parents[1] /
+                      "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8").split())
+    for phrase in (
+        "Transfer-Encoding without a Content-Length",
+        "single chunked coding that the native HTTP client actually decodes",
+        "Unsupported coding chains, duplicate Transfer-Encoding fields and empty or unrecognized codings",
+        "before the body is read",
+        "connection-close responses without either framing header remain supported",
+        "Earlier revisions may accept parseable JSON despite an unsupported transfer coding",
+        "no new provider request is required",
+    ):
+        assert phrase in guide
+
+
+@pytest.mark.parametrize("coding", [None, "chunked", "gzip", "chunked, gzip"])
+def test_version_aware_transfer_coding_examples(coding, monkeypatch):
+    import pixelforge.provider as provider_module
+
+    helper = getattr(provider_module, "_declared_response_length", None)
+    supported = helper is not None and "not response.chunked" in inspect.getsource(helper)
+    body = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
+    wire = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
+    if coding is not None:
+        wire += b"Transfer-Encoding: " + coding.encode() + b"\r\n"
+    wire += b"\r\n"
+    wire += f"{len(body):x}\r\n".encode() + body + b"\r\n0\r\n\r\n" if coding == "chunked" else body
+
+    class OfflineSocket:
+        def makefile(self, *_args, **_kwargs):
+            return io.BytesIO(wire)
+
+    response = http.client.HTTPResponse(OfflineSocket())
+    response.begin()
+    response.read = Mock(wraps=response.read)
+    fetch = Mock(return_value=response)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if supported and coding not in (None, "chunked"):
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(caught.value) == "Provider returned an incomplete or malformed HTTP response."
+        response.read.assert_not_called()
+    else:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+        response.read.assert_called_once()
+    fetch.assert_called_once()
+    assert response.isclosed()
