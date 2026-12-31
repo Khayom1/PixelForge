@@ -164,8 +164,8 @@ def test_inline_brief_rejects_invalid_utf8_with_fixed_guidance(
 def test_markdown_exposes_directional_formatting_controls_without_altering_request(language, offline_cli):
     # Normal Arabic, Hebrew and Tajik letters remain readable; only the explicit
     # bidi formatting controls are made visible inside the literal text fence.
-    normal = "Боғ العربية שָׁלוֹם"
-    controls = "".join(chr(value) for value in (*range(0x202A, 0x202F), *range(0x2066, 0x206A)))
+    normal = "Боғ العربية שָׁלוֹם فارسی\u200cزبان 👩\u200d💻"
+    controls = "".join(chr(value) for value in (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)))
     prompt = normal + " " + controls + " `end`"
     flags = ["--lang", language, "--kind", "undecided", "--controls", "undecided"]
     data = json.loads(offline_cli(*flags, prompt=prompt))
