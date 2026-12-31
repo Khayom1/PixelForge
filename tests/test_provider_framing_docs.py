@@ -2,6 +2,7 @@
 import http.client
 import inspect
 import io
+import os
 import urllib.request
 from pathlib import Path
 from unittest.mock import Mock
@@ -29,7 +30,8 @@ def test_guide_distinguishes_partial_body_from_completed_json():
 def test_mocked_http_response_matches_documented_version(framing, monkeypatch):
     source = inspect.getsource(OpenAICompatibleProvider._request_json)
     supports_truncation = "response.length > 0" in source
-    supports_partial = 'getattr(response, "status", None) == 206' in source
+    supports_partial = ('getattr(response, "status", None) == 206' in source
+                        or "status in (204, 205, 206)" in source)
     rejected = ((framing == "truncated" and supports_truncation) or
                 (framing == "partial" and supports_partial))
     body = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
@@ -166,7 +168,7 @@ def test_guide_distinguishes_returned_status_from_an_accepted_reply():
         "explicitly returned HTTP status before reading the response body",
         "same fixed HTTP failure diagnostic as a raised HTTP error",
         "Explicit non-integer or out-of-range statuses",
-        "complete 2xx response other than 206 still needs normal framing and JSON validation",
+        "complete 2xx response that permits a JSON representation still needs normal framing and JSON validation",
         "explicitly null status is not an omitted attribute",
         "Earlier revisions may accept JSON behind a failed returned status",
         "synthetic response fixture, not another live request",
@@ -254,3 +256,62 @@ def test_version_aware_nonbyte_response_examples(kind, monkeypatch):
     response.read.assert_called_once()
     fetch.assert_called_once()
     assert response.closed
+
+def test_guide_includes_no_content_status_boundary():
+    guide = " ".join((Path(__file__).resolve().parents[1] /
+                      "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8").split())
+    for phrase in (
+        "HTTP 204 No Content", "HTTP 205 Reset Content",
+        "cannot certify the requested complete JSON representation",
+        "Earlier revisions may accept a parseable body behind a 204 or 205",
+        "Both completion and capability discovery use the same rejection rule",
+        "no automatic retry, extra request, or raw body logging is added",
+    ):
+        assert phrase in guide
+
+
+@pytest.mark.parametrize("status", [200, 201, 204, 205, 206])
+def test_version_aware_no_content_examples(status, monkeypatch):
+    source = inspect.getsource(OpenAICompatibleProvider._request_json)
+    modern = "status in (204, 205, 206)" in source
+    partial = modern or 'getattr(response, "status", None) == 206' in source
+    if "PIXELFORGE_NO_CONTENT_EXPECT" in os.environ:
+        assert modern == (os.environ["PIXELFORGE_NO_CONTENT_EXPECT"] == "1")
+    rejected = (modern and status in (204, 205)) or (partial and status == 206)
+    replies = []
+
+    class OfflineResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            self.closed = True
+
+    def fake(request, timeout):
+        response = OfflineResponse()
+        response.status = status
+        response.closed = False
+        body = (b'{"data":[{"id":"fixture"}]}' if request.full_url.endswith("/models")
+                else b'{"choices":[{"message":{"content":"fixture-ready"}}]}')
+        response.read = Mock(return_value=body)
+        replies.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if rejected:
+        with pytest.raises(ProviderError) as exc:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(exc.value) == "Provider returned an incomplete or malformed HTTP response."
+    else:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    caps = provider.discover_capabilities()
+    assert (caps.models, caps.chat_completions) == (not rejected, not rejected)
+    for response in replies:
+        assert response.closed
+        if rejected:
+            response.read.assert_not_called()
+        else:
+            response.read.assert_called_once()
+    assert fetch.call_count == 3
