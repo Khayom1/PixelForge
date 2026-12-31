@@ -532,10 +532,20 @@ def main() -> None:
             # One lookahead distinguishes an exact-limit project from a partial listing.
             files = Workspace(args.workspace, create=False).list_files(limit=INSPECT_FILE_LIMIT + 1)
             shown = files[:INSPECT_FILE_LIMIT]
-            if args.json:
-                print(json.dumps({"files": shown}, indent=2))
-            else:
-                print("\n".join(map(_display_inspect_path, shown)) if shown else "No project files found.")
+            try:
+                listing = (json.dumps({"files": shown}, indent=2) if args.json else
+                           "\n".join(map(_display_inspect_path, shown)) if shown else "No project files found.")
+                payload = listing + "\n"
+                stream = sys.stdout
+                if stream is None or stream.write(payload) != len(payload):
+                    raise OSError("incomplete listing write")
+                stream.flush()
+            except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+                _fixed_output_diagnostic(
+                    "PixelForge inspect: could not write the complete project listing to stdout. "
+                    "Check your output destination."
+                )
+                raise SystemExit(2) from None
             if len(files) > INSPECT_FILE_LIMIT:
                 print(
                     f"Showing only the first {INSPECT_FILE_LIMIT} project files. "

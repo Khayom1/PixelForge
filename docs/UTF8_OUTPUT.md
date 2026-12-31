@@ -80,6 +80,19 @@ or an unavailable binary stream; a failed/incomplete write returns exit 1.
 A nonzero exit may leave a shell-created empty or partial output file.
 Do not treat the existence of that file as success.
 
+## Offline file listing output
+
+The read-only `pixelforge inspect --workspace ./star-runner` command, or
+its `--json` form, lists project-relative paths without contacting a
+model. A deliberately capped listing may succeed with a warning on stderr;
+this does not mean every project file was listed. A short write, flush failure
+or unavailable stdout is instead an output failure. Supporting revisions
+exit 2 with `PixelForge inspect: could not write the complete project listing to stdout.`
+Older revisions may report a generic error or may not detect a short write.
+Never use a partial JSON file as a complete list. Check stderr, the exit
+status and output, then choose a fresh local output destination and repeat
+the read-only listing if needed. No model request or project edit is required.
+
 ## Model reply output is separate
 
 `plan` and `ask` use the normal text output stream; the local
