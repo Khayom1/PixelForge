@@ -186,6 +186,15 @@ Return a concise editable plan in the user's requested language or the language 
   after scrolling or zoom, level edges, a level smaller than the viewport, and scene entry.
   Leave unspecified zoom, follow lag, and viewport dimensions open. Do not introduce camera motion
   or zoom in unrelated scenes or claim a visual check has run.
+- When top-down depth sorting or occlusion is requested, distinguish render order from logical position
+  and collision. Identify the intended ground-contact anchor or stated sort key for movable
+  characters and scenery; preserve authored background and foreground layers and their exceptions.
+  A visual overlap must not change collision, movement or map state. Describe the order change
+  at the requested boundary without visible flicker; preserve stated priorities and leave any
+  unspecified equal-depth tie policy open. Plan checks for crossing in front of and behind
+  scenery, equal-depth positions, overlapping sprites and entering a new scene where relevant.
+  Do not move collision cells or add new art; do not add occlusion to unrelated games,
+  or claim visual tests ran.
 - When responsive layout, resizing, or orientation changes are requested, separate the
   logical pixel-art canvas from the display viewport and preserve its stated aspect ratio.
   Consider integer scaling and nearest-neighbor sampling where appropriate; leave the policy

@@ -1242,3 +1242,35 @@ def test_dialogue_reveal_plan_preserves_text_and_separates_advance(
     ):
         assert constraint in " ".join(messages[0]["content"].split())
     guarded_transport()
+
+
+def test_depth_order_plan_preserves_collision_and_authored_layers(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a fix for my existing top-down pixel game. A walking character "
+        "should appear behind a tree above its trunk and in front below it. "
+        "Keep the collision cells, existing foreground layers, pixel scale and maps. "
+        "Do not change movement or add new art; leave equal-depth ordering unspecified."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    messages = payloads[0]["messages"]
+    assert messages[1]["content"] == prompt
+    for constraint in (
+        "When top-down depth sorting or occlusion is requested",
+        "render order from logical position", "ground-contact anchor",
+        "preserve authored background and foreground layers",
+        "must not change collision", "equal-depth tie policy open",
+        "crossing in front of and behind", "equal-depth positions",
+        "overlapping sprites", "do not add occlusion",
+        "claim visual tests ran",
+    ):
+        assert constraint in " ".join(messages[0]["content"].split())
+    guarded_transport()
