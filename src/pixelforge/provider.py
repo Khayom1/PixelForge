@@ -120,8 +120,8 @@ def _declared_response_length(response: Any) -> int | None:
     if len(normalized) != 1:
         raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
     digits = normalized.pop()
-    # No need to convert an arbitrarily large integer: the existing bounded
-    # read will reject oversized bodies or fail to match the declared size.
+    # No need to convert an arbitrarily large integer: preflight rejects
+    # an unambiguously oversized declared response.
     if len(digits) > len(str(MAX_RESPONSE_BYTES)):
         return MAX_RESPONSE_BYTES + 1
     return min(int(digits), MAX_RESPONSE_BYTES + 1)
@@ -251,6 +251,10 @@ class OpenAICompatibleProvider:
                     if status in (204, 205, 206):
                         raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
                 declared_length = _declared_response_length(response)
+                # An unambiguously oversized declared representation cannot
+                # be accepted. Avoid waiting for or reading its body at all.
+                if declared_length is not None and declared_length > MAX_RESPONSE_BYTES:
+                    raise ProviderError("Provider response exceeded the 5 MiB safety limit.") from None
                 body = response.read(MAX_RESPONSE_BYTES + 1)
                 # A malformed adapter return must not escape as TypeError or
                 # AttributeError or become a successful capability result.

@@ -336,6 +336,26 @@ unsupported transfer coding. Do not reinterpret those historical
 results as proof of valid framing. Use an offline synthetic HTTP
 response to test the adapter; no new provider request is required.
 
+A revision with content-representation validation accepts absent
+Content-Encoding or one explicit `identity` coding. Unsupported,
+empty, combined or repeated Content-Encoding fields are rejected
+before the body is read; the built-in adapter does not decode gzip or
+other compressed representations. Earlier revisions may accept
+otherwise parseable JSON behind an unsupported Content-Encoding.
+This is not the same as supported chunked transfer framing.
+The fixed malformed-response diagnostic does not expose header values.
+
+Newer length preflight also rejects an unambiguous declared
+Content-Length greater than the 5 MiB safety limit before reading the
+body. The size diagnostic is unchanged; an exact 5 MiB complete JSON
+representation is still eligible for parsing. Earlier revisions may
+attempt the bounded read first and report an incomplete response if
+the actual body is shorter than the oversized declaration. Unknown
+lengths still require the bounded read, and conflicting or malformed
+lengths remain framing failures. Do not infer that a historical probe
+validated the declared length or content representation. Inspect local
+adapter fixtures without automatic retry or real provider calls.
+
 For a full JSON request, a revision with partial-response handling
 rejects **HTTP 206 Partial Content** before reading its body. A byte
 range is not a complete provider reply. Neither the model-list check

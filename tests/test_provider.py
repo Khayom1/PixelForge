@@ -1743,3 +1743,55 @@ def test_explicit_unsupported_content_coding_cannot_certify_json(monkeypatch, co
             response.read.assert_not_called()
         assert response.isclosed()
     assert fetch.call_count == 3
+
+
+@pytest.mark.parametrize("declared,valid", [
+    (str(MAX_RESPONSE_BYTES), True),
+    (str(MAX_RESPONSE_BYTES + 1), False),
+    ("0" * 30 + str(MAX_RESPONSE_BYTES + 1), False),
+    ("9" * 40, False),
+])
+def test_oversized_declared_http_length_stops_before_body_read(monkeypatch, declared, valid):
+    import http.client
+    import io
+    from unittest.mock import Mock
+
+    responses = []
+
+    def fake(request, timeout):
+        body = (b'{"data":[{"id":"fixture"}]}' if request.full_url.endswith("/models")
+                else b'{"choices":[{"message":{"content":"fixture-ready"}}]}')
+        if valid:
+            body += b" " * (MAX_RESPONSE_BYTES - len(body))
+        wire = (b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: "
+                + declared.encode("ascii") + b"\r\n\r\n" + body)
+
+        class OfflineSocket:
+            def makefile(self, *_args, **_kwargs):
+                return io.BytesIO(wire)
+
+        response = http.client.HTTPResponse(OfflineSocket())
+        response.begin()
+        response.read = Mock(wraps=response.read)
+        responses.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if valid:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    else:
+        with pytest.raises(ProviderError, match="5 MiB safety limit"):
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+    caps = provider.discover_capabilities()
+    assert (caps.models, caps.chat_completions) == (valid, valid)
+    if not valid:
+        assert all("5 MiB safety limit" in diagnostic for diagnostic in caps.diagnostics)
+    for response in responses:
+        if valid:
+            response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+        else:
+            response.read.assert_not_called()
+        assert response.isclosed()
+    assert fetch.call_count == 3
