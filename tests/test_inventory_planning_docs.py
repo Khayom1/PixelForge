@@ -91,7 +91,7 @@ def test_replenishing_resource_recipe_is_offline_literal_and_unchecked(monkeypat
 
 def test_item_combination_recipe_is_offline_literal_and_unchecked(monkeypatch, capsys, tmp_path):
     guide = (ROOT / "docs/INVENTORY_PLANNING.md").read_text(encoding="utf-8")
-    recipe = guide.split("## Plan an item combination", 1)[1]
+    recipe = guide.split("## Plan an item combination", 1)[1].split("## Plan a cosmetic outfit swap", 1)[0]
     assert recipe.count("- [ ]") == 4 and "- [x]" not in recipe
     assert "no partial expenditure" in recipe
     assert "do not implement a recipe system" in recipe
