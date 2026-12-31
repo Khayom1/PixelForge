@@ -1526,3 +1526,52 @@ def test_partial_http_success_does_not_certify_provider_reply(monkeypatch, statu
             response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
     assert fetch.call_count == 3
     assert all(response.isclosed() for response in responses)
+
+
+@pytest.mark.parametrize("framing", ["single", "duplicate-equal", "combined-equal", "conflict", "negative", "nondecimal",
+                                     "combined-short", "combined-long", "chunked-with-length"])
+def test_explicit_http_length_is_unambiguous_before_accepting_json(monkeypatch, framing):
+    import http.client
+    import io
+    import traceback
+    from unittest.mock import Mock
+
+    body = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
+    size = len(body)
+    headers = {
+        "single": [str(size)],
+        "duplicate-equal": [str(size), str(size)],
+        "combined-equal": [f"{size}, {size}"],
+        "conflict": [str(size), str(size + 1)],
+        "negative": ["-1"],
+        "nondecimal": ["synthetic-private-length"],
+        "combined-short": [f"{size+1}, {size+1}"],
+        "combined-long": [f"{size-1}, {size-1}"],
+        "chunked-with-length": [str(size)],
+    }[framing]
+    wire = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
+    for value in headers:
+        wire += b"Content-Length: " + value.encode() + b"\r\n"
+    if framing == "chunked-with-length":
+        wire += b"Transfer-Encoding: chunked\r\n\r\n" + f"{size:x}\r\n".encode() + body + b"\r\n0\r\n\r\n"
+    else:
+        wire += b"\r\n" + body
+
+    class OfflineSocket:
+        def makefile(self, *_args, **_kwargs):
+            return io.BytesIO(wire)
+
+    response = http.client.HTTPResponse(OfflineSocket())
+    response.begin()
+    fetch = Mock(return_value=response)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if framing in {"single", "duplicate-equal", "combined-equal"}:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    else:
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(caught.value) == "Provider returned an incomplete or malformed HTTP response."
+        assert "synthetic-private-length" not in "".join(traceback.format_exception(caught.value))
+    fetch.assert_called_once()
+    assert response.isclosed()
