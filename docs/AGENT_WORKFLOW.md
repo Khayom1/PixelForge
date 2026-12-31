@@ -678,6 +678,19 @@ JSON instead preserves the decoded request, while its Markdown display
 shows explicit formatting controls as visible escapes. Check the installed
 revision: older planning builds may not reject these controls.
 
+A supporting revision additionally rejects the explicit directional
+marks U+061C (Arabic Letter Mark), U+200E (Left-to-Right Mark), and
+U+200F (Right-to-Left Mark) in a returned plan. The same fixed
+unsafe-terminal-control diagnostic applies; no part of the rejected
+reply is displayed. Ordinary Arabic or other RTL letters, combining
+marks, mixed digits, and the shaping joiners U+200C/U+200D remain valid.
+Earlier builds may accept the three additional direction marks.
+This check is not a judgment of the language or the model's reasoning.
+The request may already have incurred a cost; no automatic retry or
+new provider call is made. The offline brief continues to preserve
+source text in JSON and display explicit direction marks as visible
+escapes in its Markdown representation.
+
 Carry only the decisions you approve into the next local setup or explicit
 workspace request. Do not automatically feed the entire model reply back to
 a model as instructions. For a separate text-only, mock-only regression of

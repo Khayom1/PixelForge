@@ -1692,3 +1692,54 @@ def test_provider_nonbytes_body_fails_with_fixed_diagnostic(monkeypatch, malform
     for response in requests:
         response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
     assert fetch.call_count == 3
+
+
+@pytest.mark.parametrize("coding,valid", [
+    ([], True), (["identity"], True), (["IDENTITY"], True),
+    (["gzip"], False), (["br"], False), (["deflate"], False),
+    (["identity, gzip"], False), (["identity", "identity"], False),
+    ([""], False), (["private-coding"], False),
+])
+def test_explicit_unsupported_content_coding_cannot_certify_json(monkeypatch, coding, valid):
+    import http.client
+    import io
+    from unittest.mock import Mock
+
+    responses = []
+
+    def fake(request, timeout):
+        body = (b'{"data":[{"id":"fixture"}]}' if request.full_url.endswith("/models")
+                else b'{"choices":[{"message":{"content":"fixture-ready"}}]}')
+        wire = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
+        wire += f"Content-Length: {len(body)}\r\n".encode()
+        for value in coding:
+            wire += b"Content-Encoding: " + value.encode() + b"\r\n"
+
+        class OfflineSocket:
+            def makefile(self, *_args, **_kwargs):
+                return io.BytesIO(wire + b"\r\n" + body)
+
+        response = http.client.HTTPResponse(OfflineSocket())
+        response.begin()
+        response.read = Mock(wraps=response.read)
+        responses.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if valid:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    else:
+        with pytest.raises(ProviderError) as exc:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(exc.value) == "Provider returned an incomplete or malformed HTTP response."
+    capabilities = provider.discover_capabilities()
+    assert (capabilities.models, capabilities.chat_completions) == (valid, valid)
+    for response in responses:
+        if valid:
+            response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+        else:
+            response.read.assert_not_called()
+        assert response.isclosed()
+    assert fetch.call_count == 3

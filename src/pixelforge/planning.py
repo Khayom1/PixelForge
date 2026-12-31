@@ -370,11 +370,13 @@ def generate_game_plan(provider: Provider, prompt: str) -> str:
     # Validate the original byte count above. Any remaining CR or other
     # terminal control sequence is invalid; LF and tabs are ordinary formatting.
     # Explicit bidi formatting controls can visually reorder displayed plan
-    # text. Reject those controls, not ordinary right-to-left letters or marks.
+    # text. Reject explicit direction marks too, not ordinary RTL letters,
+    # combining marks, or shaping joiners.
     content = reply.content.replace("\r\n", "\n")
     if any(
         (ord(character) < 32 and character not in "\n\t")
         or 127 <= ord(character) <= 159
+        or ord(character) in (0x061C, 0x200E, 0x200F)
         or 0x202A <= ord(character) <= 0x202E
         or 0x2066 <= ord(character) <= 0x2069
         for character in content
