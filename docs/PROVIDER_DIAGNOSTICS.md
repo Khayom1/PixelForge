@@ -278,6 +278,19 @@ with bounded-length validation, the same fixed incomplete-response
 diagnostic applies; bodies beyond the 5 MiB safety limit retain their
 separate size-limit diagnostic.
 
+A supporting revision also validates explicit HTTP framing metadata.
+Identical repeated decimal Content-Length values are accepted when
+the complete received body matches that length. Conflicting lengths,
+negative or nondecimal lengths, and simultaneous Transfer-Encoding
+and Content-Length are rejected with the same fixed incomplete-response
+diagnostic. This prevents ambiguous framing from being interpreted as a
+complete JSON reply. The built-in HTTP adapter checks the declared size
+against the bounded body; an oversized body retains the existing size
+limit diagnostic. Earlier revisions may accept otherwise parseable JSON
+despite these malformed headers or inconsistent length. Review local
+adapter configuration and synthetic response fixtures; raw header values
+are not printed, and there is no automatic retry.
+
 For a full JSON request, a revision with partial-response handling
 rejects **HTTP 206 Partial Content** before reading its body. A byte
 range is not a complete provider reply. Neither the model-list check
