@@ -51,3 +51,23 @@ def test_valid_edits_and_empty_lists_preserve_original(language):
     assert "Боғ / 中文 / العربية" in result
     assert "Check the **garden**." in result
     assert draft == original
+
+
+@pytest.mark.parametrize("field", ["note", "decision", "acceptance", "defaults"])
+def test_edited_prose_controls_are_visible_not_terminal_commands(field):
+    draft = build_game_brief("Garden puzzle")
+    prose = "Боғ **note**\r\n\x1b[2J\u202e\u0085\u200f العربية\u200d"
+    if field == "note":
+        draft["note"] = prose
+    elif field == "decision":
+        draft["design_steps"][0]["decide"] = prose
+    elif field == "acceptance":
+        draft["acceptance_checks"][0] = prose
+    else:
+        draft["defaults"] = [prose]
+    original = copy.deepcopy(draft)
+    result = format_brief_markdown(draft)
+    assert "Боғ **note**\n\\u001b[2J\\u202e\\u0085\\u200f العربية\u200d" in result
+    for control in ("\x1b", "\u202e", "\u0085", "\u200f", "\r"):
+        assert control not in result
+    assert draft == original
