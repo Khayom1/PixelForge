@@ -331,7 +331,9 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
         raise ValueError("Unknown brief language.")
     # An editable draft may have been modified since build_game_brief.
     # Reapply the same text/UTF-8/size contract without changing the draft.
-    validate_user_prompt(brief["request"])
+    if not isinstance(brief, dict) or brief.get("draft") is not True:
+        raise ValueError("Brief must be a draft object.")
+    validate_user_prompt(brief.get("request"))
     for field in _CHOICE_RULES:
         if field in ("kind", "controls") or field in brief:
             _validate_choice(field, brief.get(field))

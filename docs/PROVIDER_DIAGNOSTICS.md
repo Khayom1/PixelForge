@@ -276,12 +276,24 @@ before reading the response body. A returned 401, 429 or 503 receives
 the same fixed HTTP failure diagnostic as a raised HTTP error, even
 when the adapter supplies otherwise parseable JSON. Explicit non-integer
 or out-of-range statuses receive the fixed malformed-response diagnostic.
-A valid complete 2xx response other than 206 still needs normal framing
-and JSON validation; it is not proof of a successful model task.
+A valid complete 2xx response that permits a JSON representation still
+needs normal framing and JSON validation; it is not proof of a successful
+model task.
 Legacy adapters that omit status metadata keep their existing reply
 contract, but an explicitly null status is not an omitted attribute.
 Earlier revisions may accept JSON behind a failed returned status.
 Inspect with a synthetic response fixture, not another live request.
+
+A newer revision also rejects **HTTP 204 No Content** and
+**HTTP 205 Reset Content** before reading the body. Like 206, they
+cannot certify the requested complete JSON representation. A custom
+adapter that attaches otherwise valid JSON to one of these statuses
+receives the fixed incomplete-or-malformed-response diagnostic.
+Earlier revisions may accept a parseable body behind a 204 or 205;
+that is not evidence of a completed model task. Both completion and
+capability discovery use the same rejection rule. Use offline synthetic
+response fixtures to inspect adapter compatibility; no automatic retry,
+extra request, or raw body logging is added.
 
 A supporting revision requires the response reader to return bytes,
 as the built-in HTTP reader does. An explicit non-byte body (for
