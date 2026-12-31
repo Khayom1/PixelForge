@@ -205,3 +205,52 @@ def test_version_aware_returned_status_doc_examples(status, monkeypatch):
         response.read.assert_called_once()
     assert response.closed
     fetch.assert_called_once()
+
+
+def test_guide_describes_nonbyte_adapter_body():
+    guide = " ".join((Path(__file__).resolve().parents[1] /
+                      "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8").split())
+    for phrase in (
+        "response reader to return bytes",
+        "explicit non-byte body",
+        "Provider response was not valid UTF-8 JSON.",
+        "Neither model discovery nor the chat capability probe treats this as a successful response",
+        "Older revisions may raise a local type exception or accept a mutable bytearray",
+        "do not automatically retry an external provider or log the malformed body",
+    ):
+        assert phrase in guide
+
+
+@pytest.mark.parametrize("kind", ["bytes", "bytearray", "string", "null"])
+def test_version_aware_nonbyte_response_examples(kind, monkeypatch):
+    newer = "not isinstance(body, bytes)" in inspect.getsource(OpenAICompatibleProvider._request_json)
+    payload = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
+    value = {"bytes": payload, "bytearray": bytearray(payload), "string": payload.decode(), "null": None}[kind]
+
+    class OfflineResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            self.closed = True
+
+    response = OfflineResponse()
+    response.status = 200
+    response.closed = False
+    response.read = Mock(return_value=value)
+    fetch = Mock(return_value=response)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+
+    if newer and kind != "bytes":
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        assert str(caught.value) == "Provider response was not valid UTF-8 JSON."
+    elif kind in ("bytes", "bytearray"):
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+    else:
+        with pytest.raises((TypeError, AttributeError)):
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+    response.read.assert_called_once()
+    fetch.assert_called_once()
+    assert response.closed

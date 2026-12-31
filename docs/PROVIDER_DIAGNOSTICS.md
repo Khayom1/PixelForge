@@ -283,6 +283,16 @@ contract, but an explicitly null status is not an omitted attribute.
 Earlier revisions may accept JSON behind a failed returned status.
 Inspect with a synthetic response fixture, not another live request.
 
+A supporting revision requires the response reader to return bytes,
+as the built-in HTTP reader does. An explicit non-byte body (for
+example a string, null, or mutable bytearray returned by a custom
+adapter) receives `Provider response was not valid UTF-8 JSON.`.
+Neither model discovery nor the chat capability probe treats this as a
+successful response. Older revisions may raise a local type exception
+or accept a mutable bytearray. Inspect the local adapter with synthetic
+fixtures and return complete UTF-8 JSON bytes; do not automatically
+retry an external provider or log the malformed body.
+
 A newer built-in adapter also distinguishes HTTP framing failures from
 JSON parsing. A response that ends before its advertised Content-Length
 is incomplete, even if the received bytes form valid JSON. In revisions
