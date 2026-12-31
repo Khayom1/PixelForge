@@ -1346,3 +1346,40 @@ def test_equipment_swap_plan_preserves_inventory_and_selected_slot(
     ):
         assert constraint.casefold() in " ".join(messages[0]["content"].split()).casefold()
     guarded_transport()
+
+
+def test_title_menu_plan_distinguishes_continue_and_confirmed_new_game(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a title-menu fix for my existing pixel adventure. Continue must "
+        "load the most recent compatible saved game. New Game begins a separate "
+        "empty slot. If the selected slot is occupied, ask before replacing it; "
+        "cancel keeps that save and returns to the title menu. Keep the existing "
+        "save format, controls and audio settings. Do not add cloud saves."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    messages = payloads[0]["messages"]
+    assert messages[1]["content"] == prompt
+    for constraint in (
+        "When title-menu Continue, New Game or save-slot selection is requested",
+        "selected slot from a committed load or new-game action",
+        "compatible saved game",
+        "do not silently create new progress",
+        "explicit confirmation before the requested replacement",
+        "cancelled or failed operation preserves existing saves",
+        "preserve unrelated settings",
+        "missing, corrupt or incompatible save",
+        "repeated confirmation",
+        "do not add cloud saves",
+        "claim menu or save tests ran",
+    ):
+        assert constraint.casefold() in " ".join(messages[0]["content"].split()).casefold()
+    guarded_transport()
