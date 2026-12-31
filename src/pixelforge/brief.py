@@ -49,6 +49,25 @@ def _validate_choice(field: str, value: object) -> None:
         raise ValueError(message)
 
 
+_NUMERIC_CHOICE_ERRORS = {
+    "tile_size": "Tile size must be a whole number between 1 and 256 pixels.",
+    "palette_size": "Palette size must be a whole number between 1 and 256 opaque colors.",
+}
+
+
+def _validate_numeric_choice(field: str, value: object) -> None:
+    if type(value) is not int or not 1 <= value <= 256:
+        raise ValueError(_NUMERIC_CHOICE_ERRORS[field])
+
+
+def _validate_canvas_dimensions(value: object) -> None:
+    if not isinstance(value, dict) or not all(
+        type(value.get(axis)) is int and 1 <= value[axis] <= 4096
+        for axis in ("width", "height")
+    ):
+        raise ValueError("Canvas size must contain width and height of 1-4096 logical pixels each.")
+
+
 class BriefStep(TypedDict):
     section: str
     decide: str
@@ -148,10 +167,9 @@ def build_game_brief(
             _validate_choice(field, value)
     if language not in BRIEF_LANGUAGES:
         raise ValueError("Unknown brief language.")
-    if tile_size is not None and (type(tile_size) is not int or not 1 <= tile_size <= 256):
-        raise ValueError("Tile size must be a whole number between 1 and 256 pixels.")
-    if palette_size is not None and (type(palette_size) is not int or not 1 <= palette_size <= 256):
-        raise ValueError("Palette size must be a whole number between 1 and 256 opaque colors.")
+    for field, numeric_value in (("tile_size", tile_size), ("palette_size", palette_size)):
+        if numeric_value is not None:
+            _validate_numeric_choice(field, numeric_value)
     t = partial(brief_text, language)
     defaults = []
     if kind is None:
@@ -262,6 +280,11 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     for field in _CHOICE_RULES:
         if field in ("kind", "controls") or field in brief:
             _validate_choice(field, brief.get(field))
+    for field in _NUMERIC_CHOICE_ERRORS:
+        if field in brief:
+            _validate_numeric_choice(field, brief[field])
+    if "canvas_size" in brief:
+        _validate_canvas_dimensions(brief["canvas_size"])
     # The JSON draft retains the exact request. Markdown can be printed
     # directly to a terminal, so render nonprinting control characters as
     # visible Unicode escapes and treat paired CRLF as normal line endings.
