@@ -247,6 +247,7 @@ revisions classify failures with bounded diagnostics:
 | --- | --- |
 | `Provider request failed: URLError.` | The native transport raised an error before a usable reply was available; the class is not proof of a particular cause. |
 | `Provider returned HTTP 503.` | The HTTP status indicates a server-side failure; the body and remote reason phrase are not printed. |
+| `Provider returned an invalid HTTP error status.` | Newer built-in adapter: the recorded status is not an integer from 100 through 599. No raw status text is printed. |
 | `Provider returned an incomplete or malformed HTTP response.` | The native HTTP client could not read a valid status line or complete response. |
 | `Provider response was not valid UTF-8 JSON.` | The received response could not be decoded or parsed as JSON. |
 | `Invalid Chat Completions response.` | The JSON was readable but lacked the expected completion shape. |
@@ -257,6 +258,18 @@ answer or initiate a retry. The separate model-list and bounded chat
 checks may fail independently; read both results. Recent fixed
 diagnostics withhold raw response text, and older versions may
 describe the same failure as a generic request error.
+
+A newer built-in adapter also closes a raised HTTP response without
+reading the error body. Cleanup failure does not replace a valid status
+diagnostic or cause another request. Earlier revisions may display
+malformed adapter status data or native reason phrases; do not share
+those raw diagnostics.
+A real numeric HTTP 401, 429 or 503 remains a failed provider request,
+not an answer or a reason to issue an automatic retry. For invalid
+adapter metadata, inspect the local adapter in a mock-only test rather
+than sending malformed requests to the provider. This behavior does not
+confirm a model's availability, validate its output, or remove costs
+already incurred by a request.
 
 ### Distinguish a local request error from a provider response
 
