@@ -640,8 +640,19 @@ def main() -> None:
             if args.preview:
                 # Share the exact validated message builder with actual planning.
                 # Escape control text using ASCII-safe JSON; never inspect model settings.
-                print(json.dumps(build_plan_messages(prompt), indent=2))
-                print(PLAN_PREVIEW_NOTICE, file=sys.stderr)
+                payload = json.dumps(build_plan_messages(prompt), indent=2) + "\n"
+                try:
+                    stream = sys.stdout
+                    if stream is None or stream.write(payload) != len(payload):
+                        raise OSError("incomplete preview write")
+                    stream.flush()
+                except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+                    _fixed_output_diagnostic(
+                        "PixelForge plan preview: could not write the complete request messages to stdout. "
+                        "No provider contacted; check your output destination."
+                    )
+                    raise SystemExit(2) from None
+                _fixed_output_diagnostic(PLAN_PREVIEW_NOTICE)
                 return
             validate_plan_prompt(prompt)
             _require_model_reply_stream("plan")
