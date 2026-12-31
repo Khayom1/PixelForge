@@ -110,3 +110,40 @@ implementation is tested.
 pixelforge brief --kind feature --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар боғи пикселии 2D якҷоякунии 2 гули ромашка ва 1 тасмаро ба 1 гулдаста ба нақша гир, танҳо агар барои натиҷа ҷой бошад. Агар ашё нарасад ё амал бекор шавад, захираҳо бетағйир монанд. Номҳои ашё ва идоракуниро нигоҳ дор; шарти кушодани дастур ва миқдори якҷоякуниро номуайян гузор."
 pixelforge plan --preview --prompt "Дар боғи пикселии 2D якҷоякунии 2 гули ромашка ва 1 тасмаро ба 1 гулдаста ба нақша гир, танҳо агар барои натиҷа ҷой бошад. Агар ашё нарасад ё амал бекор шавад, захираҳо бетағйир монанд. Номҳои ашё ва идоракуниро нигоҳ дор; шарти кушодани дастур ва миқдори якҷоякуниро номуайян гузор."
 ```
+
+## Plan a cosmetic outfit swap without losing items
+
+An existing pixel exploration game has a single coat slot and an
+inventory. When a player selects a yellow raincoat, the previously
+equipped blue raincoat is returned to the bag. Validate the complete
+proposed swap first, including the space released by the selected item.
+If the returned item cannot fit or the player cancels, leave the bag
+and the equipped slot unchanged. One accepted confirmation applies both
+changes once. These coats are cosmetic only: do not invent stat bonuses,
+new slots, prices or persistence requirements.
+
+```sh
+pixelforge brief --kind fix --controls both --profile scene-flow --format markdown --prompt "Plan a cosmetic coat swap fix in my existing 2D pixel exploration game. Equip a selected yellow raincoat and return the previous blue coat to inventory, considering the space freed by the yellow coat. If there is no room after that or the player cancels, leave both the bag and slot unchanged. Preserve controls and progress; do not invent stat bonuses."
+pixelforge plan --preview --prompt "Plan a cosmetic coat swap fix in my existing 2D pixel exploration game. Equip a selected yellow raincoat and return the previous blue coat to inventory, considering the space freed by the yellow coat. If there is no room after that or the player cancels, leave both the bag and slot unchanged. Preserve controls and progress; do not invent stat bonuses."
+```
+
+- [ ] Equipping into an empty slot moves only the selected item.
+- [ ] Replacing an occupied slot returns the old coat once and moves the new coat once.
+- [ ] Insufficient space, invalid selection or cancellation leaves the slot and bag unchanged.
+- [ ] Repeated confirmation cannot duplicate a coat; appearance changes do not invent stat effects.
+
+Newer planning messages include a specific equipment-swap instruction;
+older previews may include only general inventory guidance. Both commands
+are offline planning aids, not a working wardrobe or a passed gameplay test.
+
+### Тоҷикӣ: иваз кардани либоси ороишӣ
+
+Мисол: бозигар боронии зардро интихоб мекунад ва боронии кабуди пешина
+ба ҷузвдон бармегардад. Пеш аз ивазкунӣ ҷойи пас аз хориҷ кардани ашёи
+интихобшударо ҳисоб кунед. Агар ҷой нарасад ё амал бекор шавад, ҳам
+ҷузвдон ва ҳам ҷойи либос бетағйир монанд. Либосҳо танҳо ороишӣ ҳастанд.
+
+```sh
+pixelforge brief --kind fix --controls both --profile scene-flow --lang tg --format markdown --prompt "Дар бозии пикселии 2D ислоҳи иваз кардани боронии ороиширо ба нақша гир. Боронии зардро пӯшон ва боронии кабуди пешинаро ба ҷузвдон баргардон, бо назардошти ҷойе ки боронии зард холӣ мекунад. Агар ҷой нарасад ё амал бекор шавад, ҷузвдон ва ҷойи либос бетағйир монанд. Идоракунӣ ва пешрафтро нигоҳ дор; хусусиятҳои иловагӣ ихтироъ накун."
+pixelforge plan --preview --prompt "Дар бозии пикселии 2D ислоҳи иваз кардани боронии ороиширо ба нақша гир. Боронии зардро пӯшон ва боронии кабуди пешинаро ба ҷузвдон баргардон, бо назардошти ҷойе ки боронии зард холӣ мекунад. Агар ҷой нарасад ё амал бекор шавад, ҷузвдон ва ҷойи либос бетағйир монанд. Идоракунӣ ва пешрафтро нигоҳ дор; хусусиятҳои иловагӣ ихтироъ накун."
+```
