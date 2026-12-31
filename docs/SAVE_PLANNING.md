@@ -71,3 +71,45 @@ pixelforge plan --preview --prompt "Дар бозии муаммои пиксе�
 pixelforge brief --kind fix --controls undecided --lang ru --format markdown --prompt "В пиксельной головоломке пройденный уровень исчезает после перезапуска. Сохрани существующий формат сохранений и прогресс игрока; не меняй управление."
 pixelforge plan --preview --prompt "В пиксельной головоломке пройденный уровень исчезает после перезапуска. Сохрани существующий формат сохранений и прогресс игрока; не меняй управление."
 ```
+
+## Plan Continue and New Game separately
+
+For an existing pixel adventure, distinguish the selected slot from a
+committed load or reset. Continue should load only a compatible save.
+If no usable save is available, explain why Continue cannot proceed;
+do not silently start a new game. For a requested replacement of an
+occupied slot, require explicit confirmation. Cancel or failed load
+preserves the existing saves and unrelated settings.
+
+Newer planning messages contain dedicated title-menu and save-slot
+guidance; older previews may contain only general save/load advice.
+The following commands use fictional requirements, not real save files:
+
+```sh
+pixelforge brief --kind fix --controls undecided --format markdown --prompt "Plan a title-menu fix for an existing pixel adventure: Continue loads the most recent compatible save; New Game uses an empty slot, or confirms before replacing an occupied slot. Cancel keeps the save. Preserve the save format, audio settings and controls."
+pixelforge plan --preview --prompt "Plan a title-menu fix for an existing pixel adventure: Continue loads the most recent compatible save; New Game uses an empty slot, or confirms before replacing an occupied slot. Cancel keeps the save. Preserve the save format, audio settings and controls."
+```
+
+### Тоҷикӣ
+
+Идомаи бозӣ танҳо сабти мувофиқро мекушояд. Оғози нав ҷойи холиро
+истифода мебарад; пеш аз иваз кардани сабти мавҷуд тасдиқ лозим аст.
+Бекоркунӣ сабт ва танзимоти пешинаро нигоҳ медорад.
+
+```sh
+pixelforge brief --kind fix --controls undecided --lang tg --format markdown --prompt "Менюи бозии пикселиро ба нақша гир: Идома сабти охирини мувофиқро мекушояд; Оғози нав ҷойи холӣ мегирад ё пеш аз иваз кардани сабти мавҷуд тасдиқ мепурсад. Бекоркунӣ сабтро ҳифз мекунад. Формати сабт, садо ва идоракуниро нигоҳ дор."
+pixelforge plan --preview --prompt "Менюи бозии пикселиро ба нақша гир: Идома сабти охирини мувофиқро мекушояд; Оғози нав ҷойи холӣ мегирад ё пеш аз иваз кардани сабти мавҷуд тасдиқ мепурсад. Бекоркунӣ сабтро ҳифз мекунад. Формати сабт, садо ва идоракуниро нигоҳ дор."
+```
+
+Acceptance checks for a later implementation using disposable saves:
+
+- [ ] Continue loads the selected compatible save; missing, corrupt or
+  incompatible data does not create new progress or overwrite evidence.
+- [ ] New Game uses a free slot; an occupied slot is replaced only after
+  the requested confirmation, once per accepted action.
+- [ ] Cancel, failed load and repeated activation preserve the prior
+  save and unrelated settings according to the requested rules.
+- [ ] Distinguish menu labels and focus, and verify recovery to the title
+  screen without accidental reset.
+
+An offline brief or preview is not a working menu or a passed save test.

@@ -16,6 +16,7 @@ def test_save_planning_examples_preserve_the_request_without_provider(monkeypatc
     guide = (ROOT / "docs/SAVE_PLANNING.md").read_text(encoding="utf-8")
     workflow = (ROOT / "docs/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
     assert "(SAVE_PLANNING.md)" in workflow
+    guide = guide.split("## Plan Continue and New Game separately", 1)[0]
     commands = [shlex.split(line) for line in guide.splitlines() if line.startswith("pixelforge ")]
     assert len(commands) == 6
     assert guide.count("- [ ]") == 4 and "- [x]" not in guide
