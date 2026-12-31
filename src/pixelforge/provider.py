@@ -198,6 +198,17 @@ class OpenAICompatibleProvider:
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
+                # A bounded http.client read can silently reach EOF before
+                # the advertised Content-Length, even with parseable JSON.
+                # Preserve the byte-cap diagnostic for an oversized body;
+                # otherwise a positive remaining length is incomplete HTTP.
+                if (
+                    len(body) <= MAX_RESPONSE_BYTES
+                    and isinstance(response, http.client.HTTPResponse)
+                    and response.length is not None
+                    and response.length > 0
+                ):
+                    raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
         except urllib.error.HTTPError as exc:
             # urllib exposes HTTP errors as response objects. Release the
             # body without reading it; cleanup must not alter error evidence.
