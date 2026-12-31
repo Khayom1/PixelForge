@@ -228,11 +228,6 @@ class OpenAICompatibleProvider:
             raise ProviderError("Provider request could not be constructed. Check the endpoint configuration.") from None
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
-                # The provider requests a complete JSON representation, not
-                # a byte range. urllib accepts 206 as HTTP success even when
-                # a partial body happens to parse as JSON. Do not certify it.
-                if getattr(response, "status", None) == 206:
-                    raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
                 missing_status = object()
                 status = getattr(response, "status", missing_status)
                 # Some library adapters omit status. Retain that legacy shape,
@@ -243,6 +238,12 @@ class OpenAICompatibleProvider:
                         raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
                     if not 200 <= status <= 299:
                         raise ProviderError(f"Provider returned HTTP {status}.") from None
+                    # No-content/reset-content responses cannot provide the
+                    # requested JSON representation. Partial content cannot
+                    # certify a complete reply. Reject before reading even
+                    # if an adapter supplies an otherwise parseable body.
+                    if status in (204, 205, 206):
+                        raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
                 declared_length = _declared_response_length(response)
                 body = response.read(MAX_RESPONSE_BYTES + 1)
                 # A malformed adapter return must not escape as TypeError or
