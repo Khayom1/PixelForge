@@ -271,6 +271,18 @@ than sending malformed requests to the provider. This behavior does not
 confirm a model's availability, validate its output, or remove costs
 already incurred by a request.
 
+Updated revisions also validate an explicitly returned HTTP status
+before reading the response body. A returned 401, 429 or 503 receives
+the same fixed HTTP failure diagnostic as a raised HTTP error, even
+when the adapter supplies otherwise parseable JSON. Explicit non-integer
+or out-of-range statuses receive the fixed malformed-response diagnostic.
+A valid complete 2xx response other than 206 still needs normal framing
+and JSON validation; it is not proof of a successful model task.
+Legacy adapters that omit status metadata keep their existing reply
+contract, but an explicitly null status is not an omitted attribute.
+Earlier revisions may accept JSON behind a failed returned status.
+Inspect with a synthetic response fixture, not another live request.
+
 A newer built-in adapter also distinguishes HTTP framing failures from
 JSON parsing. A response that ends before its advertised Content-Length
 is incomplete, even if the received bytes form valid JSON. In revisions

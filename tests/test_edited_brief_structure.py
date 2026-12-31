@@ -1,0 +1,53 @@
+"""Edited draft containers must remain renderable planning evidence."""
+import copy
+
+import pytest
+
+from pixelforge.brief import build_game_brief, format_brief_markdown
+from pixelforge.brief_i18n import BRIEF_LANGUAGES
+
+
+@pytest.mark.parametrize(("field", "value", "message"), [
+    ("note", None, "Brief note must be nonempty UTF-8 text."),
+    ("note", " ", "Brief note must be nonempty UTF-8 text."),
+    ("note", "private\ud800", "Brief note must be nonempty UTF-8 text."),
+    ("design_steps", {}, "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", "private", "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", [None], "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", [{"section": "private-marker", "decide": "Decide"}],
+     "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", [{"section": [], "decide": "Decide"}],
+     "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", [{"section": "mechanic"}],
+     "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", [{"section": "mechanic", "decide": 7}],
+     "Brief design steps must be a list of valid section and decision objects."),
+    ("design_steps", [{"section": "mechanic", "decide": "private\x00"}],
+     "Brief design steps must be a list of valid section and decision objects."),
+    ("acceptance_checks", "private", "Brief acceptance checks must be a list of nonempty UTF-8 text."),
+    ("acceptance_checks", [False], "Brief acceptance checks must be a list of nonempty UTF-8 text."),
+    ("acceptance_checks", ["private\ud800"], "Brief acceptance checks must be a list of nonempty UTF-8 text."),
+    ("defaults", None, "Brief defaults must be a list of nonempty UTF-8 text."),
+    ("defaults", [" "], "Brief defaults must be a list of nonempty UTF-8 text."),
+])
+def test_edited_structure_fixed_errors(field, value, message):
+    draft = build_game_brief("Garden puzzle")
+    draft[field] = value
+    original = copy.deepcopy(draft)
+    with pytest.raises(ValueError) as error:
+        format_brief_markdown(draft)
+    assert str(error.value) == message
+    assert draft == original
+
+
+@pytest.mark.parametrize("language", BRIEF_LANGUAGES)
+def test_valid_edits_and_empty_lists_preserve_original(language):
+    draft = build_game_brief("Garden puzzle", language=language)
+    draft["design_steps"] = [{"section": "mechanic", "decide": "Боғ / 中文 / العربية"}]
+    draft["acceptance_checks"] = ["Check the **garden**."]
+    draft["defaults"] = []
+    original = copy.deepcopy(draft)
+    result = format_brief_markdown(draft, language=language)
+    assert "Боғ / 中文 / العربية" in result
+    assert "Check the **garden**." in result
+    assert draft == original

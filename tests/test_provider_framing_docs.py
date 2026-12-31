@@ -157,3 +157,51 @@ def test_version_aware_transfer_coding_examples(coding, monkeypatch):
         response.read.assert_called_once()
     fetch.assert_called_once()
     assert response.isclosed()
+
+
+def test_guide_distinguishes_returned_status_from_an_accepted_reply():
+    guide = " ".join((Path(__file__).resolve().parents[1] /
+                      "docs/PROVIDER_DIAGNOSTICS.md").read_text("utf-8").split())
+    for phrase in (
+        "explicitly returned HTTP status before reading the response body",
+        "same fixed HTTP failure diagnostic as a raised HTTP error",
+        "Explicit non-integer or out-of-range statuses",
+        "complete 2xx response other than 206 still needs normal framing and JSON validation",
+        "explicitly null status is not an omitted attribute",
+        "Earlier revisions may accept JSON behind a failed returned status",
+        "synthetic response fixture, not another live request",
+    ):
+        assert phrase in guide
+
+
+@pytest.mark.parametrize("status", [200, 401, 503, "200", None])
+def test_version_aware_returned_status_doc_examples(status, monkeypatch):
+    newer = "status is not missing_status" in inspect.getsource(OpenAICompatibleProvider._request_json)
+    body = b'{"choices":[{"message":{"content":"fixture-ready"}}]}'
+
+    class OfflineResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            self.closed = True
+
+    response = OfflineResponse()
+    response.status = status
+    response.closed = False
+    response.read = Mock(return_value=body)
+    fetch = Mock(return_value=response)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    if newer and status != 200:
+        with pytest.raises(ProviderError) as caught:
+            provider.complete([{"role": "user", "content": "Garden"}], [])
+        expected = (f"Provider returned HTTP {status}." if type(status) is int else
+                    "Provider returned an incomplete or malformed HTTP response.")
+        assert str(caught.value) == expected
+        response.read.assert_not_called()
+    else:
+        assert provider.complete([{"role": "user", "content": "Garden"}], []).content == "fixture-ready"
+        response.read.assert_called_once()
+    assert response.closed
+    fetch.assert_called_once()
