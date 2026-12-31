@@ -245,6 +245,10 @@ class OpenAICompatibleProvider:
                         raise ProviderError(f"Provider returned HTTP {status}.") from None
                 declared_length = _declared_response_length(response)
                 body = response.read(MAX_RESPONSE_BYTES + 1)
+                # A malformed adapter return must not escape as TypeError or
+                # AttributeError or become a successful capability result.
+                if not isinstance(body, bytes):
+                    raise ProviderError("Provider response was not valid UTF-8 JSON.") from None
                 # A bounded read may return parseable JSON despite a truncated
                 # or malformed declared length. Preserve the oversized-body
                 # diagnostic, otherwise require the complete declared body.

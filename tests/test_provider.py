@@ -1662,3 +1662,33 @@ def test_explicit_returned_http_status_cannot_certify_failed_response(monkeypatc
         for response in requests:
             response.read.assert_not_called()
     assert fetch.call_count == 3
+
+
+@pytest.mark.parametrize("malformed", [None, "", "private synthetic reply", 1, True, {}, [], bytearray(b"{}")])
+def test_provider_nonbytes_body_fails_with_fixed_diagnostic(monkeypatch, malformed):
+    from unittest.mock import Mock
+
+    requests = []
+
+    def fake(request, timeout):
+        response = FakeResponse(b"")
+        response.status = 200
+        response.read = Mock(return_value=malformed)
+        requests.append(response)
+        return response
+
+    fetch = Mock(side_effect=fake)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    provider = OpenAICompatibleProvider("https://fixture.invalid/v1", "fixture")
+    expected = "Provider response was not valid UTF-8 JSON."
+    with pytest.raises(ProviderError) as caught:
+        provider.complete([{"role": "user", "content": "Garden"}], [])
+    assert str(caught.value) == expected
+    capabilities = provider.discover_capabilities()
+    assert not capabilities.models and not capabilities.chat_completions
+    assert capabilities.diagnostics == (
+        f"/models unavailable: {expected}", f"/chat/completions unavailable: {expected}",
+    )
+    for response in requests:
+        response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
+    assert fetch.call_count == 3
