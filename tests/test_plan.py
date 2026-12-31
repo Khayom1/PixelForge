@@ -1307,3 +1307,42 @@ def test_in_game_shop_plan_keeps_virtual_currency_and_inventory_consistent(
     ):
         assert constraint in " ".join(messages[0]["content"].split())
     guarded_transport()
+
+
+def test_equipment_swap_plan_preserves_inventory_and_selected_slot(
+    monkeypatch, capsys, guarded_transport
+):
+    prompt = (
+        "Plan a wardrobe fix for my existing pixel exploration game. "
+        "Equipping a yellow raincoat replaces the equipped blue raincoat "
+        "and returns the old coat to the bag. If the bag has no space after "
+        "removing the selected item, cancel the change without losing either coat. "
+        "These are cosmetic outfits only. Keep inventory, controls, and progress."
+    )
+    payloads = _scripted_transport(monkeypatch, {"content": SCRIPTED_REPLY}, expected_prompt=prompt)
+    monkeypatch.setattr(sys, "argv", ["pixelforge", "plan", "--prompt", prompt])
+    cli.main()
+    captured = capsys.readouterr()
+    assert captured.out == NOTICE + "\n\n" + SCRIPTED_REPLY + "\n"
+    assert captured.err == ""
+    assert len(payloads) == 1
+    assert set(payloads[0]) == {"model", "messages"}
+    messages = payloads[0]["messages"]
+    assert messages[1]["content"] == prompt
+    for constraint in (
+        "When equipment slots or cosmetic outfit switching is requested",
+        "selected item from the committed slot",
+        "validate the complete proposed swap",
+        "space released by the selected item",
+        "commit all affected item and slot state once",
+        "preserve the original slot and inventory",
+        "cosmetic appearance from gameplay effects",
+        "do not invent stat bonuses",
+        "empty slot, occupied slot",
+        "cancelled or invalid change",
+        "repeated confirmation",
+        "do not add equipment or wardrobe",
+        "claim equipment tests ran",
+    ):
+        assert constraint.casefold() in " ".join(messages[0]["content"].split()).casefold()
+    guarded_transport()

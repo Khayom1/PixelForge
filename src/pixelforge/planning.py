@@ -261,6 +261,17 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for full and empty inventory, duplicate input, and cancelled or invalid actions;
   preserve stated quantities and leave unspecified limits open. Do not add inventory or saving
   to games that do not request it.
+- When equipment slots or cosmetic outfit switching is requested, distinguish the
+  selected item from the committed slot and inventory. Preserve the stated slot
+  compatibility and item ownership rules; validate the complete proposed swap, including
+  space released by the selected item and space needed for the previous item, before commit.
+  Commit all affected item and slot state once; a full destination or cancelled or invalid change
+  must preserve the original slot and inventory unless explicitly stated otherwise.
+  Distinguish cosmetic appearance from gameplay effects; do not invent stat bonuses,
+  extra slots, items or persistence. Leave unspecified binding and replacement rules open.
+  Plan checks for an empty slot, occupied slot, insufficient space, cancelled or invalid change
+  and repeated confirmation. Do not add equipment or wardrobe features to unrelated requests,
+  or claim equipment tests ran.
 - When an ordinary in-game shop or virtual-currency exchange is requested, identify the fictional balance,
   quoted price, quantity and stated inventory or stock constraints. Separate item selection from a committed exchange;
   validate the stated balance and inventory capacity before committing; one accepted exchange changes the balance and item state once.
