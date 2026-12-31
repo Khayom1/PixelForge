@@ -245,11 +245,12 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     # visible Unicode escapes and treat paired CRLF as normal line endings.
     # Explicit bidirectional formatting controls can visually reorder even
     # fenced text. Show those controls as escapes without changing the actual
-    # letters or combining marks of right-to-left languages.
+    # letters, combining marks or shaping joiners of right-to-left languages.
     request = "".join(
         f"\\u{ord(character):04x}"
         if (ord(character) < 32 and character not in "\n\t")
         or 127 <= ord(character) <= 159
+        or ord(character) in (0x061C, 0x200E, 0x200F)
         or 0x202A <= ord(character) <= 0x202E
         or 0x2066 <= ord(character) <= 0x2069
         else character
