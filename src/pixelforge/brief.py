@@ -305,6 +305,25 @@ def _validate_edited_brief_structure(brief: GameBrief) -> None:
             raise ValueError(f"Brief {label} must be a list of nonempty UTF-8 text.")
 
 
+def _display_brief_text(value: str) -> str:
+    # The JSON draft retains exact text. Markdown can be printed
+    # directly to a terminal, so render nonprinting control characters as
+    # visible Unicode escapes and treat paired CRLF as normal line endings.
+    # Explicit bidirectional formatting controls can visually reorder even
+    # fenced text. Show those controls as escapes without changing the actual
+    # letters, combining marks or shaping joiners of right-to-left languages.
+    return "".join(
+        f"\\u{ord(character):04x}"
+        if (ord(character) < 32 and character not in "\n\t")
+        or 127 <= ord(character) <= 159
+        or ord(character) in (0x061C, 0x200E, 0x200F)
+        or 0x202A <= ord(character) <= 0x202E
+        or 0x2066 <= ord(character) <= 0x2069
+        else character
+        for character in value.replace("\r\n", "\n")
+    )
+
+
 def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     """Render the draft; fence the prompt as literal text instead of interpreting markup."""
     # Library callers receive the same fixed locale error as brief creation.
@@ -322,22 +341,7 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     if "canvas_size" in brief:
         _validate_canvas_dimensions(brief["canvas_size"])
     _validate_edited_brief_structure(brief)
-    # The JSON draft retains the exact request. Markdown can be printed
-    # directly to a terminal, so render nonprinting control characters as
-    # visible Unicode escapes and treat paired CRLF as normal line endings.
-    # Explicit bidirectional formatting controls can visually reorder even
-    # fenced text. Show those controls as escapes without changing the actual
-    # letters, combining marks or shaping joiners of right-to-left languages.
-    request = "".join(
-        f"\\u{ord(character):04x}"
-        if (ord(character) < 32 and character not in "\n\t")
-        or 127 <= ord(character) <= 159
-        or ord(character) in (0x061C, 0x200E, 0x200F)
-        or 0x202A <= ord(character) <= 0x202E
-        or 0x2066 <= ord(character) <= 0x2069
-        else character
-        for character in brief["request"].replace("\r\n", "\n")
-    )
+    request = _display_brief_text(brief["request"])
     longest_run = max((len(run) for run in re.findall(r"`+", request)), default=0)
     fence = "`" * max(3, longest_run + 1)
     if not request.endswith("\n"):
@@ -348,7 +352,7 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     lines = [
         f"# {t('md.title')}",
         "",
-        brief["note"],
+        _display_brief_text(brief["note"]),
         "",
         f"- **{t('md.work_type')}:** {title}",
         f"- **{t('md.controls')}:** {t('label.controls.' + brief['controls'])}",
@@ -385,10 +389,10 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     ])
     for item in brief["design_steps"]:
         label = t(f"section.{item['section']}")
-        lines.append(f"- **{label}:** {item['decide']}")
+        lines.append(f"- **{label}:** {_display_brief_text(item['decide'])}")
     lines.extend(["", f"## {t('md.acceptance')}", ""])
-    lines.extend(f"- [ ] {check}" for check in brief["acceptance_checks"])
+    lines.extend(f"- [ ] {_display_brief_text(check)}" for check in brief["acceptance_checks"])
     if brief["defaults"]:
         lines.extend(["", f"## {t('md.defaults')}", ""])
-        lines.extend(f"- {description}" for description in brief["defaults"])
+        lines.extend(f"- {_display_brief_text(description)}" for description in brief["defaults"])
     return "\n".join(lines)
