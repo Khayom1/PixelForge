@@ -197,6 +197,11 @@ class OpenAICompatibleProvider:
             raise ProviderError("Provider request could not be constructed. Check the endpoint configuration.") from None
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+                # The provider requests a complete JSON representation, not
+                # a byte range. urllib accepts 206 as HTTP success even when
+                # a partial body happens to parse as JSON. Do not certify it.
+                if getattr(response, "status", None) == 206:
+                    raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
                 body = response.read(MAX_RESPONSE_BYTES + 1)
                 # A bounded http.client read can silently reach EOF before
                 # the advertised Content-Length, even with parseable JSON.
