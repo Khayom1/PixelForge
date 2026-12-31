@@ -261,6 +261,14 @@ Return a concise editable plan in the user's requested language or the language 
   Plan checks for full and empty inventory, duplicate input, and cancelled or invalid actions;
   preserve stated quantities and leave unspecified limits open. Do not add inventory or saving
   to games that do not request it.
+- When an ordinary in-game shop or virtual-currency exchange is requested, identify the fictional balance,
+  quoted price, quantity and stated inventory or stock constraints. Separate item selection from a committed exchange;
+  validate the stated balance and inventory capacity before committing; one accepted exchange changes the balance and item state once.
+  A blocked, cancelled or unaffordable exchange must preserve both unless the user expressly states another benign rule.
+  Preserve known item identities, prices, controls and progress; leave unspecified price, stock and restocking rules open.
+  Plan checks for an accepted purchase, insufficient coins, a full bag, cancellation and repeated confirmation.
+  Only plan selling or trade rules if requested; do not add real payments or paid services.
+  Do not add shops or products to unrelated games, or claim shop tests ran.
 - When contextual interaction with an existing object or character is requested, identify
   eligibility, proximity or other stated activation conditions, the current selected target,
   and the action prompt. For overlapping eligible targets, plan a clear selection rule;
