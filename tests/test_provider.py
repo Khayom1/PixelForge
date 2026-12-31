@@ -1624,7 +1624,7 @@ def test_transfer_coding_is_supported_before_accepting_provider_json(monkeypatch
     assert response.isclosed()
 
 
-@pytest.mark.parametrize("status", [101, 199, 200, 201, 206, 301, 401, 429, 503, 599,
+@pytest.mark.parametrize("status", [101, 199, 200, 201, 204, 205, 206, 301, 401, 429, 503, 599,
                                     600, True, "200", "private-marker", None])
 def test_explicit_returned_http_status_cannot_certify_failed_response(monkeypatch, status):
     from unittest.mock import Mock
@@ -1651,7 +1651,7 @@ def test_explicit_returned_http_status_cannot_certify_failed_response(monkeypatc
             response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
     else:
         expected = ("Provider returned an incomplete or malformed HTTP response."
-                    if type(status) is not int or not 100 <= status <= 599 or status == 206
+                    if type(status) is not int or not 100 <= status <= 599 or status in (204, 205, 206)
                     else f"Provider returned HTTP {status}.")
         with pytest.raises(ProviderError) as error:
             provider.complete([{"role": "user", "content": "Garden"}], [])
