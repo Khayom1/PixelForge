@@ -291,6 +291,17 @@ despite these malformed headers or inconsistent length. Review local
 adapter configuration and synthetic response fixtures; raw header values
 are not printed, and there is no automatic retry.
 
+The updated framing check also handles Transfer-Encoding without a
+Content-Length. A single chunked coding that the native HTTP client
+actually decodes is supported. Unsupported coding chains, duplicate
+Transfer-Encoding fields and empty or unrecognized codings are rejected
+before the body is read. Ordinary connection-close responses without
+either framing header remain supported, subject to bounded reading and
+JSON validation. Earlier revisions may accept parseable JSON despite an
+unsupported transfer coding. Do not reinterpret those historical
+results as proof of valid framing. Use an offline synthetic HTTP
+response to test the adapter; no new provider request is required.
+
 For a full JSON request, a revision with partial-response handling
 rejects **HTTP 206 Partial Content** before reading its body. A byte
 range is not a complete provider reply. Neither the model-list check
