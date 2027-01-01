@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from functools import partial
 from typing import BinaryIO, NotRequired, TypedDict
 
@@ -141,6 +142,14 @@ def _parse_canvas_size(value: str) -> CanvasSize:
     raise ValueError("Canvas size must be WIDTHxHEIGHT, with 1-4096 logical pixels per axis.")
 
 
+def _validate_brief_prompt(prompt: str) -> None:
+    validate_user_prompt(prompt)
+    # Format controls alone cannot describe a request. Keep meaningful prompts
+    # exactly as supplied, including shaping joiners and other format controls.
+    if all(character.isspace() or unicodedata.category(character) == "Cf" for character in prompt):
+        raise ValueError("Prompt cannot be empty.")
+
+
 def build_game_brief(
     prompt: str,
     *,
@@ -156,7 +165,7 @@ def build_game_brief(
     language: str = "en",
 ) -> GameBrief:
     """Make an editable draft; the request is text, not code or inferred requirements."""
-    validate_user_prompt(prompt)
+    _validate_brief_prompt(prompt)
     # CLI choices are already validated by argparse. Library callers need
     # the same bounded contract instead of catalog KeyError or implicit coercion.
     for field, value in (
@@ -333,7 +342,7 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     # Reapply the same text/UTF-8/size contract without changing the draft.
     if not isinstance(brief, dict) or brief.get("draft") is not True:
         raise ValueError("Brief must be a draft object.")
-    validate_user_prompt(brief.get("request"))
+    _validate_brief_prompt(brief.get("request"))
     for field in _CHOICE_RULES:
         if field in ("kind", "controls") or field in brief:
             _validate_choice(field, brief.get(field))
