@@ -48,16 +48,20 @@ class BriefInvisibleRequestTests(unittest.TestCase):
 
     def test_build_rejects_format_only_and_existing_blank_inputs(self):
         for prompt in (*self.invisible, "", " \t\n\u00a0"):
-            with self.subTest(prompt=repr(prompt)):
-                with self.assertRaisesRegex(ValueError, "Prompt cannot be empty"):
-                    build_game_brief(prompt)
+            with (
+                self.subTest(prompt=repr(prompt)),
+                self.assertRaisesRegex(ValueError, "Prompt cannot be empty"),
+            ):
+                build_game_brief(prompt)
 
     def test_edited_markdown_draft_rejects_format_only_requests(self):
         draft = build_game_brief("Make a game")
         for prompt in self.invisible:
-            with self.subTest(prompt=repr(prompt)):
-                with self.assertRaisesRegex(ValueError, "Prompt cannot be empty"):
-                    format_brief_markdown({**draft, "request": prompt})
+            with (
+                self.subTest(prompt=repr(prompt)),
+                self.assertRaisesRegex(ValueError, "Prompt cannot be empty"),
+            ):
+                format_brief_markdown({**draft, "request": prompt})
 
     def test_meaningful_requests_are_not_normalized(self):
         for prompt in self.meaningful:
@@ -109,6 +113,5 @@ class BriefInvisibleRequestTests(unittest.TestCase):
             ("\u200b\ud800", "not valid UTF-8"),
             ("\u200b" * 21846, "exceeds the 64 KiB limit"),
         ):
-            with self.subTest(prompt=repr(prompt[:4])):
-                with self.assertRaisesRegex(ValueError, error):
-                    build_game_brief(prompt)
+            with self.subTest(prompt=repr(prompt[:4])), self.assertRaisesRegex(ValueError, error):
+                build_game_brief(prompt)
