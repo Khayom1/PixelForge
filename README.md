@@ -54,7 +54,9 @@ pixelforge --version
 ```
 
 On Windows PowerShell, activate the environment with
-`.venv\Scripts\Activate.ps1` instead of the `source` command. Source acquisition
+`.venv\Scripts\Activate.ps1` instead of the `source` command. The examples below
+use POSIX shell syntax; in PowerShell, replace `export NAME="value"` with
+`$env:NAME = "value"` when setting environment variables. Source acquisition
 and installation may require package downloads. Once installed, offline
 planning, scaffolding, inspection and static verification do not contact a model.
 
@@ -230,7 +232,9 @@ load an offline brief or guarantee a successful build. Review the diff,
 run `verify`, rebuild, and actually play the changed game before accepting
 the implementation.
 
-To pass an explicitly reviewed request from a file:
+To pass an explicitly reviewed request from a file, use POSIX shell input
+redirection. If your shell does not support it, use a compatible shell or
+supply the reviewed text with the inline `--prompt` option instead.
 
 ```bash
 pixelforge ask --read-only --workspace ./star-runner --stdin < reviewed-request.txt
