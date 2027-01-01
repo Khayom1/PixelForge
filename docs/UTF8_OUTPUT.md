@@ -95,10 +95,13 @@ the read-only listing if needed. No model request or project edit is required.
 
 ## Model reply output is separate
 
-`plan` and `ask` use the normal text output stream; the local
-`--utf8` flags above do not apply to them. Before deliberately
+`plan` without `--preview` and `ask` use the normal text output stream;
+the local `--utf8` flags above do not apply to them. Before deliberately
 requesting a configured model, choose a UTF-8-capable terminal or a fresh
-private output destination. These model commands are not offline.
+private output destination. These model-assisted commands are not offline.
+
+`plan --preview` remains offline and prints ASCII-safe JSON request messages,
+not a model reply. It does not need or accept `--utf8`.
 
 On revisions that check model reply writes, exit 2 with an open-stdout
 preflight error means no model request was made. In contrast, an encoding,
