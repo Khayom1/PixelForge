@@ -203,8 +203,16 @@ class Workspace:
         if self._supports_descriptor_listing():
             return self._list_files_by_descriptor(limit)
 
+        def handle_walk_error(error: OSError) -> None:
+            # Match descriptor listing: tolerate transient entry changes, but
+            # do not report a successful partial list after other scan errors.
+            if error.errno not in {errno.ENOENT, errno.ENOTDIR, errno.ELOOP}:
+                raise WorkspaceError("Project files could not be listed safely.") from error
+
         result: list[str] = []
-        for root, directories, filenames in os.walk(self.root, topdown=True, followlinks=False):
+        for root, directories, filenames in os.walk(
+            self.root, topdown=True, onerror=handle_walk_error, followlinks=False
+        ):
             base = Path(root)
             directories[:] = sorted(
                 name for name in directories

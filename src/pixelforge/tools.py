@@ -385,7 +385,7 @@ canvas { display: block; max-width: 100%; max-height: 100%; }
     try:
         for path, content in files.items():
             workspace.write_text(f"{slug}/{path}", content)
-    except Exception:
+    except (Exception, KeyboardInterrupt):
         shutil.rmtree(target, ignore_errors=True)
         raise
 

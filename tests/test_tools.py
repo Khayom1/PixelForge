@@ -1,5 +1,8 @@
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 from pixelforge.tools import build_registry
 from pixelforge.workspace import Workspace, WorkspaceError
@@ -134,3 +137,43 @@ def test_verify_project_rejects_missing_manifest(tmp_path) -> None:
     assert result["ok"]
     assert result["result"]["ok"] is False
     assert result["result"]["checks"][0]["name"] == "package_json"
+
+
+def test_scaffold_cancellation_preserves_existing_files_and_can_retry(tmp_path, monkeypatch):
+    previous = tmp_path / "existing-project" / "notes.txt"
+    previous.parent.mkdir()
+    previous.write_bytes(b"keep previous project")
+    unrelated = tmp_path / "notes.txt"
+    unrelated.write_bytes(b"keep unrelated file")
+    before = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*"))
+    target = tmp_path / "cancelled-game"
+    registry = build_registry(Workspace(tmp_path))
+    args = json.dumps({"name": "Village", "directory": target.name})
+    original_fsync = os.fsync
+    cancelled = KeyboardInterrupt("cancelled by user")
+    calls = 0
+
+    def interrupt_second_write(fd):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            assert (target / "package.json").is_file()
+            raise cancelled
+        original_fsync(fd)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fsync", interrupt_second_write)
+        with pytest.raises(KeyboardInterrupt) as exc:
+            registry.execute("create_phaser_game", args)
+    assert exc.value is cancelled
+    assert calls == 2
+    assert not target.exists()
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")) == before
+    assert previous.read_bytes() == b"keep previous project"
+    assert unrelated.read_bytes() == b"keep unrelated file"
+
+    result = registry.execute("create_phaser_game", args)
+    assert result["ok"]
+    assert len(result["result"]["files"]) == 5
+    assert all((tmp_path / name).is_file() for name in result["result"]["files"])
+    assert not list(target.rglob(".pixelforge-write-*"))

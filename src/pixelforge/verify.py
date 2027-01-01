@@ -175,6 +175,45 @@ def _check_html_entrypoint(index: Path, *, is_phaser: bool) -> dict[str, Any]:
     )
 
 
+_STARTER_IMPORTS = b"import Phaser from 'phaser';\nimport './style.css';\n"
+
+
+def _missing_starter_stylesheet(entrypoint: Path) -> bool:
+    """Recognize the generated import prelude, not arbitrary JavaScript dependencies."""
+    # Keep the source read local and bounded. Like the HTML check, do not
+    # inspect symlinked entrypoints or try to resolve arbitrary imports.
+    if entrypoint.parent.is_symlink():
+        return False
+    try:
+        if not stat.S_ISREG(entrypoint.lstat().st_mode):
+            return False
+        flags = (
+            os.O_RDONLY | getattr(os, "O_BINARY", 0)
+            | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        )
+        fd = os.open(entrypoint, flags)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return False
+            # Allow a UTF-8 BOM and CRLF (including on Windows-generated files).
+            prefix = os.read(fd, len(_STARTER_IMPORTS) + 5)
+        finally:
+            os.close(fd)
+    except OSError:
+        # Without a readable prelude we cannot identify the generated starter.
+        return False
+    prefix = prefix.removeprefix(b"\xef\xbb\xbf").replace(b"\r\n", b"\n")
+    if not prefix.startswith(_STARTER_IMPORTS):
+        return False
+
+    try:
+        # Only inspect metadata, like the existing main.js entrypoint check.
+        # A symlink to a regular file is valid; a broken link or directory isn't.
+        return not stat.S_ISREG(entrypoint.with_name("style.css").stat().st_mode)
+    except OSError:
+        return True
+
+
 def _check_lockfile(root: Path) -> tuple[dict[str, Any], str | None]:
     found_empty = False
     for name in ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"):
@@ -208,9 +247,16 @@ def _reject_non_json_number(token: str) -> NoReturn:
     raise _NonJsonNumber(token)
 
 
+def _raise_walk_error(error: OSError) -> NoReturn:
+    # os.walk otherwise suppresses directory enumeration errors by default.
+    raise error
+
+
 def _project_files(root: Path) -> Iterator[Path]:
     """Count project files but do not descend into npm's installed dependencies."""
-    for directory, subdirectories, filenames in os.walk(root, topdown=True, followlinks=False):
+    for directory, subdirectories, filenames in os.walk(
+        root, topdown=True, onerror=_raise_walk_error, followlinks=False
+    ):
         if "node_modules" in subdirectories:
             subdirectories.remove("node_modules")
         for name in filenames:
@@ -231,13 +277,20 @@ def verify_project(root: Path) -> VerificationResult:
             ("Choose an existing project directory.",),
         )
 
-    for file_count, _ in enumerate(_project_files(root), start=1):
-        if file_count > MAX_FILE_COUNT:
-            return VerificationResult(
-                False, "unknown",
-                (_check("file_count", False, f"Project exceeds {MAX_FILE_COUNT} files."),),
-                ("Verification stopped before deeper inspection.",),
-            )
+    try:
+        for file_count, _ in enumerate(_project_files(root), start=1):
+            if file_count > MAX_FILE_COUNT:
+                return VerificationResult(
+                    False, "unknown",
+                    (_check("file_count", False, f"Project exceeds {MAX_FILE_COUNT} files."),),
+                    ("Verification stopped before deeper inspection.",),
+                )
+    except OSError:
+        return VerificationResult(
+            False, "unknown",
+            (_check("file_count", False, "Could not count all project files."),),
+            ("Verification stopped before deeper inspection.",),
+        )
 
     package_path = root / "package.json"
     if not package_path.is_file():
@@ -336,6 +389,11 @@ def verify_project(root: Path) -> VerificationResult:
         checks.append(_check("entrypoint", False, "src/main.js is missing."))
     elif entry_stat.st_size == 0:
         checks.append(_check("entrypoint", False, "src/main.js is empty. Restore the game entrypoint."))
+    elif is_phaser and _missing_starter_stylesheet(entrypoint):
+        checks.append(_check(
+            "entrypoint", False,
+            "Generated src/main.js imports src/style.css, but it does not refer to a regular file.",
+        ))
     else:
         checks.append(_check("entrypoint", True, "src/main.js exists."))
 

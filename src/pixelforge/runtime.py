@@ -185,11 +185,12 @@ class AgentRuntime:
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
+        # Evidence belongs to this attempt, including early validation failures.
+        if self.review_evidence is not None:
+            self.review_evidence.reset()
         max_steps = self.max_steps
         if not valid_agent_steps(max_steps):
             raise ValueError("max_steps must be between 1 and 32.")
-        if self.review_evidence is not None:
-            self.review_evidence.reset()
         validate_user_prompt(prompt)
         if system_prompt is not None and not isinstance(system_prompt, str):
             raise TypeError("System prompt must be text.")
@@ -208,7 +209,8 @@ class AgentRuntime:
         total_result_bytes = 0
 
         for step in range(1, max_steps + 1):
-            reply = self.provider.complete(messages, self.tools.schemas())
+            schemas = self.tools.schemas()
+            reply = self.provider.complete(messages, schemas)
             if not isinstance(reply, ModelReply):
                 raise MalformedModelReply("Provider returned an invalid response object.")
             validate_completion_finish_reason(reply.finish_reason)
@@ -216,6 +218,10 @@ class AgentRuntime:
                 raise MalformedModelReply("Provider returned malformed message content or tool calls.")
             if _utf8_size(reply.content, "Model response content is not valid UTF-8.") > MAX_MODEL_CONTENT_BYTES:
                 raise RuntimeError("Model response content exceeded the 128 KiB safety limit.")
+            # An explicit tool turn cannot complete a tool-enabled run if
+            # the provider omitted every declared call.
+            if schemas and reply.finish_reason == "tool_calls" and not reply.tool_calls:
+                raise RuntimeError("Model reported tool calls but returned none.")
 
             self._trace(
                 {

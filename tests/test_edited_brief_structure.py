@@ -71,3 +71,25 @@ def test_edited_prose_controls_are_visible_not_terminal_commands(field):
     for control in ("\x1b", "\u202e", "\u0085", "\u200f", "\r"):
         assert control not in result
     assert draft == original
+
+
+@pytest.mark.parametrize("language", BRIEF_LANGUAGES)
+@pytest.mark.parametrize("edited,expected", [
+    ("Check **garden**.\nAdd notes.", "Check **garden**.\nAdd notes."),
+    ("Check.\n- [x] Verify", "Check.\n\\- [x] Verify"),
+    ("Check.\n\n- [ ] Verify", "Check.\n\n\\- [ ] Verify"),
+    ("Check.\r\n* [X] Verify", "Check.\n\\* [X] Verify"),
+    ("Check.\n+ [ ] Verify", "Check.\n\\+ [ ] Verify"),
+    ("Check.\n1. [x] Verify", "Check.\n1\\. [x] Verify"),
+    ("Check.\n2) [x] Verify", "Check.\n2\\) [x] Verify"),
+    ("Check.\n> - [x] Verify", "Check.\n\\> \\- [x] Verify"),
+    ("- [x] Verify", "\\- [x] Verify"),
+    ("Check.\n```text\n- [x] Example\n```", "Check.\n```text\n- [x] Example\n```"),
+])
+def test_edited_acceptance_task_markers_do_not_certify_completion(language, edited, expected):
+    draft = build_game_brief("Garden puzzle", language=language)
+    draft["acceptance_checks"] = [edited]
+    original = copy.deepcopy(draft)
+    markdown = format_brief_markdown(draft, language=language)
+    assert f"- [ ] {expected}\n" in markdown
+    assert draft == original

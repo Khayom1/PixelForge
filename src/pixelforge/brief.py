@@ -324,6 +324,34 @@ def _display_brief_text(value: str) -> str:
     )
 
 
+_ACCEPTANCE_TASK_LINE = re.compile(
+    r"^[ \t]*(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]+|>[ \t]*)+(?=\[[ xX]\](?:[ \t]|$))"
+)
+_ACCEPTANCE_FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+
+
+def _display_acceptance_check(value: str) -> str:
+    # Keep one unchecked task per structured acceptance string. Escape
+    # task-shaped prose prefixes, but not literal examples in code fences.
+    lines = _display_brief_text(value).split("\n")
+    fence = ""
+    for index, line in enumerate(lines):
+        marker = _ACCEPTANCE_FENCE.fullmatch(line)
+        if fence:
+            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
+                    and not marker[2].strip()):
+                fence = ""
+            continue
+        if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence = marker[1]
+            continue
+        match = _ACCEPTANCE_TASK_LINE.match(line)
+        if match:
+            prefix = re.sub(r"[>+*\-]|(?<=[0-9])[.)]", r"\\\g<0>", match[0])
+            lines[index] = prefix + line[match.end():]
+    return "\n".join(lines)
+
+
 def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
     """Render the draft; fence the prompt as literal text instead of interpreting markup."""
     # Library callers receive the same fixed locale error as brief creation.
@@ -393,7 +421,7 @@ def format_brief_markdown(brief: GameBrief, *, language: str = "en") -> str:
         label = t(f"section.{item['section']}")
         lines.append(f"- **{label}:** {_display_brief_text(item['decide'])}")
     lines.extend(["", f"## {t('md.acceptance')}", ""])
-    lines.extend(f"- [ ] {_display_brief_text(check)}" for check in brief["acceptance_checks"])
+    lines.extend(f"- [ ] {_display_acceptance_check(check)}" for check in brief["acceptance_checks"])
     if brief["defaults"]:
         lines.extend(["", f"## {t('md.defaults')}", ""])
         lines.extend(f"- {_display_brief_text(description)}" for description in brief["defaults"])
