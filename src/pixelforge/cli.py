@@ -684,6 +684,8 @@ def main() -> None:
             validate_user_prompt(prompt)
             _require_model_reply_stream("ask")
 
+        if args.command == "diagnose":
+            _require_model_reply_stream("diagnose")
         settings = Settings.from_env()
         if args.command == "diagnose":
             settings.validate_for_capability_discovery()
@@ -694,7 +696,7 @@ def main() -> None:
                 settings.timeout_seconds,
             )
             capabilities = provider.discover_capabilities()
-            print(json.dumps({
+            _write_model_reply("diagnose", json.dumps({
                 "endpoint": capabilities.endpoint,
                 "models": capabilities.models,
                 "chat_completions": capabilities.chat_completions,
@@ -705,6 +707,9 @@ def main() -> None:
 
         if args.read_only and not args.workspace.strip():
             raise ValueError("Choose an existing workspace directory for --read-only.")
+        # Shared Settings admission rejects a malformed or insecure
+        # credential before any workspace creation. Preserve the existing
+        # read-only workspace validation before provider construction.
         settings.validate_for_model_use()
         workspace = Workspace(args.workspace, create=not args.read_only)
         provider = OpenAICompatibleProvider(
@@ -734,7 +739,12 @@ def main() -> None:
         _fixed_output_diagnostic("PixelForge error: Model returned malformed response metadata.")
         raise SystemExit(1) from None
     except (ValueError, RuntimeError, ProviderError, OSError) as exc:
-        print(f"PixelForge error: {exc}", file=sys.stderr)
+        if args.command in ("ask", "diagnose") or (args.command == "plan" and not args.preview):
+            # A missing/failed stderr must not redirect a model-command
+            # error into a machine-readable stdout response.
+            _fixed_output_diagnostic(f"PixelForge error: {exc}")
+        else:
+            print(f"PixelForge error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
 
 

@@ -4,15 +4,234 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import re
 import shutil
 import string
 from collections.abc import Callable
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import dataclass, replace
 from typing import Any
 
 from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace, WorkspaceError
+
+# Match the runtime's outer call budget; direct registry callers need it too.
+MAX_TOOL_ARGUMENT_BYTES = 64 * 1024
+MAX_TOOL_ARGUMENT_DEPTH = 64
+
+# These are shape-validation bounds, not replacements for the runtime's
+# serialized per-result and aggregate byte budgets.
+_MAX_RESULT_DEPTH = 64
+_MAX_RESULT_NODES = 256 * 1024
+_MAX_RESULT_TEXT_CHARS = 1024 * 1024
+_MAX_RESULT_INTEGER_BITS = 16_384
+_MAX_ERROR_BYTES = 4 * 1024
+_INVALID_RESULT = "Tool operation returned an invalid result."
+_TOOL_IO_ERROR = "Tool operation could not be completed safely."
+
+
+class _ToolArgumentError(ValueError):
+    """A fixed model-facing argument error, independent of untrusted input."""
+
+
+class _ToolResultError(ValueError):
+    """An unusable result must not be sent to the model as successful data."""
+
+
+def _validate_result(result: Any) -> None:
+    """Validate a bounded ordinary JSON result without serializing or reshaping it."""
+    if type(result) is not dict:
+        raise _ToolResultError(_INVALID_RESULT)
+
+    nodes = 0
+    text_chars = 0
+    ancestors: set[int] = set()
+
+    def use_text_chars(count: int) -> None:
+        nonlocal text_chars
+        text_chars += count
+        if text_chars > _MAX_RESULT_TEXT_CHARS:
+            raise _ToolResultError(_INVALID_RESULT)
+
+    def visit(value: Any, depth: int) -> None:
+        nonlocal nodes
+        nodes += 1
+        if nodes > _MAX_RESULT_NODES or depth > _MAX_RESULT_DEPTH:
+            raise _ToolResultError(_INVALID_RESULT)
+        kind = type(value)
+        if kind is str:
+            use_text_chars(len(value))
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError:
+                raise _ToolResultError(_INVALID_RESULT) from None
+        elif kind is int:
+            bits = value.bit_length()
+            if bits > _MAX_RESULT_INTEGER_BITS:
+                raise _ToolResultError(_INVALID_RESULT)
+            # Bound total decimal conversion work too. The multiplier is a
+            # conservative upper approximation of log10(2).
+            use_text_chars((bits * 30103) // 100000 + 1 + (value < 0))
+            try:
+                str(value)
+            except ValueError:
+                # Python's configurable integer-to-decimal limit may be lower.
+                raise _ToolResultError(_INVALID_RESULT) from None
+        elif kind is float:
+            if not math.isfinite(value):
+                raise _ToolResultError(_INVALID_RESULT)
+        elif value is None or kind is bool:
+            return
+        elif kind in (dict, list, tuple):
+            identity = id(value)
+            if identity in ancestors:
+                raise _ToolResultError(_INVALID_RESULT)
+            ancestors.add(identity)
+            try:
+                if kind is dict:
+                    for key, item in value.items():
+                        if type(key) is not str:
+                            # JSON would coerce non-string keys, potentially
+                            # creating duplicate member names.
+                            raise _ToolResultError(_INVALID_RESULT)
+                        visit(key, depth + 1)
+                        visit(item, depth + 1)
+                else:
+                    for item in value:
+                        visit(item, depth + 1)
+            finally:
+                ancestors.remove(identity)
+        else:
+            raise _ToolResultError(_INVALID_RESULT)
+
+    visit(result, 1)
+
+
+def _safe_handler_error(exc: Exception) -> str:
+    """Preserve ordinary trusted guidance, but never emit unusable error text."""
+    try:
+        message = str(exc)
+        if (
+            message and len(message) <= _MAX_ERROR_BYTES
+            and len(message.encode("utf-8")) <= _MAX_ERROR_BYTES
+        ):
+            return message
+    except Exception:  # noqa: BLE001 -- custom exception rendering is an extension boundary.
+        # Do not log unusable exception content into the model-facing channel.
+        return _TOOL_IO_ERROR
+    return _TOOL_IO_ERROR
+
+
+def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _ToolArgumentError("Tool arguments contain duplicate JSON members.")
+        result[key] = value
+    return result
+
+
+def _invalid_number(_value: str) -> Any:
+    raise _ToolArgumentError("Tool arguments contain a non-finite JSON number.")
+
+
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        _invalid_number(value)
+    return number
+
+
+def _validate_argument_tree(args: dict[str, Any]) -> None:
+    # JSON escape sequences can decode to invalid Unicode scalar values even
+    # when the original JSON text is valid UTF-8. Check both keys and values.
+    pending: list[tuple[Any, int]] = [(args, 1)]
+    while pending:
+        value, depth = pending.pop()
+        if depth > MAX_TOOL_ARGUMENT_DEPTH:
+            raise _ToolArgumentError("Tool arguments exceed the JSON nesting limit.")
+        if isinstance(value, dict):
+            pending.extend((key, depth + 1) for key in value)
+            pending.extend((item, depth + 1) for item in value.values())
+        elif isinstance(value, list):
+            pending.extend((item, depth + 1) for item in value)
+        elif isinstance(value, str):
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError:
+                raise _ToolArgumentError("Tool arguments contain invalid Unicode text.") from None
+
+
+def _decode_arguments(raw_arguments: str) -> dict[str, Any]:
+    if not isinstance(raw_arguments, str):
+        raise _ToolArgumentError("Tool arguments must be a JSON string.")
+    # A code point requires at least one byte. Avoid allocating a second
+    # unbounded copy before measuring any multibyte input.
+    if len(raw_arguments) > MAX_TOOL_ARGUMENT_BYTES:
+        raise _ToolArgumentError("Tool arguments exceed the 64 KiB limit.")
+    try:
+        if len(raw_arguments.encode("utf-8")) > MAX_TOOL_ARGUMENT_BYTES:
+            raise _ToolArgumentError("Tool arguments exceed the 64 KiB limit.")
+    except UnicodeEncodeError:
+        raise _ToolArgumentError("Tool arguments must be valid UTF-8.") from None
+    try:
+        args = json.loads(
+            raw_arguments or "{}",
+            object_pairs_hook=_unique_members,
+            parse_constant=_invalid_number,
+            parse_float=_finite_float,
+        )
+    except _ToolArgumentError:
+        raise
+    except RecursionError:
+        raise _ToolArgumentError("Tool arguments exceed the JSON nesting limit.") from None
+    except (ValueError, TypeError, OverflowError):
+        raise _ToolArgumentError("Tool arguments are not valid JSON.") from None
+    if not isinstance(args, dict):
+        raise _ToolArgumentError("Arguments must be a JSON object.")
+    _validate_argument_tree(args)
+    return args
+
+
+def _matches_json_type(value: Any, declared: str) -> bool:
+    if declared == "number":
+        return type(value) in {int, float}
+    json_types = {
+        "string": str, "integer": int, "boolean": bool,
+        "object": dict, "array": list, "null": type(None),
+    }
+    expected = json_types.get(declared)
+    return expected is None or type(value) is expected
+
+
+def _validate_declared_arguments(args: dict[str, Any], schema: dict[str, Any]) -> None:
+    """Enforce the top-level contract used by the registered project tools."""
+    properties = schema.get("properties", {})
+    for key in schema.get("required", []):
+        if key not in args:
+            raise _ToolArgumentError(f"Missing required argument: {key}.")
+    if schema.get("additionalProperties") is False and any(key not in properties for key in args):
+        raise _ToolArgumentError("Tool arguments contain undeclared fields.")
+    for key, value in args.items():
+        property_schema = properties.get(key, {})
+        if property_schema is False:
+            raise _ToolArgumentError(f"{key} is not an allowed argument.")
+        declared = property_schema.get("type") if isinstance(property_schema, dict) else None
+        if isinstance(declared, str) and not _matches_json_type(value, declared):
+            if declared == "string":
+                raise _ToolArgumentError(f"{key} must be text.")
+            raise _ToolArgumentError(f"{key} has the wrong argument type.")
+
+
+def _valid_tool_name(name: Any) -> bool:
+    if not isinstance(name, str) or not name or len(name) > 128:
+        return False
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,7 +247,7 @@ class Tool:
             "function": {
                 "name": self.name,
                 "description": self.description,
-                "parameters": self.parameters,
+                "parameters": deepcopy(self.parameters),
             },
         }
 
@@ -40,26 +259,40 @@ class ToolRegistry:
     def register(self, tool: Tool) -> None:
         if tool.name in self._tools:
             raise ValueError(f"Duplicate tool: {tool.name}")
-        self._tools[tool.name] = tool
+        # A provider receives schemas as mutable JSON objects. Neither its
+        # changes nor mutations of the caller's Tool may change admission.
+        self._tools[tool.name] = replace(tool, parameters=deepcopy(tool.parameters))
 
     def schemas(self) -> list[dict[str, Any]]:
         return [tool.schema() for tool in self._tools.values()]
 
     def trace_name(self, name: str) -> str:
         """Keep registered identifiers, never persist arbitrary model-supplied names."""
-        return name if name in self._tools else "other_requests"
+        return name if _valid_tool_name(name) and name in self._tools else "other_requests"
 
     def execute(self, name: str, raw_arguments: str) -> dict[str, Any]:
+        if not _valid_tool_name(name):
+            return {"ok": False, "error": "Tool name is invalid."}
         tool = self._tools.get(name)
         if tool is None:
             return {"ok": False, "error": f"Unknown tool: {name}"}
         try:
-            args = json.loads(raw_arguments or "{}")
-            if not isinstance(args, dict):
-                raise TypeError("Arguments must be a JSON object.")
-            return {"ok": True, "result": tool.handler(args)}
-        except (json.JSONDecodeError, ValueError, TypeError, WorkspaceError, OSError) as exc:
+            args = _decode_arguments(raw_arguments)
+            _validate_declared_arguments(args, tool.parameters)
+        except _ToolArgumentError as exc:
             return {"ok": False, "error": str(exc)}
+        try:
+            result = tool.handler(args)
+        except (OSError, UnicodeError):
+            # Native failures can contain absolute filenames or malformed text.
+            return {"ok": False, "error": _TOOL_IO_ERROR}
+        except (ValueError, TypeError, WorkspaceError) as exc:
+            return {"ok": False, "error": _safe_handler_error(exc)}
+        try:
+            _validate_result(result)
+        except (_ToolResultError, RuntimeError):
+            return {"ok": False, "error": _INVALID_RESULT}
+        return {"ok": True, "result": result}
 
 
 def required_string(args: dict[str, Any], key: str) -> str:
@@ -393,13 +626,39 @@ canvas { display: block; max-width: 100%; max-height: 100%; }
     return {"project": slug, "files": written, "engine": "Phaser 3"}
 
 
+def _list_model_files(workspace: Workspace, args: dict[str, Any]) -> dict[str, Any]:
+    directory = required_string(args, "directory") if "directory" in args else "."
+    files, truncated = workspace.list_model_files(directory)
+    if (
+        type(files) is not list or type(truncated) is not bool
+        or any(type(path) is not str for path in files)
+    ):
+        raise WorkspaceError("Project file listing is invalid.")
+    for path in files:
+        try:
+            path.encode("utf-8")
+        except UnicodeEncodeError:
+            # POSIX names may contain undecodable bytes. Do not claim an empty
+            # or partial listing, or forward the invalid name to the model.
+            raise WorkspaceError(
+                "Project listing contains a filename that is not valid UTF-8 text."
+            ) from None
+    result: dict[str, Any] = {"files": files}
+    if truncated:
+        result["truncated"] = True
+    return result
+
+
 def build_review_registry(workspace: Workspace) -> ToolRegistry:
     """Allow only the existing guarded listing and text-reading operations."""
     registry = ToolRegistry()
     registry.register(Tool(
-        "list_project_files", "List relative file paths in the current project.",
-        {"type": "object", "properties": {}, "additionalProperties": False},
-        lambda _args: {"files": workspace.list_files()},
+        "list_project_files",
+        "List up to 200 workspace-relative file paths, optionally within a directory. "
+        "If truncated is true or the scan limit is reached, narrow the directory.",
+        {"type": "object", "properties": {"directory": {"type": "string"}},
+         "additionalProperties": False},
+        lambda args: _list_model_files(workspace, args),
     ))
     registry.register(Tool(
         "read_text_file", "Read a UTF-8 text file in the current project.",

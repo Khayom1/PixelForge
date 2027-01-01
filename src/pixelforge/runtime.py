@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import stat
 import time
 import uuid
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -24,6 +26,115 @@ MAX_TOOL_CALLS_PER_RUN = 32
 MAX_TOOL_ARGUMENT_BYTES = 64 * 1024
 MAX_TOOL_RESULT_BYTES = 256 * 1024
 MAX_TOTAL_RESULT_BYTES = 1024 * 1024
+MAX_TOOL_RESULT_DEPTH = 64
+MAX_TOOL_RESULT_INTEGER_BITS = 16384
+
+_INVALID_RESULT = "Tool operation returned an invalid result."
+_EXECUTION_FAILED = "Tool operation could not be completed safely."
+_OMITTED_RESULT = "Tool result omitted because the run output budget was exceeded."
+_FALLBACK_BYTES = max(
+    len(json.dumps({"ok": False, "error": message}).encode("utf-8"))
+    for message in (_INVALID_RESULT, _EXECUTION_FAILED, _OMITTED_RESULT)
+)
+
+
+class _InvalidToolResult(ValueError):
+    pass
+
+
+class _ToolResultTooLarge(ValueError):
+    pass
+
+
+def _error_result(message: str) -> tuple[str, int, bool]:
+    encoded = json.dumps({"ok": False, "error": message})
+    return encoded, len(encoded.encode("utf-8")), False
+
+
+def _validate_tool_result(result: Any, limit: int) -> bool:
+    """Check the outer envelope and bound work before strict JSON encoding.
+
+    The registry validates built-in tool results too. This guard owns the
+    runtime's separate protocol boundary, including injected registries.
+    Count a lower bound on serialized bytes and repeated references so a
+    large or shared value cannot require unbounded encoding.
+    """
+    if type(result) is not dict or len(result) != 2:
+        raise _InvalidToolResult
+    if any(type(key) is not str for key in result):
+        raise _InvalidToolResult
+    success = result.get("ok")
+    if type(success) is not bool:
+        raise _InvalidToolResult
+    if success:
+        if "result" not in result or type(result["result"]) is not dict:
+            raise _InvalidToolResult
+    elif "error" not in result or type(result["error"]) is not str or not result["error"]:
+        raise _InvalidToolResult
+
+    remaining = limit
+    ancestors: set[int] = set()
+
+    def charge(size: int) -> None:
+        nonlocal remaining
+        remaining -= size
+        if remaining < 0:
+            raise _ToolResultTooLarge
+
+    def visit(value: Any, depth: int) -> None:
+        if depth > MAX_TOOL_RESULT_DEPTH:
+            raise _InvalidToolResult
+        kind = type(value)
+        if kind is str:
+            if len(value) + 2 > remaining:
+                raise _ToolResultTooLarge
+            charge(len(value.encode("utf-8")) + 2)
+        elif kind is int:
+            if value.bit_length() > MAX_TOOL_RESULT_INTEGER_BITS:
+                raise _InvalidToolResult
+            charge(1)
+        elif kind is float:
+            if not math.isfinite(value):
+                raise _InvalidToolResult
+            charge(1)
+        elif value is None or kind is bool:
+            charge(1)
+        elif kind in (dict, list, tuple):
+            charge(2)
+            identity = id(value)
+            if identity in ancestors:
+                raise _InvalidToolResult
+            ancestors.add(identity)
+            try:
+                if kind is dict:
+                    for key, child in value.items():
+                        if type(key) is not str:
+                            raise _InvalidToolResult
+                        visit(key, depth + 1)
+                        visit(child, depth + 1)
+                else:
+                    for child in value:
+                        visit(child, depth + 1)
+            finally:
+                ancestors.remove(identity)
+        else:
+            raise _InvalidToolResult
+
+    # Count the handler payload root at depth one, not the outer result envelope.
+    visit(result, 0)
+    return success
+
+
+def _encode_tool_result(result: Any, limit: int) -> tuple[str, int, bool]:
+    success = _validate_tool_result(result, limit)
+    chunks = []
+    size = 0
+    for chunk in json.JSONEncoder(ensure_ascii=False, allow_nan=False).iterencode(result):
+        size += len(chunk.encode("utf-8"))
+        if size > limit:
+            raise _ToolResultTooLarge
+        chunks.append(chunk)
+    return "".join(chunks), size, success
 
 
 def _utf8_size(text: str, message: str) -> int:
@@ -179,17 +290,18 @@ class AgentRuntime:
         if not name or len(name) > 128:
             raise ValueError("Model returned a tool call with an invalid name.")
         if not isinstance(arguments, str):
-            raise MalformedModelReply(f"Tool arguments for {name} must be a JSON string.")
+            raise MalformedModelReply("Tool arguments must be a JSON string.")
         if _utf8_size(arguments, "Model returned tool arguments that are not valid UTF-8.") > MAX_TOOL_ARGUMENT_BYTES:
-            raise ValueError(f"Tool arguments for {name} exceed the 64 KiB limit.")
+            raise ValueError("Tool arguments exceed the 64 KiB limit.")
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
+        # Evidence belongs to this attempt, including early validation failures.
+        if self.review_evidence is not None:
+            self.review_evidence.reset()
         max_steps = self.max_steps
         if not valid_agent_steps(max_steps):
             raise ValueError("max_steps must be between 1 and 32.")
-        if self.review_evidence is not None:
-            self.review_evidence.reset()
         validate_user_prompt(prompt)
         if system_prompt is not None and not isinstance(system_prompt, str):
             raise TypeError("System prompt must be text.")
@@ -206,9 +318,12 @@ class AgentRuntime:
         ]
         total_tool_calls = 0
         total_result_bytes = 0
+        seen_call_ids: set[str] = set()
 
         for step in range(1, max_steps + 1):
-            reply = self.provider.complete(messages, self.tools.schemas())
+            schemas = self.tools.schemas()
+            # Providers may mutate their request; the runtime owns its history.
+            reply = self.provider.complete(deepcopy(messages), schemas)
             if not isinstance(reply, ModelReply):
                 raise MalformedModelReply("Provider returned an invalid response object.")
             validate_completion_finish_reason(reply.finish_reason)
@@ -216,6 +331,15 @@ class AgentRuntime:
                 raise MalformedModelReply("Provider returned malformed message content or tool calls.")
             if _utf8_size(reply.content, "Model response content is not valid UTF-8.") > MAX_MODEL_CONTENT_BYTES:
                 raise RuntimeError("Model response content exceeded the 128 KiB safety limit.")
+            # An explicit tool turn cannot complete a tool-enabled run if
+            # the provider omitted every declared call.
+            if (
+                schemas and reply.finish_reason in ("tool_calls", "function_call")
+                and not reply.tool_calls
+            ):
+                raise RuntimeError("Model reported tool calls but returned none.")
+            if reply.finish_reason == "stop" and reply.tool_calls:
+                raise RuntimeError("Model reported a final stop but also returned tool calls.")
 
             self._trace(
                 {
@@ -243,40 +367,56 @@ class AgentRuntime:
 
             validated = [self._validated_call(call) for call in reply.tool_calls]
             call_ids = [call_id for call_id, _, _ in validated]
-            if len(set(call_ids)) != len(call_ids):
+            if len(set(call_ids)) != len(call_ids) or seen_call_ids.intersection(call_ids):
                 raise ValueError("Model returned duplicate tool-call IDs.")
+            # Admit a complete batch before any action. Reserve a fixed
+            # correlation result for each call even if every tool body fails
+            # serialization or exceeds its remaining per-run byte budget.
+            if (
+                MAX_TOOL_RESULT_BYTES < _FALLBACK_BYTES
+                or MAX_TOTAL_RESULT_BYTES - total_result_bytes < len(validated) * _FALLBACK_BYTES
+            ):
+                raise RuntimeError("Agent reached the run output budget before starting a tool batch.")
+            seen_call_ids.update(call_ids)
 
             messages.append(
                 {
                     "role": "assistant",
                     "content": reply.content or None,
-                    "tool_calls": reply.tool_calls,
+                    "tool_calls": [
+                        {
+                            "id": call_id,
+                            "type": "function",
+                            "function": {"name": name, "arguments": arguments},
+                        }
+                        for call_id, name, arguments in validated
+                    ],
                 }
             )
-            for call_id, name, arguments in validated:
-                result = self.tools.execute(name, arguments)
-                encoded_result = json.dumps(result, ensure_ascii=False)
-                result_size = len(encoded_result.encode("utf-8"))
-                remaining = MAX_TOTAL_RESULT_BYTES - total_result_bytes
-                omitted = result_size > MAX_TOOL_RESULT_BYTES or result_size > remaining
-                if omitted:
-                    result = {
-                        "ok": False,
-                        "error": "Tool result omitted because the run output budget was exceeded.",
-                    }
-                    encoded_result = json.dumps(result)
-                    result_size = len(encoded_result)
+            for position, (call_id, name, arguments) in enumerate(validated):
+                limit = min(
+                    MAX_TOOL_RESULT_BYTES,
+                    MAX_TOTAL_RESULT_BYTES - total_result_bytes
+                    - (len(validated) - position - 1) * _FALLBACK_BYTES,
+                )
+                omitted = False
+                try:
+                    result = self.tools.execute(name, arguments)
+                except Exception:  # noqa: BLE001 - injected tool execution boundary
+                    # A tool might have acted before failing; no automatic
+                    # retry or rollback is implied by this safe envelope.
+                    # Interrupts and other BaseExceptions still propagate.
+                    encoded_result, result_size, success = _error_result(_EXECUTION_FAILED)
+                else:
+                    try:
+                        encoded_result, result_size, success = _encode_tool_result(result, limit)
+                    except _ToolResultTooLarge:
+                        omitted = True
+                        encoded_result, result_size, success = _error_result(_OMITTED_RESULT)
+                    except (TypeError, ValueError, OverflowError, RecursionError):
+                        encoded_result, result_size, success = _error_result(_INVALID_RESULT)
                 total_result_bytes += result_size
                 total_tool_calls += 1
-                self._trace(
-                    {
-                        "run_id": run_id,
-                        "step": step,
-                        "event": "tool_result",
-                        "tool": self.tools.trace_name(name),
-                        "ok": result.get("ok", False),
-                    }
-                )
                 messages.append(
                     {
                         "role": "tool",
@@ -286,6 +426,15 @@ class AgentRuntime:
                     }
                 )
                 if self.review_evidence is not None:
-                    self.review_evidence.record(name, success=result.get("ok") is True, omitted=omitted)
+                    self.review_evidence.record(name, success=success, omitted=omitted)
+                self._trace(
+                    {
+                        "run_id": run_id,
+                        "step": step,
+                        "event": "tool_result",
+                        "tool": self.tools.trace_name(name),
+                        "ok": success,
+                    }
+                )
 
         raise RuntimeError(f"Agent reached the configured limit of {max_steps} steps.")

@@ -66,6 +66,25 @@ for the Python-only checks.
 CI tests Python 3.11–3.13 and builds a real Phaser project.
 
 
+## Bounded project-manifest verification
+
+The read-only `pixelforge verify` gate admits a regular local
+`package.json` through the guarded workspace reader. The 256,000-byte
+limit is enforced during the read, not only by a preliminary size
+inspection. Final symlinks and hard-linked manifest files are refused;
+observed identity, size or modification-metadata changes stop verification.
+These are bounded observations, not an atomic snapshot of a project under
+concurrent external editing.
+
+The manifest profile accepts strict UTF-8 JSON (including one optional
+leading UTF-8 BOM), with a maximum nesting depth of 64, 50,000 structural
+tokens outside quoted strings and 128 characters per numeric token.
+Duplicate object member names, including equivalent escaped names,
+non-finite numbers, out-of-range floating-point exponents and isolated
+Unicode surrogate escapes fail with fixed manifest diagnostics. The gate
+does not execute scripts, install dependencies, contact a provider, or
+claim an npm/browser/runtime or complete asset validation result.
+
 ## Multilingual prompt acceptance
 
 The versioned [prompt acceptance corpus](../tests/fixtures/prompt-acceptance-corpus.json)

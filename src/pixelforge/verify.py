@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import stat
@@ -12,9 +13,15 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, NoReturn
 
+from pixelforge.workspace import Workspace, WorkspaceError
+
 MAX_MANIFEST_BYTES = 256_000
 MAX_HTML_BYTES = 1 << 20
 MAX_FILE_COUNT = 2_000
+MAX_MANIFEST_DEPTH = 64
+MAX_MANIFEST_STRUCTURE_TOKENS = 50_000
+MAX_MANIFEST_NUMBER_CHARS = 128
+_MANIFEST_SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,10 +104,34 @@ class _ModuleEntryParser(HTMLParser):
 _SIMPLE_SRC_MODULE = re.compile(r"(?:/|\./)?(src/[A-Za-z0-9_-][A-Za-z0-9_.-]*)")
 
 
-def _missing_local_module(root: Path, sources: list[str]) -> str | None:
-    """Check normal starter-style references without resolving URLs or following symlinks."""
-    if (root / "src").is_symlink():
-        return None
+def _local_file_metadata(workspace: Workspace, relative: str) -> os.stat_result:
+    """Observe a selected local path without following a final or parent link.
+
+    The descriptor backend reuses the existing Workspace parent traversal.
+    The portable fallback uses its ordinary no-link lexical/path guard and
+    lstat; it is not a race-proof filesystem snapshot.
+    """
+    try:
+        path = workspace.resolve(relative)
+    except RuntimeError:
+        # Path.resolve on some supported Python versions uses RuntimeError
+        # for symlink loops. Never return its native/path-bearing message.
+        raise WorkspaceError("File could not be resolved safely.") from None
+    if not workspace._supports_descriptor_paths():
+        return path.lstat()
+    parent, name = workspace._open_parent_directory(relative, create=False)
+    try:
+        return os.stat(name, dir_fd=parent, follow_symlinks=False)
+    finally:
+        os.close(parent)
+
+
+def _is_local_regular(metadata: os.stat_result) -> bool:
+    return stat.S_ISREG(metadata.st_mode) and metadata.st_nlink == 1
+
+
+def _missing_local_module(workspace: Workspace, sources: list[str]) -> str | None:
+    """Check simple local module targets without resolving URLs or reading scripts."""
     for source in dict.fromkeys(sources):
         path = re.split(r"[?#]", source, maxsplit=1)[0]
         match = _SIMPLE_SRC_MODULE.fullmatch(path)
@@ -108,25 +139,38 @@ def _missing_local_module(root: Path, sources: list[str]) -> str | None:
             continue
         local = match[1]
         try:
-            mode = (root / local).lstat().st_mode
-        except (FileNotFoundError, NotADirectoryError):
-            return local
-        except OSError:
-            # Permissions or platform-specific path handling can make this inconclusive.
-            continue
-        if not (stat.S_ISREG(mode) or stat.S_ISLNK(mode)):
+            metadata = _local_file_metadata(workspace, local)
+            if not _is_local_regular(metadata):
+                return local
+        except (WorkspaceError, OSError):
+            # A missing, linked or uninspectable simple local target is not
+            # evidence of a safe local file. Keep only the relative name from
+            # the explicitly selected, guarded HTML (never the link target).
             return local
     return None
 
 
-def _check_html_entrypoint(index: Path, *, is_phaser: bool) -> dict[str, Any]:
+def _check_html_entrypoint(workspace: Workspace, *, is_phaser: bool) -> dict[str, Any]:
+    """Read only the bounded, explicitly selected local HTML source."""
     try:
-        with index.open("rb") as source:
-            data = source.read(MAX_HTML_BYTES + 1)
-        if len(data) > MAX_HTML_BYTES:
+        before = _local_file_metadata(workspace, "index.html")
+        if not _is_local_regular(before):
+            return _check("html_entry", False, "index.html must be a regular local file, not a link.")
+        if before.st_size > MAX_HTML_BYTES:
             return _check("html_entry", False, "index.html exceeds the verification size limit.")
-        html = data.decode("utf-8")
-    except (OSError, UnicodeDecodeError):
+        html = workspace.read_text("index.html", max_bytes=MAX_HTML_BYTES)
+        after = _local_file_metadata(workspace, "index.html")
+        if not _same_manifest_observation(before, after):
+            return _check("html_entry", False, "index.html changed during verification.")
+    except WorkspaceError as error:
+        # Use fixed diagnostics; Workspace failures are not source text or
+        # evidence of module declarations outside the selected project.
+        if str(error) == "File exceeds the read limit.":
+            return _check("html_entry", False, "index.html exceeds the verification size limit.")
+        if str(error) == "Only UTF-8 text files are supported.":
+            return _check("html_entry", False, "index.html could not be read as UTF-8.")
+        return _check("html_entry", False, "index.html could not be inspected as a regular local file.")
+    except (OSError, UnicodeDecodeError, RuntimeError):
         return _check("html_entry", False, "index.html could not be read as UTF-8.")
 
     parser = _ModuleEntryParser()
@@ -137,7 +181,7 @@ def _check_html_entrypoint(index: Path, *, is_phaser: bool) -> dict[str, Any]:
         # Older stdlib parsers can raise on malformed markup declarations.
         return _check("html_entry", False, "index.html could not be parsed.")
     if is_phaser and not parser.has_base_href:
-        missing = _missing_local_module(index.parent, parser.module_sources)
+        missing = _missing_local_module(workspace, parser.module_sources)
         if missing is not None:
             return _check(
                 "html_entry", False,
@@ -184,6 +228,103 @@ def _reject_non_json_number(token: str) -> NoReturn:
     raise _NonJsonNumber(token)
 
 
+class _ManifestLimit(ValueError):
+    """The bounded manifest profile rejected excessive decoding complexity."""
+
+
+class _DuplicateManifestName(ValueError):
+    """A JSON object contains ambiguous member names."""
+
+
+class _ManifestNumber(ValueError):
+    """A manifest number is outside the finite verification range."""
+
+
+class _ManifestUnicode(ValueError):
+    """A decoded JSON string contains an isolated surrogate."""
+
+
+def _manifest_shape(text: str) -> None:
+    """Bound JSON nesting/structure before allocating a decoded object tree.
+
+    Syntax and error locations still belong to the strict JSON decoder.
+    Punctuation inside escaped strings does not count as structure.
+    """
+    depth = tokens = 0
+    in_string = escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "{[":
+            depth += 1
+            tokens += 1
+        elif char in "}]":
+            depth = max(0, depth - 1)
+        elif char in ",:":
+            tokens += 1
+        if depth > MAX_MANIFEST_DEPTH or tokens > MAX_MANIFEST_STRUCTURE_TOKENS:
+            raise _ManifestLimit
+
+
+def _unique_manifest_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for name, value in pairs:
+        if name in result:
+            raise _DuplicateManifestName
+        result[name] = value
+    return result
+
+
+def _manifest_integer(token: str) -> int:
+    if len(token) > MAX_MANIFEST_NUMBER_CHARS:
+        raise _ManifestLimit
+    return int(token)
+
+
+def _manifest_float(token: str) -> float:
+    if len(token) > MAX_MANIFEST_NUMBER_CHARS:
+        raise _ManifestLimit
+    result = float(token)
+    if not math.isfinite(result):
+        raise _ManifestNumber
+    return result
+
+
+def _check_manifest_unicode(value: Any) -> None:
+    # UTF-8 decoding does not reject a JSON escape for a lone surrogate.
+    # Bound this iterative traversal by the prechecked structural budget.
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            for key, child in item.items():
+                if _MANIFEST_SURROGATE.search(key):
+                    raise _ManifestUnicode
+                pending.append(child)
+        elif isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, str) and _MANIFEST_SURROGATE.search(item):
+            raise _ManifestUnicode
+
+
+def _same_manifest_observation(before: os.stat_result, after: os.stat_result) -> bool:
+    return (
+        stat.S_ISREG(after.st_mode) and after.st_nlink == 1
+        and os.path.samestat(before, after)
+        and before.st_size == after.st_size
+        and before.st_mtime_ns == after.st_mtime_ns
+        and before.st_ctime_ns == after.st_ctime_ns
+    )
+
+
 def _project_files(root: Path) -> Iterator[Path]:
     """Count project files but do not descend into npm's installed dependencies."""
     for directory, subdirectories, filenames in os.walk(root, topdown=True, followlinks=False):
@@ -216,22 +357,52 @@ def verify_project(root: Path) -> VerificationResult:
             )
 
     package_path = root / "package.json"
-    if not package_path.is_file():
+    try:
+        observed_manifest = package_path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
         checks.append(_check("package_json", False, "package.json is missing."))
         diagnostics.append("Only JavaScript projects with package.json are currently recognized.")
         return VerificationResult(False, "unknown", tuple(checks), tuple(diagnostics))
-
-    if package_path.stat().st_size > MAX_MANIFEST_BYTES:
+    except OSError:
+        checks.append(_check("package_json", False, "Could not read package.json."))
+        return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
+    if not stat.S_ISREG(observed_manifest.st_mode) or observed_manifest.st_nlink != 1:
+        checks.append(_check("package_json", False, "package.json must be a regular local file, not a link."))
+        return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
+    if observed_manifest.st_size > MAX_MANIFEST_BYTES:
         checks.append(_check("package_json_size", False, "package.json exceeds the safety limit."))
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
     manifest_error = None
+    manifest_check = "package_json"
     try:
-        # npm accepts a UTF-8 BOM written by some editors. Ignore only the initial marker.
-        manifest = json.loads(
-            package_path.read_text(encoding="utf-8-sig"),
-            parse_constant=_reject_non_json_number,
-        )
+        # Reuse the guarded, byte-bounded workspace reader, including its
+        # no-follow/regular-file checks. A preliminary stat is not a read cap.
+        text = Workspace(root, create=False).read_text("package.json", max_bytes=MAX_MANIFEST_BYTES)
+        if not _same_manifest_observation(observed_manifest, package_path.lstat()):
+            manifest_error = "package.json changed during verification."
+        else:
+            # npm accepts an initial UTF-8 BOM. Ignore only the first marker.
+            text = text.removeprefix("\ufeff")
+            _manifest_shape(text)
+            manifest = json.loads(
+                text,
+                parse_constant=_reject_non_json_number,
+                parse_int=_manifest_integer,
+                parse_float=_manifest_float,
+                object_pairs_hook=_unique_manifest_object,
+            )
+            _check_manifest_unicode(manifest)
+    except WorkspaceError as error:
+        # Preserve existing public verifier vocabulary; do not echo a path
+        # or exception detail from the reader.
+        if str(error) == "File exceeds the read limit.":
+            manifest_check = "package_json_size"
+            manifest_error = "package.json exceeds the safety limit."
+        elif str(error) == "Only UTF-8 text files are supported.":
+            manifest_error = "package.json is not valid UTF-8."
+        else:
+            manifest_error = "Could not read package.json."
     except OSError:
         manifest_error = "Could not read package.json."
     except UnicodeDecodeError:
@@ -243,9 +414,17 @@ def verify_project(root: Path) -> VerificationResult:
             f"package.json contains {error}, which is not a JSON number. "
             "Use a finite number or null."
         )
+    except _DuplicateManifestName:
+        manifest_error = "package.json contains duplicate JSON member names."
+    except _ManifestNumber:
+        manifest_error = "package.json contains a number outside the finite verification range."
+    except _ManifestUnicode:
+        manifest_error = "package.json contains an invalid Unicode string."
+    except (_ManifestLimit, RecursionError, OverflowError, MemoryError):
+        manifest_error = "package.json exceeds the bounded verification complexity limit."
 
     if manifest_error is not None:
-        checks.append(_check("package_json", False, manifest_error))
+        checks.append(_check(manifest_check, False, manifest_error))
         return VerificationResult(False, "javascript", tuple(checks), tuple(diagnostics))
 
     is_object = isinstance(manifest, dict)
@@ -303,27 +482,46 @@ def verify_project(root: Path) -> VerificationResult:
         else "Declare a non-empty build script in package.json.",
     ))
 
-    entrypoint = root / "src" / "main.js"
+    workspace = Workspace(root, create=False)
     try:
-        entry_stat = entrypoint.stat()
+        entry_stat = _local_file_metadata(workspace, "src/main.js")
     except (FileNotFoundError, NotADirectoryError):
-        entry_stat = None
-    if entry_stat is None or not stat.S_ISREG(entry_stat.st_mode):
         checks.append(_check("entrypoint", False, "src/main.js is missing."))
-    elif entry_stat.st_size == 0:
-        checks.append(_check("entrypoint", False, "src/main.js is empty. Restore the game entrypoint."))
+    except (WorkspaceError, OSError):
+        checks.append(_check("entrypoint", False, "src/main.js could not be inspected as a regular local file."))
     else:
-        checks.append(_check("entrypoint", True, "src/main.js exists."))
+        if stat.S_ISLNK(entry_stat.st_mode) or (stat.S_ISREG(entry_stat.st_mode) and entry_stat.st_nlink != 1):
+            checks.append(_check("entrypoint", False, "src/main.js must be a regular local file, not a link."))
+        elif not stat.S_ISREG(entry_stat.st_mode):
+            checks.append(_check("entrypoint", False, "src/main.js is missing."))
+        elif entry_stat.st_size == 0:
+            checks.append(_check("entrypoint", False, "src/main.js is empty. Restore the game entrypoint."))
+        else:
+            checks.append(_check("entrypoint", True, "src/main.js exists."))
 
     lockfile_check, lockfile_diagnostic = _check_lockfile(root)
     checks.append(lockfile_check)
     if lockfile_diagnostic:
         diagnostics.append(lockfile_diagnostic)
 
+    # A linked index must be treated as unsafe even for JavaScript
+    # projects, where a genuinely absent HTML entrypoint remains optional.
     index = root / "index.html"
-    if index.is_file():
-        checks.append(_check_html_entrypoint(index, is_phaser=is_phaser))
-    elif is_phaser:
+    missing_index = False
+    try:
+        index_stat = index.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        missing_index = True
+    except OSError:
+        checks.append(_check("html_entry", False, "index.html could not be inspected as a regular local file."))
+    else:
+        if stat.S_ISLNK(index_stat.st_mode):
+            checks.append(_check("html_entry", False, "index.html must be a regular local file, not a link."))
+        elif stat.S_ISREG(index_stat.st_mode):
+            checks.append(_check_html_entrypoint(workspace, is_phaser=is_phaser))
+        else:
+            missing_index = True
+    if missing_index and is_phaser:
         checks.append(_check(
             "html_entry", False,
             "Restore the index.html file with a module script for the Phaser browser entrypoint.",

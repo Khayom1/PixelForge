@@ -8,11 +8,16 @@ import math
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from ipaddress import ip_address
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote_to_bytes
 
-from .config import model_endpoint_error, model_name_error, model_timeout_error
+from .config import (
+    api_key_error,
+    credential_transport_error,
+    model_endpoint_error,
+    model_name_error,
+    model_timeout_error,
+)
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 
@@ -30,7 +35,7 @@ class ModelReply:
 
 @dataclass(frozen=True, slots=True)
 class ProviderCapabilities:
-    """Safe, non-secret capability summary for an OpenAI-compatible endpoint."""
+    """Bounded capability summary; recorded identifiers are not anonymized."""
 
     endpoint: str
     models: bool
@@ -39,15 +44,19 @@ class ProviderCapabilities:
     diagnostics: tuple[str, ...]
 
 
-def _is_loopback_host(host: str | None) -> bool:
-    if not host:
+_CAPABILITY_ENDPOINT_OMITTED = "<endpoint omitted>"
+
+
+def _contains_credential_echo(value: str, api_key: str | None) -> bool:
+    """Detect literal or ordinarily percent-encoded credential text in a display field."""
+    if not api_key or len(value) < len(api_key):
         return False
-    if host.rstrip(".").lower() == "localhost":
+    if api_key in value:
         return True
-    try:
-        return ip_address(host).is_loopback
-    except ValueError:
-        return False
+    # The configured key is validated visible ASCII. A URL or returned ID
+    # may contain its ordinary URI percent spelling; compare bytes without
+    # rewriting any admitted display value. This is not general redaction.
+    return "%" in value and api_key.encode("ascii") in unquote_to_bytes(value)
 
 
 def _reject_json_constant(_constant: str) -> None:
@@ -203,17 +212,40 @@ class OpenAICompatibleProvider:
         self.model = model
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
+        key_error = api_key_error(self.api_key)
+        if key_error is not None:
+            raise ValueError(key_error) from None
         if self.api_key:
             endpoint_error = model_endpoint_error(self.base_url)
             if endpoint_error is not None:
                 raise ValueError(endpoint_error) from None
-            parsed_url = urlsplit(self.base_url)
-            if parsed_url.scheme != "https" and not _is_loopback_host(parsed_url.hostname):
-                raise ValueError(
-                    "API keys require HTTPS; plain HTTP is allowed only for loopback providers."
-                )
+            transport_error = credential_transport_error(self.base_url, self.api_key)
+            if transport_error is not None:
+                raise ValueError(transport_error) from None
 
-    def _request_json(self, path: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
+    def _request_json(
+        self, path: str, method: str = "GET", payload: dict[str, Any] | None = None,
+        *, transport: tuple[str, str | None, float] | None = None,
+    ) -> Any:
+        # Public provider fields can change after construction. Use one
+        # validated endpoint/key/timeout snapshot for request construction
+        # and transport; direct calls still revalidate the current fields.
+        base_url, api_key, timeout = (
+            transport if transport is not None else
+            (self.base_url, self.api_key, self.timeout_seconds)
+        )
+        endpoint_error = model_endpoint_error(base_url)
+        if endpoint_error is not None:
+            raise ProviderError(endpoint_error) from None
+        key_error = api_key_error(api_key)
+        if key_error is not None:
+            raise ProviderError(key_error) from None
+        transport_error = credential_transport_error(base_url, api_key)
+        if transport_error is not None:
+            raise ProviderError(transport_error) from None
+        timeout_error = model_timeout_error(timeout)
+        if timeout_error is not None:
+            raise ProviderError(timeout_error) from None
         headers = {"Accept": "application/json"}
         data = None
         if payload is not None:
@@ -232,20 +264,20 @@ class OpenAICompatibleProvider:
                 raise ProviderError("Provider request payload is not supported JSON.") from None
         try:
             request = urllib.request.Request(
-                f"{self.base_url}{path}",
+                f"{base_url}{path}",
                 data=data,
                 headers=headers,
                 method=method,
             )
-            if self.api_key:
-                request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
+            if api_key:
+                request.add_unredirected_header("Authorization", f"Bearer {api_key}")
         except (TypeError, ValueError):
             # Request construction can fail before urlopen (for example
             # when a direct library caller supplied a URL without a scheme).
             # Native errors can contain the endpoint; keep guidance fixed.
             raise ProviderError("Provider request could not be constructed. Check the endpoint configuration.") from None
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 missing_status = object()
                 status = getattr(response, "status", missing_status)
                 # Some library adapters omit status. Retain that legacy shape,
@@ -323,23 +355,37 @@ class OpenAICompatibleProvider:
         """Probe only documented, read-only OpenAI-compatible endpoints."""
         # Library callers may bypass the CLI's Settings validation. Only
         # the explicitly empty name permits list-only discovery.
-        if self.model != "":
-            error = model_name_error(self.model)
+        base_url, model, api_key, timeout = (
+            self.base_url, self.model, self.api_key, self.timeout_seconds
+        )
+        transport = (base_url, api_key, timeout)
+        if model != "":
+            error = model_name_error(model)
             if error is not None:
                 raise ProviderError(error)
-        endpoint_error = model_endpoint_error(self.base_url)
+        endpoint_error = model_endpoint_error(base_url)
         if endpoint_error is not None:
             raise ProviderError(endpoint_error) from None
-        timeout_error = model_timeout_error(self.timeout_seconds)
+        timeout_error = model_timeout_error(timeout)
         if timeout_error is not None:
             raise ProviderError(timeout_error)
+        key_error = api_key_error(api_key)
+        if key_error is not None:
+            raise ProviderError(key_error) from None
+        transport_error = credential_transport_error(base_url, api_key)
+        if transport_error is not None:
+            raise ProviderError(transport_error) from None
         diagnostics: list[str] = []
+        display_endpoint = base_url
+        if _contains_credential_echo(base_url, api_key):
+            display_endpoint = _CAPABILITY_ENDPOINT_OMITTED
+            diagnostics.append("Configured endpoint display omitted because it contains credential-like text.")
         models_ok = False
         chat_ok = False
         model_ids: tuple[str, ...] = ()
 
         try:
-            data = self._request_json("/models")
+            data = self._request_json("/models", transport=transport)
             if isinstance(data, dict) and data.get("error") is not None:
                 # Do not certify a model list supplied alongside a provider error.
                 diagnostics.append("/models returned an error envelope.")
@@ -358,28 +404,48 @@ class OpenAICompatibleProvider:
                 ids = [item["id"] for item in data["data"]]
                 unique_ids = list(dict.fromkeys(ids))
                 models_ok = True
-                model_ids = tuple(unique_ids[:100])
+                # Shape-valid IDs stay independent from display privacy.
+                # Never rewrite an opaque ID; withhold credential-like
+                # entries before the cap so other exact IDs can still be
+                # selected. A shape-malformed row above still fails all.
+                display_ids = [
+                    identifier for identifier in unique_ids
+                    if not _contains_credential_echo(identifier, api_key)
+                ]
+                model_ids = tuple(display_ids[:100])
                 diagnostics.append(f"/models returned {len(ids)} model id(s).")
                 if len(unique_ids) != len(ids):
                     diagnostics.append(
                         f"/models contained {len(unique_ids)} distinct model id(s); repeated ids omitted."
                     )
-                if len(unique_ids) > len(model_ids):
+                omitted = len(unique_ids) - len(display_ids)
+                if omitted:
+                    diagnostics.append(
+                        f"Model list display omitted {omitted} distinct id(s) containing credential-like text."
+                    )
+                if len(display_ids) > len(model_ids):
                     diagnostics.append("Model list display limited to the first 100 distinct ids.")
         except ProviderError as exc:
             diagnostics.append(f"/models unavailable: {exc}")
 
-        if self.model.strip():
+        if (self.base_url, self.model, self.api_key, self.timeout_seconds) != (
+            base_url, model, api_key, timeout
+        ):
+            # Do not send a follow-up request to newly configured settings,
+            # or attribute a previously recorded list to a different endpoint.
+            diagnostics.append("Provider settings changed during capability discovery; chat probe skipped.")
+        elif model.strip():
             try:
                 # A deliberately tiny request verifies the chat route without exposing content.
                 reply = _parse_chat_reply(self._request_json(
                     "/chat/completions",
                     method="POST",
                     payload={
-                        "model": self.model,
+                        "model": model,
                         "messages": [{"role": "user", "content": "ping"}],
                         "max_tokens": 1,
                     },
+                    transport=transport,
                 ))
                 if reply.tool_calls:
                     raise ProviderError("Bounded chat probe returned unexpected tool calls.")
@@ -401,7 +467,7 @@ class OpenAICompatibleProvider:
             diagnostics.append("Chat probe skipped because no model name is configured.")
 
         return ProviderCapabilities(
-            endpoint=self.base_url,
+            endpoint=display_endpoint,
             models=models_ok,
             chat_completions=chat_ok,
             model_ids=model_ids,
@@ -413,15 +479,19 @@ class OpenAICompatibleProvider:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
     ) -> ModelReply:
-        if isinstance(self.model, str) and not self.model.strip():
+        base_url, model, api_key, timeout = (
+            self.base_url, self.model, self.api_key, self.timeout_seconds
+        )
+        transport = (base_url, api_key, timeout)
+        if isinstance(model, str) and not model.strip():
             raise ProviderError("A model name is required.")
-        error = model_name_error(self.model)
+        error = model_name_error(model)
         if error is not None:
             raise ProviderError(error)
-        endpoint_error = model_endpoint_error(self.base_url)
+        endpoint_error = model_endpoint_error(base_url)
         if endpoint_error is not None:
             raise ProviderError(endpoint_error) from None
-        timeout_error = model_timeout_error(self.timeout_seconds)
+        timeout_error = model_timeout_error(timeout)
         if timeout_error is not None:
             raise ProviderError(timeout_error)
         # Direct callers do not necessarily go through the runtime or
@@ -432,12 +502,12 @@ class OpenAICompatibleProvider:
             raise ProviderError("Provider messages must be a list of objects.") from None
         if not isinstance(tools, list) or any(not isinstance(tool, dict) for tool in tools):
             raise ProviderError("Provider tools must be a list of objects.") from None
-        payload: dict[str, Any] = {"model": self.model, "messages": messages}
+        payload: dict[str, Any] = {"model": model, "messages": messages}
         if tools:
             payload.update({"tools": tools, "tool_choice": "auto"})
         # Completion and capability checks use the same existing bounded
         # transport; only the completion-specific reply policy differs.
-        data = self._request_json("/chat/completions", method="POST", payload=payload)
+        data = self._request_json("/chat/completions", method="POST", payload=payload, transport=transport)
         reply = _parse_chat_reply(data)
         # A known incomplete response must not become a final answer or
         # dispatch even an apparently parseable partial tool call. The

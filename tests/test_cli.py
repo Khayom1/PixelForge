@@ -1342,14 +1342,16 @@ def test_cli_verify_reports_unreadable_manifest_without_exception_text(
 ) -> None:
     manifest = tmp_path / "package.json"
     manifest.write_text("{}", encoding="utf-8")
-    read_text = Path.read_text
+    from pixelforge.workspace import Workspace
 
-    def read_manifest_or_raise(path: Path, *args, **kwargs):
-        if path == manifest.resolve():
+    read_text = Workspace.read_text
+
+    def read_manifest_or_raise(workspace, relative_path, *args, **kwargs):
+        if workspace.root == tmp_path.resolve() and relative_path == "package.json":
             raise OSError("simulated read failure with an internal file path")
-        return read_text(path, *args, **kwargs)
+        return read_text(workspace, relative_path, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "read_text", read_manifest_or_raise)
+    monkeypatch.setattr(Workspace, "read_text", read_manifest_or_raise)
     monkeypatch.setattr(sys, "argv", ["pixelforge", "verify", "--workspace", str(tmp_path)])
 
     with pytest.raises(SystemExit) as error:
