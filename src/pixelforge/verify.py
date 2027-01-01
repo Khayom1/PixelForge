@@ -53,11 +53,29 @@ class _ModuleEntryParser(HTMLParser):
         self.has_base_href = False
         self.module_sources: list[str] = []
         self._template_depth = 0
+        self._plaintext = False
+        self._foreign_roots: list[str] = []
+        self._select_depth = 0
         self._inline_candidate = False
         self._script_has_source = False
         self._source = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._plaintext:
+            return
+        if tag in {"svg", "math"}:
+            self._foreign_roots.append(tag)
+        if tag == "select":
+            self._select_depth += 1
+        if tag == "plaintext" and not self._foreign_roots and not self._select_depth:
+            # HTML's obsolete plaintext element consumes the remainder of the
+            # document as literal text, even if a closing tag appears later.
+            # Older supported HTMLParser versions may still emit tag events.
+            # Do not apply this HTML-only inference inside SVG/MathML: the
+            # static verifier does not implement foreign-content tree building
+            # or the special select insertion modes.
+            self._plaintext = True
+            return
         if tag == "template":
             self._template_depth += 1
         if self._template_depth:
@@ -80,10 +98,16 @@ class _ModuleEntryParser(HTMLParser):
             super().handle_startendtag(tag, attrs)
 
     def handle_data(self, data: str) -> None:
-        if self._inline_candidate and data.strip():
+        if not self._plaintext and self._inline_candidate and data.strip():
             self._script_has_source = True
 
     def handle_endtag(self, tag: str) -> None:
+        if self._plaintext:
+            return
+        if tag in {"svg", "math"} and self._foreign_roots and self._foreign_roots[-1] == tag:
+            self._foreign_roots.pop()
+        if tag == "select" and self._select_depth:
+            self._select_depth -= 1
         if tag == "template" and self._template_depth:
             self._template_depth -= 1
         if tag == "script":
