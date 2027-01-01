@@ -1469,6 +1469,38 @@ def test_cli_verify_requires_nonempty_build_script(
             False, id="text-content",
         ),
         pytest.param(
+            '<plaintext><script type="module" src="/src/main.js"></script>',
+            False, id="plaintext-not-module",
+        ),
+        pytest.param(
+            '<PLAINTEXT>literal</plaintext><script type="module" src="/src/main.js"></script>',
+            False, id="plaintext-closing-tag-does-not-end-text",
+        ),
+        pytest.param(
+            '<plaintext/><script type="module">import "./src/main.js";</script>',
+            False, id="plaintext-self-closing-slash-is-not-end",
+        ),
+        pytest.param(
+            '<script type="module" src="/src/main.js"></script><plaintext>literal',
+            True, id="module-before-plaintext",
+        ),
+        pytest.param(
+            '<!-- <plaintext> --><script type="module" src="/src/main.js"></script>',
+            True, id="plaintext-in-comment",
+        ),
+        pytest.param(
+            '<svg><plaintext/></svg><script type="module" src="/src/main.js"></script>',
+            True, id="foreign-svg-plaintext",
+        ),
+        pytest.param(
+            '<math><plaintext/></math><script type="module" src="/src/main.js"></script>',
+            True, id="foreign-mathml-plaintext",
+        ),
+        pytest.param(
+            '<svg/><plaintext><script type="module" src="/src/main.js"></script>',
+            False, id="self-closing-svg-before-html-plaintext",
+        ),
+        pytest.param(
             '<template><script type="module"></script></template>'
             '<script type="module" src="./bootstrap.js"></script>',
             True, id="module-after-template",
