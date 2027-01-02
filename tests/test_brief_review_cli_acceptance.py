@@ -4,17 +4,16 @@ import copy
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout, redirect_stderr, ExitStack
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from pixelforge import cli
-
 
 PROMPT = "Бозии хурди пикселӣ: тухмҳоро гиред. Се хато даврро тамом кунад.\n`literal`"
 EDIT = "Бо пахши «Бозӣ» ҳисоб ва хатоҳо аз сифр сар шаванд."

@@ -23,7 +23,7 @@ from pixelforge.brief import (
 )
 from pixelforge.brief_i18n import BRIEF_LANGUAGES
 from pixelforge.brief_review import review_briefs
-from pixelforge.brief_review_io import read_review_json
+from pixelforge.brief_review_io import read_review_pair
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.config_text import CONFIG_TEXT_LANGUAGES, render_config_text
@@ -624,8 +624,9 @@ def main() -> None:
 
         if args.command == "brief-review":
             try:
-                base = read_review_json(args.base, workspace_root=args.workspace)
-                edited = read_review_json(args.edited, workspace_root=args.workspace)
+                base, edited = read_review_pair(
+                    args.base, args.edited, workspace_root=args.workspace,
+                )
                 report = review_briefs(base, edited, args.language)
                 # JSON, never interpreted as Markdown; ASCII escaping keeps input
                 # controls and non-ASCII text intact on legacy output streams.

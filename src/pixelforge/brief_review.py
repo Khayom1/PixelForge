@@ -22,8 +22,8 @@ from pixelforge.brief import (
     _validate_numeric_choice,
     build_game_brief,
 )
-from pixelforge.runtime import validate_user_prompt
 from pixelforge.brief_i18n import BRIEF_LANGUAGES
+from pixelforge.runtime import validate_user_prompt
 
 MAX_BRIEF_BYTES = 256 * 1024
 MAX_CHECKLIST_ITEMS = 128

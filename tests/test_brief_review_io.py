@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 
 from pixelforge.brief_review_io import (
-    BriefReviewInputError,
     MAX_REVIEW_JSON_BYTES,
+    BriefReviewInputError,
     read_review_json,
 )
 

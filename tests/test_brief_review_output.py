@@ -34,9 +34,8 @@ class BriefReviewOutputTests(unittest.TestCase):
                 with self.subTest(sink=type(sink).__name__):
                     err = io.StringIO()
                     with patch.object(sys, "argv", argv), patch.object(sys, "stdout", sink), \
-                            patch.object(sys, "stderr", err):
-                        with self.assertRaises(cli._IncompleteOutput) as exc:
-                            cli.main()
+                            patch.object(sys, "stderr", err), self.assertRaises(cli._IncompleteOutput) as exc:
+                        cli.main()
                     self.assertEqual(exc.exception.code, 2)
                     self.assertIn("could not write the complete JSON report", err.getvalue())
                     self.assertNotIn("PRIVATE_REVIEW_PROMPT", err.getvalue())

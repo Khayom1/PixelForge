@@ -34,15 +34,20 @@ Treat the report as JSON, not executable Markdown or HTML.
 
 - Explicit selected files: regular, single-link, guarded existing workspace
   paths; no protected path or outside/symlink traversal; strict UTF-8 JSON
-  objects, duplicate keys refused, maximum 256 KiB per file.
+  objects, duplicate keys refused, maximum 256 KiB per file. Current file and parent
+  identities are rechecked during reading, after parsing, and after both selected
+  files are read. This is not an atomic multi-file snapshot or filesystem lock.
 - Original baseline regenerated exactly with its language and explicit choices;
   stale or tampered structured input is rejected. Review output has fixed
   privacy-preserving failure messages and no partial-success claim on sink error.
 - Focused unittest discovery: `PYTHONPATH=src python -m unittest discover -s tests -p 'test_brief_review*.py' -v`.
-  24/24 methods passed under Python 3.12.16 and 3.13.5, no skips. This includes
+  36/36 methods passed under Python 3.12.16 and 3.13.5, no skips. This includes
   75 language/default regeneration subcases, path/encoding/size/duplicate checks,
   actual module-entry Tajik draft and review, deterministic hashes, explicit
-  additions, no provider, no workspace writes, and failed output sinks.
-- Full existing pytest/Ruff suite was not run because those development tools
-  were unavailable in this recovered environment. No hosted CI, installed
-  package, game build, physical/native platform, merge or release acceptance.
+  additions, no provider, no workspace writes, failed output sinks, and
+  deterministic parent/leaf/in-place rebind and paired-read rejection.
+- Full isolated pytest 9.2.0 suite on Python 3.12.16: 4,026 passed, 137 subtests
+  passed; Python 3.13.5: 4,025 passed, 1 skipped, 137 subtests passed. Network
+  audit guard enabled. Ruff 0.17.8 passed all source and tests. No hosted CI,
+  installed package, game build, physical/native platform, merge or release
+  acceptance. This optional candidate remains separate from the critical release.
