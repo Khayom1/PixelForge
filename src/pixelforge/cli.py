@@ -22,6 +22,8 @@ from pixelforge.brief import (
     read_brief_input,
 )
 from pixelforge.brief_i18n import BRIEF_LANGUAGES
+from pixelforge.brief_review import review_briefs
+from pixelforge.brief_review_io import read_review_json
 from pixelforge.command_guide import GUIDE_LANGUAGES, render_command_guide
 from pixelforge.config import Settings, check_model_setup
 from pixelforge.config_text import CONFIG_TEXT_LANGUAGES, render_config_text
@@ -207,6 +209,20 @@ def build_parser() -> argparse.ArgumentParser:
         "ja Japanese (default: en). "
         "CLI arguments and errors stay English.",
     )
+
+    review = sub.add_parser(
+        "brief-review",
+        help="Compare an explicitly edited offline brief with its original JSON draft.",
+        description="Read only the two selected local JSON files (up to 256 KiB each), "
+        "check the original generated draft and compare explicit prose edits. Prints a "
+        "JSON report to stdout; no file writes, model requests, or gameplay verification.",
+    )
+    review.add_argument("--workspace", required=True, type=_explicit_workspace,
+                        help="Existing directory containing the selected JSON files")
+    review.add_argument("--base", required=True, help="Original brief JSON, relative to workspace")
+    review.add_argument("--edited", required=True, help="Edited brief JSON, relative to workspace")
+    review.add_argument("--language", "--lang", choices=BRIEF_LANGUAGES, required=True,
+                        help="Language used to generate the original brief")
 
     inspect = sub.add_parser(
         "inspect",
@@ -604,6 +620,32 @@ def main() -> None:
                     raise SystemExit(2) from None
             else:
                 print(json.dumps(draft, indent=2))
+            return
+
+        if args.command == "brief-review":
+            try:
+                base = read_review_json(args.base, workspace_root=args.workspace)
+                edited = read_review_json(args.edited, workspace_root=args.workspace)
+                report = review_briefs(base, edited, args.language)
+                # JSON, never interpreted as Markdown; ASCII escaping keeps input
+                # controls and non-ASCII text intact on legacy output streams.
+                payload = json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False) + "\n"
+            except (ValueError, RuntimeError, OSError, TypeError, RecursionError):
+                _fixed_output_diagnostic(
+                    "PixelForge brief-review: selected draft inputs are invalid or unsafe; "
+                    "use the original generated JSON and an explicit prose-only edit."
+                )
+                raise SystemExit(2) from None
+            try:
+                stream = sys.stdout
+                if stream is None or stream.write(payload) != len(payload):
+                    raise OSError("incomplete review write")
+                stream.flush()
+            except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+                _fixed_output_diagnostic(
+                    "PixelForge brief-review: could not write the complete JSON report to stdout."
+                )
+                raise _IncompleteOutput(2) from None
             return
 
         if args.command == "check-config":
