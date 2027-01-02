@@ -165,7 +165,14 @@ for explicitly mock-only evidence.
 
 ### 4. Generate, verify, and play a starter
 
-Scaffolding does not require a model. From the PixelForge checkout:
+Scaffolding does not require a model. The create-only starter publication
+requires a Linux environment with descriptor-relative filesystem operations
+and native no-replace directory publication. Unsupported environments fail
+closed, rather than fall back to a weaker publication operation. Native
+Windows/macOS compatibility is not established for this reviewed path. See
+[scaffold publication and recovery](docs/SCAFFOLD_PUBLICATION.md).
+
+From the PixelForge checkout:
 
 ```bash
 pixelforge init --engine phaser --name "Star Runner" --output ./star-runner

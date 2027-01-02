@@ -5,10 +5,11 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from ipaddress import IPv6Address, ip_address
 from math import isfinite
 from unicodedata import category
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 
 def model_name_error(model: object) -> str | None:
@@ -35,6 +36,65 @@ def valid_agent_steps(steps: object) -> bool:
     return type(steps) is int and 1 <= steps <= 32
 
 
+def _valid_endpoint_authority(parsed: SplitResult) -> bool:
+    """Check literal host and optional port before urllib can decode the authority.
+
+    The HTTP request adapter unquotes the netloc. Encoded hostname delimiters
+    could otherwise turn into a different or malformed request host after
+    urlsplit validation. A properly encoded IPv6 scope separator is the only
+    authority escape retained; encoded path bytes remain independent.
+    """
+    authority = parsed.netloc
+    if authority.startswith("["):
+        closing = authority.find("]")
+        if closing < 2:
+            return False
+        literal, suffix = authority[1:closing], authority[closing + 1:]
+        if suffix and (not suffix.startswith(":") or not re.fullmatch(r"[0-9]+", suffix[1:])):
+            return False
+        # The URI spelling of an IPv6 zone separator is %25. Permit a
+        # nonempty unreserved zone identifier, not additional encoded
+        # delimiters/controls or an empty decoded zone.
+        if "%" in literal:
+            address, separator, zone = literal.partition("%25")
+            if not separator or "%" in address or not re.fullmatch(r"[A-Za-z0-9_.~-]+", zone):
+                return False
+        else:
+            address = literal
+        try:
+            IPv6Address(address)
+        except ValueError:
+            return False
+        return True
+
+    # Unbracketed hosts must not contain bracketed literals or more than
+    # one colon. An explicitly supplied port must contain ASCII digits;
+    # the existing parsed.port validation handles its numeric bounds.
+    if "[" in authority or "]" in authority:
+        return False
+    if ":" in authority:
+        host, port = authority.rsplit(":", 1)
+        if ":" in host or not re.fullmatch(r"[0-9]+", port):
+            return False
+    else:
+        host = authority
+    if not host or "%" in host or any(category(char) == "Cf" for char in host):
+        return False
+    # Test the same standard-library IDNA encoding used by HTTP hostname
+    # transport without changing the user's configured URL. DNS-style
+    # hostnames, IDNs, IP literals and local underscore aliases remain valid;
+    # authority separators and invisible format characters do not.
+    try:
+        ascii_host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        return False
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", ascii_host):
+        return False
+    labels = ascii_host.removesuffix(".")
+    return bool(labels and len(labels) <= 253
+                and all(label and len(label) <= 63 for label in labels.split(".")))
+
+
 def model_endpoint_error(base_url: object) -> str | None:
     """Return fixed endpoint guidance before configuration or provider transport."""
     try:
@@ -59,6 +119,7 @@ def model_endpoint_error(base_url: object) -> str | None:
             and parsed.password is None
             and not parsed.query
             and not parsed.fragment
+            and _valid_endpoint_authority(parsed)
         )
     except (ValueError, TypeError):
         valid_url = False
@@ -84,11 +145,54 @@ def model_endpoint_error(base_url: object) -> str | None:
     return None
 
 
+MAX_API_KEY_LENGTH = 8192
+
+
+def api_key_error(api_key: object) -> str | None:
+    """Validate the shape of an opaque bearer credential, not its authenticity."""
+    # An omitted or explicitly empty key preserves anonymous/local use.
+    if api_key is None or (type(api_key) is str and api_key == ""):
+        return None
+    if (type(api_key) is not str or len(api_key) > MAX_API_KEY_LENGTH
+            or any(not 33 <= ord(char) <= 126 for char in api_key)):
+        return (
+            "PIXELFORGE_API_KEY must be a visible ASCII token without whitespace or "
+            f"control characters, at most {MAX_API_KEY_LENGTH} characters."
+        )
+    return None
+
+
+def _is_loopback_host(host: str | None) -> bool:
+    if not host:
+        return False
+    if host.rstrip(".").lower() == "localhost":
+        return True
+    try:
+        return ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def is_loopback_endpoint(base_url: str) -> bool:
+    """Use the existing lexical loopback policy on an already validated endpoint."""
+    return _is_loopback_host(urlsplit(base_url).hostname)
+
+
+def credential_transport_error(base_url: str, api_key: str | None) -> str | None:
+    """Apply the existing HTTPS/loopback rule to an already validated endpoint/key."""
+    if not api_key:
+        return None
+    parsed = urlsplit(base_url)
+    if parsed.scheme != "https" and not _is_loopback_host(parsed.hostname):
+        return "API keys require HTTPS; plain HTTP is allowed only for loopback providers."
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
-    base_url: str = "https://api.openai.com/v1"
+    base_url: str = field(default="https://api.openai.com/v1", repr=False)
     model: str = ""
-    api_key: str | None = None
+    api_key: str | None = field(default=None, repr=False)
     timeout_seconds: float = 60.0
     max_agent_steps: int = 8
 
@@ -121,7 +225,9 @@ class Settings:
         if error is not None:
             raise ValueError(error[1])
 
-    def _model_setting_errors(self, *, require_model: bool = True) -> Iterator[tuple[str, str]]:
+    def _model_setting_errors(
+        self, *, require_model: bool = True, check_credentials: bool = True,
+    ) -> Iterator[tuple[str, str]]:
         if self.model == "" and not require_model:
             pass  # The existing diagnostic skips its chat probe without a model.
         else:
@@ -131,6 +237,14 @@ class Settings:
         endpoint_error = model_endpoint_error(self.base_url)
         if endpoint_error is not None:
             yield "PIXELFORGE_BASE_URL", endpoint_error
+        if check_credentials:
+            key_error = api_key_error(self.api_key)
+            if key_error is not None:
+                yield "PIXELFORGE_API_KEY", key_error
+            elif endpoint_error is None:
+                transport_error = credential_transport_error(self.base_url, self.api_key)
+                if transport_error is not None:
+                    yield "PIXELFORGE_API_KEY", transport_error
         # Direct callers do not pass through the environment string parser.
         # Reject booleans, non-numeric types and fractional step counts.
         # Check the range before isfinite to avoid overflowing a huge integer.
@@ -163,7 +277,8 @@ def check_model_setup() -> dict[str, object]:
         timeout_seconds=timeout,
         max_agent_steps=steps,
     )
-    errors = dict(settings._model_setting_errors())
+    # The offline command deliberately does not read or validate credentials.
+    errors = dict(settings._model_setting_errors(check_credentials=False))
     if configured_steps is None:
         errors["PIXELFORGE_MAX_STEPS"] = "PIXELFORGE_MAX_STEPS must be an integer."
 

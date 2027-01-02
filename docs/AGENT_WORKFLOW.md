@@ -698,7 +698,10 @@ this route, see [the multilingual plan acceptance test](DEVELOPMENT.md#model-ass
 
 ## 3. Ask for a written brief before implementation
 
-Create a clean project or use a copy of an existing one. For example:
+Create a clean project or use a copy of an existing one. New starter creation
+requires a supported Linux descriptor-relative filesystem and native no-replace
+publication; unsupported environments fail without an overwrite fallback. It is
+not a game build. See [scaffold publication](SCAFFOLD_PUBLICATION.md). For example:
 
 ```sh
 pixelforge init --engine phaser --name "Seed Catcher" --output ./seed-catcher

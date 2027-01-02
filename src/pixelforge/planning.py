@@ -402,6 +402,10 @@ def generate_game_plan(provider: Provider, prompt: str) -> str:
     # content, or tooling is ever dispatched by this command.
     if reply.tool_calls:
         raise ProviderError("Planning response contained an unexpected tool call; no tools were run.")
+    # A tool-turn finish cannot certify a text-only plan, even when the
+    # compatible provider omitted the associated tool-call objects.
+    if reply.finish_reason in ("tool_calls", "function_call"):
+        raise ProviderError("Planning response reported a tool-call finish; no tools were run.")
     if not reply.content.strip():
         raise ProviderError("Provider returned an empty planning reply.")
     try:

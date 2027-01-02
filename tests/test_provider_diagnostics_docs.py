@@ -658,8 +658,6 @@ def test_invalid_unicode_probe_diagnostic_keeps_model_list_independent(monkeypat
 
 
 def test_documented_direct_completion_validation_stops_partial_replies(tmp_path):
-    import inspect
-
     import pytest
 
     from pixelforge.planning import generate_game_plan
@@ -681,8 +679,7 @@ def test_documented_direct_completion_validation_stops_partial_replies(tmp_path)
         "No new requests, tool permissions or rollback",
     ):
         assert phrase in section
-    if "validate_completion_finish_reason" not in inspect.getsource(AgentRuntime.run):
-        pytest.skip("Direct-provider completion check is verified after integration.")
+    # Exercise the public runtime behavior even when validation lives in an owned helper.
     for reason, expected in (
         ("length", "output length limit reached."),
         ("content_filter", "content was filtered."),

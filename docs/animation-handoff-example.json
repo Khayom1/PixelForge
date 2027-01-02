@@ -1,0 +1,59 @@
+{
+  "schema": "pixelforge.animation-handoff.v1",
+  "assets": [
+    {
+      "id": "player",
+      "source": {"kind": "original", "permission_confirmed": null},
+      "sheet": {"width": 48, "height": 16},
+      "frames": [
+        {
+          "id": "idle_a",
+          "rect": {"x": 0, "y": 0, "width": 16, "height": 16},
+          "anchor": {"x": 8, "y": 16},
+          "collision": {"kind": "box", "x": 2, "y": 4, "width": 12, "height": 12}
+        },
+        {
+          "id": "idle_b",
+          "rect": {"x": 16, "y": 0, "width": 16, "height": 16},
+          "anchor": {"x": 8, "y": 16},
+          "collision": {"kind": "box", "x": 2, "y": 4, "width": 12, "height": 12}
+        },
+        {
+          "id": "action_a",
+          "rect": {"x": 32, "y": 0, "width": 16, "height": 16},
+          "anchor": {"x": 8, "y": 16},
+          "collision": {"kind": "box", "x": 2, "y": 4, "width": 12, "height": 12}
+        }
+      ],
+      "clips": [
+        {
+          "id": "idle",
+          "frames": ["idle_a", "idle_b"],
+          "timing": {"kind": "fps", "value": 12},
+          "playback": "loop",
+          "completion": "none",
+          "anchor_policy": "stable",
+          "collision_policy": "stable",
+          "restart": "on_state_enter",
+          "interruption": "not_applicable"
+        },
+        {
+          "id": "action",
+          "frames": ["idle_b", "action_a", "idle_a"],
+          "timing": {"kind": "durations_ms", "values": [70, 95, 70]},
+          "playback": "once",
+          "completion": "transition",
+          "anchor_policy": "stable",
+          "collision_policy": "stable",
+          "restart": "explicit_only",
+          "interruption": "cancel_completion"
+        }
+      ],
+      "transitions": [
+        {"from": "idle", "to": "action", "trigger": "input"},
+        {"from": "action", "to": "idle", "trigger": "completion"},
+        {"from": "action", "to": "idle", "trigger": "interrupt"}
+      ]
+    }
+  ]
+}

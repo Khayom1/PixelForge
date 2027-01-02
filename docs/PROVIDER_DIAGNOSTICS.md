@@ -5,7 +5,9 @@
 Start with `pixelforge check-config` when checking local setup. It is
 offline and does not authenticate a model. The optional `pixelforge diagnose`
 command sends real requests to the configured endpoint and may incur charges.
-Run it only when you intend to contact that provider.
+Run it only when you intend to contact that provider. See
+[provider credential admission](PROVIDER_CREDENTIAL_ADMISSION.md) for local
+key-shape, secure-transport and output-recovery checks before a request.
 
 ## Recover from invalid local settings without a request
 
@@ -114,9 +116,9 @@ request construction. Do not run a provider command just to verify syntax.
 
 | Field | What it records |
 | --- | --- |
-| `endpoint` | The configured base URL. Inspect it privately; do not publish a URL containing private details. |
+| `endpoint` | The configured base URL, or a fixed omission indicator if it contains the configured credential-like text. Inspect it privately; do not publish a URL containing private details. |
 | `models` | Whether the model-list response met the source revision's validation rules. |
-| `model_ids` | Up to 100 recorded IDs from that response, not proof of availability for your credentials or task. |
+| `model_ids` | Up to 100 recorded IDs eligible for display (distinct, excluding credential-like values), not proof of availability for your credentials or task. |
 | `chat_completions` | Whether the bounded chat probe accepted a response under the source revision's validation rules. |
 | `diagnostics` | Local explanatory messages about the two independent checks. |
 
@@ -125,7 +127,10 @@ An empty, well-formed list is valid but advertises no IDs. A malformed
 list returns `models: false` and an empty `model_ids` list; it does not
 certify the valid-looking subset or repeat malformed payload values.
 Older revisions may accept a list with invalid entries. A count larger
-than 100 describes the list, not the number of IDs shown.
+than 100 describes the list, not the number of IDs shown. A supporting revision also
+withholds endpoint or model-ID fields containing credential-like text; see
+[capability display privacy](PROVIDER_CAPABILITY_PRIVACY.md) for the precise
+limits and interpretation of omitted identifiers.
 
 ### Understand repeated IDs and the display limit
 

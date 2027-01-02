@@ -1,6 +1,6 @@
 import json
-from pathlib import Path
 
+from pixelforge import scaffold_publish
 from pixelforge.tools import build_registry
 from pixelforge.workspace import Workspace, WorkspaceError
 
@@ -83,22 +83,24 @@ def test_scaffold_refuses_to_overwrite_existing_project(tmp_path) -> None:
     assert not (existing / "src").exists()
 
 
-def test_scaffold_rolls_back_partial_generation(tmp_path, monkeypatch) -> None:
-    original_write = Workspace.write_text
+def test_scaffold_failed_generation_never_publishes_partial_target(tmp_path, monkeypatch) -> None:
+    original_write = scaffold_publish._write_stage_file
 
-    def fail_on_entrypoint(self, relative_path, content, max_bytes=256_000):
-        if Path(relative_path).name == "main.js":
-            raise WorkspaceError("simulated write failure")
-        return original_write(self, relative_path, content, max_bytes)
+    def fail_on_entrypoint(parent, name, content):
+        if name == "main.js":
+            raise WorkspaceError("simulated private write failure")
+        return original_write(parent, name, content)
 
-    monkeypatch.setattr(Workspace, "write_text", fail_on_entrypoint)
+    monkeypatch.setattr(scaffold_publish, "_write_stage_file", fail_on_entrypoint)
     result = build_registry(Workspace(tmp_path)).execute(
         "create_phaser_game",
         json.dumps({"name": "Incomplete", "directory": "incomplete-game"}),
     )
 
     assert not result["ok"]
-    assert "simulated write failure" in result["error"]
+    assert "No project was published" in result["error"]
+    assert "Private staging may remain" in result["error"]
+    assert "simulated private" not in result["error"]
     assert not (tmp_path / "incomplete-game").exists()
 
 def test_phaser_scaffold_uses_requested_title_as_a_readable_heading(tmp_path) -> None:
