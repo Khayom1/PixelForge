@@ -7,6 +7,7 @@ licenses, or certify a full PNG/image engine implementation.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -295,6 +296,34 @@ def _same_file(before: os.stat_result, after: os.stat_result) -> bool:
     )
 
 
+def _recheck_selected_binding(
+    root: Path, parts: tuple[str, ...], admitted_parent: int,
+    observed_file: os.stat_result, prefix: str,
+) -> None:
+    """Check the observed path still reaches the admitted parent and file.
+
+    A stable descriptor can outlive a renamed/replaced ancestor. Rewalk the
+    original selected name using the same no-follow directory chain, then
+    compare identities without opening any replacement payload. This detects
+    observed drift; it cannot make the filesystem an atomic snapshot.
+    """
+    try:
+        with _owned_fd(_open_project_parent(root, parts[:-1])) as named_parent:
+            if not os.path.samestat(os.fstat(admitted_parent), os.fstat(named_parent)):
+                _fail(f"{prefix}_changed")
+            named = os.stat(parts[-1], dir_fd=named_parent, follow_symlinks=False)
+            if not _same_file(observed_file, named):
+                _fail(f"{prefix}_changed")
+    except OSError as error:
+        # This is a previously admitted path: disappearance or a non-directory
+        # / symlink substitution during its observation is drift, not a new
+        # ordinary missing-input verdict. Other native I/O faults remain
+        # unverified read failures in the caller's existing taxonomy.
+        if isinstance(error, (FileNotFoundError, NotADirectoryError)) or error.errno == errno.ELOOP:
+            _fail(f"{prefix}_changed")
+        raise
+
+
 def _read_selected(
     workspace: Workspace,
     relative: str,
@@ -340,13 +369,17 @@ def _read_selected(
                     raw.extend(block)
                     remaining -= len(block)
                 after = os.fstat(fd)
-                named = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
+                try:
+                    named = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
+                except (FileNotFoundError, NotADirectoryError):
+                    _fail(f"{prefix}_changed")
                 if (
                     len(raw) != before.st_size
                     or not _same_file(current, after)
                     or not _same_file(after, named)
                 ):
                     _fail(f"{prefix}_changed")
+                _recheck_selected_binding(workspace.root, parts, parent, after, prefix)
                 return bytes(raw)
     except AssetIntegrityError:
         raise

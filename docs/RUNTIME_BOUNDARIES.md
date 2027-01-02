@@ -22,6 +22,25 @@ final-stop response containing calls, or an explicit tool-turn finish
 with no calls while tools are advertised, is rejected. Omitted finish
 metadata remains compatible; incomplete response reasons are still rejected.
 
+An `AgentRuntime` admits one in-process attempt at a time, including a
+reentrant callback or overlapping thread. If callers deliberately share one
+`ReviewEvidence`, only one attempt can own those counters at a time, even
+across distinct runtime instances. An overlap raises the fixed
+`AgentAttemptInProgress` error before resetting evidence, requesting a model,
+starting a tool or writing a trace for the rejected attempt. The currently
+active attempt continues with the evidence object captured when it started.
+Public evidence mutation (`reset`, `record`, `mark_final_reply`) is rejected
+while that evidence is owned; `as_dict()` remains available as a detached
+snapshot. After a sequential attempt is admitted, evidence resets as before,
+including ordinary early validation failures. Completion, failure or ordinary
+interruption releases the ownership so a caller may deliberately start a new
+attempt.
+
+These guards are not a cross-process lock, a transaction, a lock over the
+workspace or provider, or a guarantee against process termination or arbitrary
+asynchronous interruption at every instruction. Separate runtime instances
+with independent evidence are not prevented from running at the same time.
+
 ## Tool results and limits
 
 An injected registry follows the same result envelope as the built-in
@@ -57,6 +76,29 @@ do not assert that the provider received every result. A logging
 failure can stop a run after an action and after its result was prepared.
 Do not rerun a write operation blindly or interpret a partial counter
 as proof that no other action was attempted.
+
+### Trace failure and safe recovery
+
+The compact JSONL event schema remains unchanged. Each prepared trace
+record is encoded before opening a trace target and uses one application-level
+append request. The existing regular-file, single-link and supported no-follow
+checks remain in place. A short write is a failed record, not a successful
+trace append. Encoding, open, write and close failures raise fixed
+`TraceFailure` categories (`trace_encode_failed`, `trace_open_failed`,
+`trace_write_failed`, `trace_close_failed`) instead of reflecting underlying
+OS error strings or selected paths in the normal CLI diagnostic.
+
+The runtime keeps explicit ownership of the native file descriptor, including
+parent-directory transfer and cleanup. On failure it makes a single cleanup
+close attempt without retrying a descriptor number that may already have been
+released; an ordinary cleanup error does not replace the primary failure or
+interruption. A failed append may leave no record, a partial line, or a complete
+line whose close failed. This is not an atomic or crash-durable transaction,
+and no cross-process trace serialization is promised. The runtime does not
+retry the action or append a guessed remainder. Inspect the actual selected
+workspace and trace state before choosing a fresh trace or deliberately issuing
+another request. Counters record prepared results, not delivery guarantees, and
+a failed final model-response trace does not mark a final reply.
 
 The runtime's fixed validation and exceptional failure messages do not
 include arbitrary model-supplied names, arguments, invalid result data

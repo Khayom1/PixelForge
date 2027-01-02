@@ -10,12 +10,13 @@ import time
 import uuid
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Protocol
+from threading import Lock
+from typing import Any, ClassVar, Protocol
 
 from pixelforge.config import valid_agent_steps
 from pixelforge.prompts import build_system_message
 from pixelforge.provider import ModelReply, validate_completion_finish_reason
-from pixelforge.review_evidence import ReviewEvidence
+from pixelforge.review_evidence import AgentAttemptInProgress, ReviewEvidence
 from pixelforge.tools import ToolRegistry
 
 MAX_PROMPT_BYTES = 64 * 1024
@@ -161,6 +162,32 @@ class MalformedModelReply(TypeError):
     """Received model metadata has the wrong shape, not a tool execution error."""
 
 
+class TraceFailure(RuntimeError):
+    """Fixed trace failure, without a path or underlying exception message."""
+
+    _MESSAGES: ClassVar[dict[str, str]] = {
+        "trace_encode_failed": "Trace record could not be prepared safely.",
+        "trace_open_failed": "Trace path is unsafe or cannot be opened.",
+        "trace_write_failed": "Trace record could not be written completely.",
+        "trace_close_failed": "Trace descriptor could not be closed safely.",
+    }
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(self._MESSAGES[code])
+
+
+def _discard_trace_descriptor(descriptor: int) -> None:
+    """Release an owned descriptor once, without replacing a primary failure.
+
+    Do not retry close after failure: it may already have released this number.
+    """
+    try:
+        os.close(descriptor)
+    except OSError:
+        pass
+
+
 class Provider(Protocol):
     def complete(
         self,
@@ -185,19 +212,16 @@ class AgentRuntime:
         self.max_steps = max_steps
         self.trace_path = Path(trace_path) if trace_path else None
         self.review_evidence = review_evidence
+        self._attempt_lock = Lock()
 
     @staticmethod
     def _validate_trace_descriptor(descriptor: int) -> int:
         """Reject trace targets that could redirect or corrupt writes elsewhere."""
-        try:
-            metadata = os.fstat(descriptor)
-            if not stat.S_ISREG(metadata.st_mode):
-                raise OSError("Trace target is not a regular file.")
-            if metadata.st_nlink != 1:
-                raise OSError("Trace target must not be hard-linked.")
-        except BaseException:
-            os.close(descriptor)
-            raise
+        metadata = os.fstat(descriptor)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise OSError("Trace target is not a regular file.")
+        if metadata.st_nlink != 1:
+            raise OSError("Trace target must not be hard-linked.")
         return descriptor
 
     @staticmethod
@@ -215,6 +239,7 @@ class AgentRuntime:
         ):
             directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
             directory_fd = os.open(absolute_path.anchor, directory_flags)
+            trace_fd: int | None = None
             try:
                 for part in absolute_path.parent.parts[1:]:
                     try:
@@ -225,19 +250,32 @@ class AgentRuntime:
                         except FileExistsError:
                             pass
                         next_fd = os.open(part, directory_flags, dir_fd=directory_fd)
-                    os.close(directory_fd)
-                    directory_fd = next_fd
+                    previous_fd, directory_fd = directory_fd, next_fd
+                    os.close(previous_fd)
 
-                descriptor = os.open(
+                trace_fd = os.open(
                     absolute_path.name,
                     os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
-                    | getattr(os, "O_NONBLOCK", 0),
+                    | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0),
                     0o600,
                     dir_fd=directory_fd,
                 )
-                return AgentRuntime._validate_trace_descriptor(descriptor)
-            finally:
+                AgentRuntime._validate_trace_descriptor(trace_fd)
+            except BaseException:
+                if trace_fd is not None:
+                    _discard_trace_descriptor(trace_fd)
+                _discard_trace_descriptor(directory_fd)
+                raise
+            try:
                 os.close(directory_fd)
+            except BaseException:
+                # The trace was validated, but ownership has not reached the
+                # caller yet. Do not leave it behind if parent cleanup fails.
+                if trace_fd is not None:
+                    _discard_trace_descriptor(trace_fd)
+                raise
+            assert trace_fd is not None
+            return trace_fd
 
         # Portable fallback for platforms without descriptor-relative filesystem APIs.
         for candidate in (absolute_path.parent, *absolute_path.parent.parents):
@@ -247,23 +285,46 @@ class AgentRuntime:
         for candidate in (absolute_path, *absolute_path.parents):
             if candidate.is_symlink():
                 raise RuntimeError("Trace path must not contain symlink components.")
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NONBLOCK", 0)
+        flags = (
+            os.O_WRONLY | os.O_CREAT | os.O_APPEND
+            | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+        )
         if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
         descriptor = os.open(absolute_path, flags, 0o600)
-        return AgentRuntime._validate_trace_descriptor(descriptor)
+        try:
+            return AgentRuntime._validate_trace_descriptor(descriptor)
+        except BaseException:
+            _discard_trace_descriptor(descriptor)
+            raise
 
     def _trace(self, event: dict[str, Any]) -> None:
         if not self.trace_path:
             return
         try:
+            encoded = (json.dumps({"timestamp": time.time(), **event}, allow_nan=False) + "\n").encode("utf-8")
+        except (TypeError, ValueError, UnicodeError, OverflowError, RecursionError, OSError):
+            raise TraceFailure("trace_encode_failed") from None
+        try:
             descriptor = self._open_trace_file(self.trace_path)
-        except OSError as exc:
-            raise RuntimeError(
-                "Trace path is unsafe or cannot be opened."
-            ) from exc
-        with os.fdopen(descriptor, "a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"timestamp": time.time(), **event}) + "\n")
+        except (OSError, TypeError, ValueError, RuntimeError):
+            raise TraceFailure("trace_open_failed") from None
+        try:
+            # One append request per complete record. A short write is not
+            # complete, and may already have left a partial record. Do not
+            # retry or append a guessed remainder after a failed operation.
+            if os.write(descriptor, encoded) != len(encoded):
+                raise TraceFailure("trace_write_failed")
+        except OSError:
+            _discard_trace_descriptor(descriptor)
+            raise TraceFailure("trace_write_failed") from None
+        except BaseException:
+            _discard_trace_descriptor(descriptor)
+            raise
+        try:
+            os.close(descriptor)
+        except OSError:
+            raise TraceFailure("trace_close_failed") from None
 
     @staticmethod
     def _validated_call(call: dict[str, Any]) -> tuple[str, str, str]:
@@ -296,9 +357,29 @@ class AgentRuntime:
         return call_id, name, arguments
 
     def run(self, prompt: str, system_prompt: str | None = None) -> str:
-        # Evidence belongs to this attempt, including early validation failures.
-        if self.review_evidence is not None:
-            self.review_evidence.reset()
+        # Reject overlap before validation, evidence reset, provider, or trace.
+        owner = object()
+        evidence: ReviewEvidence | None = None
+        if not self._attempt_lock.acquire(blocking=False):
+            raise AgentAttemptInProgress
+        try:
+            evidence = self.review_evidence
+            if evidence is not None:
+                evidence._begin_attempt(owner)
+            return self._run_owned(prompt, system_prompt, evidence, owner)
+        finally:
+            try:
+                if evidence is not None:
+                    # A rejected shared-evidence claim owns nothing. The
+                    # identity check keeps the existing owner's state intact.
+                    evidence._end_attempt(owner)
+            finally:
+                self._attempt_lock.release()
+
+    def _run_owned(
+        self, prompt: str, system_prompt: str | None,
+        evidence: ReviewEvidence | None, owner: object,
+    ) -> str:
         max_steps = self.max_steps
         if not valid_agent_steps(max_steps):
             raise ValueError("max_steps must be between 1 and 32.")
@@ -352,8 +433,8 @@ class AgentRuntime:
             if not reply.tool_calls:
                 if not reply.content.strip():
                     raise RuntimeError("Model returned neither a final answer nor a tool call.")
-                if self.review_evidence is not None:
-                    self.review_evidence.mark_final_reply()
+                if evidence is not None:
+                    evidence._mark_final_attempt(owner)
                 return reply.content
             if len(reply.tool_calls) > MAX_TOOL_CALLS_PER_STEP:
                 raise RuntimeError(
@@ -425,8 +506,8 @@ class AgentRuntime:
                         "content": encoded_result,
                     }
                 )
-                if self.review_evidence is not None:
-                    self.review_evidence.record(name, success=success, omitted=omitted)
+                if evidence is not None:
+                    evidence._record_attempt(owner, name, success=success, omitted=omitted)
                 self._trace(
                     {
                         "run_id": run_id,

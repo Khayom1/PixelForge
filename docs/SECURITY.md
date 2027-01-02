@@ -16,7 +16,7 @@ PixelForge executes model-directed operations. Treat model output, project files
 - Workspace listings omit private metadata, dependency caches, generated build output, and symlinked files/directories. Where descriptor-relative directory listing is supported, each directory is reopened with no-follow semantics before traversal, so replacing a discovered directory with a symlink cannot redirect the listing outside the workspace. The portable fallback filters symlink entries but cannot provide the same race-resistant traversal guarantee.
 - The model cannot read or write common credential/private metadata paths, including `.env` variants, `.git`, `.pixelforge`, SSH/AWS/Azure/Docker configuration directories, credential files, and private-key/certificate extensions.
 - Text reads and writes have size limits; writes use a temporary file and atomic replacement.
-- Phaser scaffold generation refuses to replace an existing project directory and removes an incomplete new project if generation fails.
+- Phaser scaffold generation uses a private complete stage and a supported native destination-name no-replace operation. It refuses unsupported environments rather than use weaker publication; failures or interruptions may leave private staging, and uncertain publication is never recursively rolled back. See [the scaffold publication boundary](SCAFFOLD_PUBLICATION.md).
 - Only explicitly registered tools can be called. Tool call count, argument size, per-result size, and aggregate tool-result size are bounded.
 - The agent loop has a hard maximum step count.
 - No unrestricted shell, subprocess, network-fetch, or package-install tool is exposed to the model.

@@ -60,6 +60,16 @@ The existing transport rule is preserved:
 - The local transport policy does not resolve hostnames or establish the
   trustworthiness of the selected provider. Confirm its endpoint separately.
 
+For a credentialed lexical loopback endpoint (HTTP or HTTPS), PixelForge
+uses a direct, per-request HTTP opener with no ambient proxy mapping.
+This prevents the standard urllib proxy handler from forwarding the
+request's bearer header through an ambient HTTP proxy. It does not change
+the process environment or global urllib opener, and a failed direct
+request is not retried through the proxy. Non-loopback endpoints and
+explicitly uncredentialed requests retain the existing ambient transport.
+This rule uses a lexical check, not DNS verification or a guarantee of
+network isolation; confirm that the local service is the intended one.
+
 Invalid key shape or insecure credential transport produces a fixed
 local configuration error, with exit 1 and no model request. Invalid
 credential configuration for `ask` is rejected before opening/creating
@@ -81,6 +91,18 @@ fields between operations does not bypass the transport check. During one
 capability discovery, a changed configuration after the model-list result
 causes the chat probe to be skipped; the recorded list remains attributed to
 the original endpoint. Do not reconfigure a provider concurrently.
+
+When the HTTP adapter supplies a final response URL, it must match the
+original requested route exactly. A differing URL or malformed explicit
+metadata is a fixed provider error before body parsing; neither original
+nor final URL is exposed by that error. The model-list or chat response
+cannot certify success for the configured route in that case. The standard
+adapter may already have followed a redirect without forwarding the
+Authorization header; this check does not prevent redirected traffic or
+undo a request. Old adapters with no final URL information still work;
+missing or matching metadata does not prove that no redirect occurred,
+or that the intended server returned the body. Do not silently retry
+a failed completion.
 
 The optional `pixelforge diagnose` command may issue a model-list request
 and, if a model is selected, a small chat request. No real provider request

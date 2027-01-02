@@ -169,7 +169,11 @@ def test_valid_literal_authority_and_encoded_path_retained_without_rewrite(
         assert request.selector.isascii()
         assert "\r" not in request.selector and "\n" not in request.selector
         return io.BytesIO(MODELS if request.full_url.endswith("/models") else REPLY)
+    class FakeDirectOpener:
+        open = staticmethod(mock)
+
     monkeypatch.setattr(urllib.request, "urlopen", mock)
+    monkeypatch.setattr(urllib.request, "build_opener", lambda _proxy: FakeDirectOpener())
     provider = OpenAICompatibleProvider(endpoint, "fixture", KEY, 10)
     assert provider.complete(MESSAGES, []).content == "Mock offline reply"
     result = provider.discover_capabilities()
@@ -216,7 +220,10 @@ def mock(request,timeout):
     payload=(b'{"data":[{"id":"fixture"}]}' if request.full_url.endswith("/models")
              else b'{"choices":[{"message":{"content":"Synthetic reply"}}]}')
     return io.BytesIO(payload)
+class FakeDirectOpener:
+    open=staticmethod(mock)
 urllib.request.urlopen=mock
+urllib.request.build_opener=lambda _proxy: FakeDirectOpener()
 record(["guard"])
 '''
 

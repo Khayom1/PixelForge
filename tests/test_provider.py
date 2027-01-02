@@ -37,7 +37,10 @@ def test_provider_sends_model_messages_tools_and_bearer_key(monkeypatch) -> None
             "content": "Ready", "tool_calls": []
         }}]}).encode())
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    class FakeDirectOpener:
+        open = staticmethod(fake_urlopen)
+
+    monkeypatch.setattr("urllib.request.build_opener", lambda _proxy: FakeDirectOpener())
     provider = OpenAICompatibleProvider(
         "http://localhost:8080/v1/", "local-model", "secret-token", 12
     )

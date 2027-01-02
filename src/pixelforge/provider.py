@@ -14,6 +14,7 @@ from urllib.parse import unquote_to_bytes
 from .config import (
     api_key_error,
     credential_transport_error,
+    is_loopback_endpoint,
     model_endpoint_error,
     model_name_error,
     model_timeout_error,
@@ -97,6 +98,32 @@ def _require_text_json_keys(value: Any) -> None:
     elif isinstance(value, (list, tuple)):
         for item in value:
             _require_text_json_keys(item)
+
+
+def _require_matching_response_url(response: Any, requested_url: str) -> None:
+    """Reject known endpoint changes before treating a response as route evidence."""
+    missing = object()
+    try:
+        get_url = getattr(response, "geturl", missing)
+        if get_url is missing:
+            # Legacy adapters may expose no final URL at all. This does not
+            # establish that the request reached the configured endpoint.
+            return
+        if (isinstance(response, http.client.HTTPResponse)
+                and getattr(get_url, "__func__", None) is http.client.HTTPResponse.geturl
+                and getattr(response, "url", missing) is missing):
+            # A directly constructed native HTTPResponse has geturl(), but
+            # the urllib adapter has not annotated it with a final URL.
+            return
+        final_url = get_url()
+    except (AttributeError, TypeError, ValueError, OSError, http.client.HTTPException):
+        raise ProviderError("Provider returned invalid final response URL metadata.") from None
+    if type(final_url) is not str or not final_url:
+        raise ProviderError("Provider returned invalid final response URL metadata.") from None
+    if final_url != requested_url:
+        # The adapter may already have followed redirects. Do not retry,
+        # disclose either URL, or attribute the final body to the original.
+        raise ProviderError("Provider response URL differs from the requested endpoint.") from None
 
 
 def _declared_response_length(response: Any) -> int | None:
@@ -277,7 +304,18 @@ class OpenAICompatibleProvider:
             # Native errors can contain the endpoint; keep guidance fixed.
             raise ProviderError("Provider request could not be constructed. Check the endpoint configuration.") from None
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            requested_url = request.full_url
+            if api_key and is_loopback_endpoint(base_url):
+                # ProxyHandler can rewrite an HTTP loopback request to an
+                # ambient proxy without stripping the unredirected bearer
+                # header. Keep configured local credentials on a direct
+                # per-request opener; never alter global proxy settings.
+                open_request = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({})
+                ).open
+            else:
+                open_request = urllib.request.urlopen
+            with open_request(request, timeout=timeout) as response:
                 missing_status = object()
                 status = getattr(response, "status", missing_status)
                 # Some library adapters omit status. Retain that legacy shape,
@@ -294,6 +332,7 @@ class OpenAICompatibleProvider:
                     # if an adapter supplies an otherwise parseable body.
                     if status in (204, 205, 206):
                         raise ProviderError("Provider returned an incomplete or malformed HTTP response.") from None
+                _require_matching_response_url(response, requested_url)
                 declared_length = _declared_response_length(response)
                 # An unambiguously oversized declared representation cannot
                 # be accepted. Avoid waiting for or reading its body at all.

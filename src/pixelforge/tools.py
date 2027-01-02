@@ -6,13 +6,13 @@ import html
 import json
 import math
 import re
-import shutil
 import string
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from typing import Any
 
+from pixelforge.scaffold_publish import publish_scaffold
 from pixelforge.verify import verify_project
 from pixelforge.workspace import Workspace, WorkspaceError
 
@@ -611,16 +611,7 @@ canvas { display: block; max-width: 100%; max-height: 100%; }
         ),
     }
 
-    target = workspace.resolve(slug)
-    if target.exists():
-        raise WorkspaceError(f"Project directory already exists; refusing to overwrite: {slug}")
-    target.mkdir()
-    try:
-        for path, content in files.items():
-            workspace.write_text(f"{slug}/{path}", content)
-    except Exception:
-        shutil.rmtree(target, ignore_errors=True)
-        raise
+    publish_scaffold(workspace, slug, files)
 
     written = [f"{slug}/{path}" for path in files]
     return {"project": slug, "files": written, "engine": "Phaser 3"}

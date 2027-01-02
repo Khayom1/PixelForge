@@ -97,9 +97,19 @@ directory/file descriptors on hosts exposing the required standard-library
 primitives. A missing capability remains unverified rather than falling
 back to a weaker reader. Regular single-link files are observed before,
 during and after bounded reads; size, identity, and modification/change times
-must remain consistent. This verifies the observations made, not an atomic
-snapshot of a mutable project. Interrupts are not converted into successful
-results.
+must remain consistent. Before accepting a read, the reader also rewalks the
+original selected directory path with no-follow descriptors and checks that
+the reachable parent and final file still match the admitted identities.
+An ancestor renamed, removed or replaced during observation, or a selected
+name that no longer refers to the observed file, cannot yield verified
+evidence from a detached descriptor. Detectable drift is reported as the
+fixed `manifest_changed` or `asset_changed` unverified issue; other native
+read failures remain unverified. The second directory walk checks metadata
+only; it never opens a replacement payload, reads an extra asset or retries
+the selected file automatically. This verifies the observations made, not
+an atomic snapshot of a mutable project; a later change or an undetected
+change and restoration can still occur. Interrupts are not converted into
+successful results.
 
 ## Resource boundaries
 
@@ -130,6 +140,7 @@ Synthetic tests exercise valid RGB/RGBA files, split IDAT, digest mismatch,
 malformed/truncated/corrupt PNGs, unsupported formats, oversized declarations,
 duplicate and malformed manifests, exact dimension/decoded aggregate limits,
 dense original-byte aggregate overflow, a compressed-output bomb, symlinks,
-hard links, special files, observed growth and identity replacement, resource
+hard links, special files, observed growth, identity replacement, mid-read
+ancestor/root rebinding and selected name removal, resource/rewalk/close
 failure and interruption cleanup, and the fixed privacy-safe result schema.
 No real user artwork or external service is used in those tests.

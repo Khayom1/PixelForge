@@ -173,6 +173,11 @@ def _is_loopback_host(host: str | None) -> bool:
         return False
 
 
+def is_loopback_endpoint(base_url: str) -> bool:
+    """Use the existing lexical loopback policy on an already validated endpoint."""
+    return _is_loopback_host(urlsplit(base_url).hostname)
+
+
 def credential_transport_error(base_url: str, api_key: str | None) -> str | None:
     """Apply the existing HTTPS/loopback rule to an already validated endpoint/key."""
     if not api_key:

@@ -35,8 +35,12 @@ No other file is selected implicitly.
 
 The chosen project's existing manifest (if any) is not read or replaced.
 The reader observes only the selected PNGs through the existing bounded
-no-follow, regular single-link file primitive. It derives the actual original
-SHA-256 and CRC-checked IHDR dimensions, then requires the complete existing
+no-follow, regular single-link file primitive. Before accepting a read, this
+primitive rechecks the original reachable parent and selected file identity
+through the no-follow directory path without rereading the payload. A
+detectably rebound selected ancestor/name is an unverified `asset_changed`
+result, never a successful draft from detached bytes. It derives the actual
+original SHA-256 and CRC-checked IHDR dimensions, then requires the complete existing
 narrow PNG integrity profile (including actual CRC/zlib/scanline checks)
 and the existing manifest grid geometry. A header alone is not accepted.
 The complete newly drafted manifest must pass the prior exact manifest
@@ -126,5 +130,7 @@ game runtime or device performance has been established. Synthetic local
 fixtures exercise the missing-manifest → explicit draft → separately saved
 scratch manifest → existing integrity review workflow, original bytes,
 supported/unsupported formats, safe selection and path policy, mutation,
-resource limits, cancellation and fixed private/status-only CLI behavior.
+resource limits, selected-directory rebinding, selected path removal,
+metadata-only rewalk faults, descriptor cleanup, cancellation and fixed
+private/status-only CLI behavior.
 No user assets or live provider are used.
