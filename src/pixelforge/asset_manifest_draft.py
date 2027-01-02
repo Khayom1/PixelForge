@@ -315,6 +315,19 @@ def _review(
         return AssetManifestDraft(_report(count, 0, "workspace_unavailable"), None)
     except MemoryError:
         return AssetManifestDraft(_report(count, 0, "draft_resource_limit"), None)
+    try:
+        with local._pin_operation_root(workspace) as root_fd:
+            return _review_bound(workspace, root_fd, items, include_private=include_private)
+    except OSError:
+        return AssetManifestDraft(_report(count, 0, "workspace_unavailable"), None)
+    except MemoryError:
+        return AssetManifestDraft(_report(count, 0, "draft_resource_limit"), None)
+
+
+def _review_bound(
+    workspace: Workspace, root_fd: int, items: tuple[SelectionSpec, ...], *, include_private: bool,
+) -> AssetManifestDraft:
+    count = len(items)
     raw_remaining = local.MAX_TOTAL_RAW_BYTES
     decoded_remaining = local.MAX_TOTAL_DECODED_BYTES
     records: list[dict[str, Any]] = []
@@ -322,12 +335,13 @@ def _review(
         try:
             raw = local._read_selected(
                 workspace, item.relative_path, manifest=False,
-                file_cap=local.MAX_FILE_BYTES, aggregate_remaining=raw_remaining,
+                file_cap=local.MAX_FILE_BYTES, aggregate_remaining=raw_remaining, root_fd=root_fd,
             )
             raw_remaining -= len(raw)
             record, decoded = _inspect(raw, item, decoded_remaining, position)
             del raw
             decoded_remaining -= decoded
+            local._check_operation_root(workspace, root_fd, "asset")
             records.append(record)
         except local.AssetIntegrityError as error:
             return AssetManifestDraft(
@@ -343,6 +357,7 @@ def _review(
         # file is created. This also enforces the complete serialized budget.
         encoded = json.dumps(manifest, ensure_ascii=True, separators=(",", ":")).encode("ascii")
         local.parse_asset_manifest(encoded)
+        local._check_operation_root(workspace, root_fd, "asset")
         return AssetManifestDraft(_report(count, count), manifest if include_private else None)
     except local.AssetIntegrityError as error:
         # Do not misclassify a generated schema inconsistency as exhausted

@@ -163,6 +163,8 @@ def validate_sprite_alignment_result(value: Any) -> None:
         or (fc is None and (vf or vg or fp is not None))
         or (fc is not None and (vf > fc or (fp is not None and fp > fc)))
         or vg > vf or (va == 0 and vf) or vf < va
+        # All frames of one verified asset are either grid frames or non-grid.
+        or (va == 1 and 0 < vg < vf)
         or (fp is not None and ap is None)
     ):
         invalid()
@@ -295,12 +297,26 @@ def verify_sprite_alignment(root: str | Path, plan_bytes: bytes) -> dict[str, An
     except MemoryError:
         return _fixed_result(**context, issue="resource_limit")
     try:
+        with local._pin_operation_root(workspace) as root_fd:
+            return _verify_bound_alignment(workspace, root_fd, plans, dict(context))
+    except OSError:
+        return _fixed_result(**context, issue="workspace_unavailable")
+    except MemoryError:
+        return _fixed_result(**context, issue="resource_limit")
+
+
+def _verify_bound_alignment(
+    workspace: Workspace, root_fd: int, plans: list[dict[str, Any]], context: dict[str, Any],
+) -> dict[str, Any]:
+    try:
         original = local._read_selected(
             workspace, local.MANIFEST_NAME, manifest=True,
             file_cap=local.MAX_MANIFEST_BYTES, aggregate_remaining=local.MAX_MANIFEST_BYTES,
+            root_fd=root_fd,
         )
         specs = local.parse_asset_manifest(original)
         del original
+        local._check_operation_root(workspace, root_fd, "manifest")
     except local.AssetIntegrityError as error:
         return _fixed_result(**context, issue="asset_manifest_failed", integrity_issue=error.code)
     except MemoryError:
@@ -323,11 +339,12 @@ def verify_sprite_alignment(root: str | Path, plan_bytes: bytes) -> dict[str, An
         try:
             payload = local._read_selected(
                 workspace, spec.relative_path, manifest=False,
-                file_cap=local.MAX_FILE_BYTES, aggregate_remaining=raw_remaining,
+                file_cap=local.MAX_FILE_BYTES, aggregate_remaining=raw_remaining, root_fd=root_fd,
             )
             raw_remaining -= len(payload)
             decoded_remaining -= local._verify_png_profile(payload, spec, decoded_remaining)
             del payload
+            local._check_operation_root(workspace, root_fd, "asset")
             va += 1
             vf += len(plan["frames"])
             if spec.kind == "sprite_sheet":

@@ -98,7 +98,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    init = sub.add_parser("init", help="Generate a playable Phaser 3 starter project.")
+    init = sub.add_parser(
+        "init", help="Generate a Phaser 3 starter project on supported Linux filesystems.",
+        description="Create the five-file editable starter using Linux descriptor-relative "
+        "no-replace publication. Unsupported platforms or filesystems are refused; "
+        "no overwrite fallback or game build is performed.",
+    )
     init.add_argument("--engine", choices=["phaser"], default="phaser")
     init.add_argument("--name", required=True, help="Display name of the game")
     init.add_argument("--output", default="./game", help="Output directory (default: ./game)")

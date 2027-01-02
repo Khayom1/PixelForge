@@ -8,7 +8,7 @@ import stat
 import sys
 import uuid
 from collections.abc import Callable
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 
 from pixelforge.workspace import Workspace, WorkspaceError
 
@@ -103,14 +103,28 @@ def _same_directory(parent: int, name: str, descriptor: int) -> bool:
     return entry is not None and _directory_identity(entry) == _directory_identity(os.fstat(descriptor))
 
 
+@contextmanager
+def _owned_descriptor(descriptor: int):
+    """Close exactly once without replacing an interruption with an ordinary I/O error."""
+    interrupted = False
+    try:
+        yield descriptor
+    except (KeyboardInterrupt, SystemExit):
+        interrupted = True
+        raise
+    finally:
+        try:
+            os.close(descriptor)
+        except OSError:
+            if not interrupted:
+                raise
+
+
 def _root_is_current(workspace: Workspace, descriptor: int) -> bool:
     # Reopen the canonical root with the existing no-follow policy; a pinned
     # descriptor alone would otherwise allow publishing into a moved root.
-    current = workspace._open_root_directory()
-    try:
+    with _owned_descriptor(workspace._open_root_directory()) as current:
         return _directory_identity(os.fstat(current)) == _directory_identity(os.fstat(descriptor))
-    finally:
-        os.close(current)
 
 
 def _open_directory(parent: int, name: str) -> int:
@@ -134,7 +148,7 @@ def _write_stage_file(parent: int, name: str, content: bytes) -> tuple[int, ...]
         name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
         | getattr(os, "O_BINARY", 0), 0o600, dir_fd=parent,
     )
-    try:
+    with _owned_descriptor(descriptor):
         view = memoryview(content)
         written = 0
         while written < len(view):
@@ -148,8 +162,6 @@ def _write_stage_file(parent: int, name: str, content: bytes) -> tuple[int, ...]
         if metadata.st_size != len(content):
             raise _ScaffoldFailure(_FAILED_STAGED)
         return signature
-    finally:
-        os.close(descriptor)
 
 
 def _verify_file(parent: int, name: str, content: bytes, signature: tuple[int, ...]) -> None:
@@ -160,7 +172,7 @@ def _verify_file(parent: int, name: str, content: bytes, signature: tuple[int, .
         name, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
         | getattr(os, "O_BINARY", 0), dir_fd=parent,
     )
-    try:
+    with _owned_descriptor(descriptor):
         # Do not read a replacement inode: recheck after the no-follow open.
         if _file_identity(os.fstat(descriptor)) != signature:
             raise _ScaffoldFailure(_CHANGED)
@@ -178,8 +190,6 @@ def _verify_file(parent: int, name: str, content: bytes, signature: tuple[int, .
             or _file_identity(current) != signature
         ):
             raise _ScaffoldFailure(_CHANGED)
-    finally:
-        os.close(descriptor)
 
 
 def _location(path: str, stage: int, source: int) -> tuple[int, str]:
@@ -269,8 +279,7 @@ def publish_scaffold(workspace: Workspace, slug: str, files: dict[str, str]) -> 
     try:
         rename_noreplace = _load_noreplace(workspace)
         with ExitStack() as descriptors:
-            root = workspace._open_root_directory()
-            descriptors.callback(os.close, root)
+            root = descriptors.enter_context(_owned_descriptor(workspace._open_root_directory()))
             if _entry(root, slug) is not None:
                 raise _ScaffoldFailure(_EXISTS)
             stage_name = _STAGE_PREFIX + uuid.uuid4().hex
@@ -278,13 +287,11 @@ def publish_scaffold(workspace: Workspace, slug: str, files: dict[str, str]) -> 
             # remove it. The directory is private until a successful rename.
             staged = True  # A successful mkdir may be interrupted before return.
             os.mkdir(stage_name, 0o700, dir_fd=root)
-            stage = _open_directory(root, stage_name)
-            descriptors.callback(os.close, stage)
+            stage = descriptors.enter_context(_owned_descriptor(_open_directory(root, stage_name)))
             if not _same_directory(root, stage_name, stage) or not _exact_names(stage, set()):
                 raise _ScaffoldFailure(_CHANGED)
             os.mkdir("src", 0o700, dir_fd=stage)
-            source = _open_directory(stage, "src")
-            descriptors.callback(os.close, source)
+            source = descriptors.enter_context(_owned_descriptor(_open_directory(stage, "src")))
             if not _same_directory(stage, "src", source) or not _exact_names(source, set()):
                 raise _ScaffoldFailure(_CHANGED)
             signatures = {}
@@ -311,7 +318,7 @@ def publish_scaffold(workspace: Workspace, slug: str, files: dict[str, str]) -> 
                 _verify_contents(stage, source, contents, signatures)
             except (OSError, WorkspaceError):
                 raise _ScaffoldFailure(_UNCERTAIN) from None
-    except KeyboardInterrupt as exc:
+    except (KeyboardInterrupt, SystemExit) as exc:
         exc.add_note(_UNCERTAIN if attempted else _FAILED_STAGED if staged else _FAILED)
         raise
     except _ScaffoldFailure:

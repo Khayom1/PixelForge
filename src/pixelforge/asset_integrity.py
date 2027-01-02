@@ -269,7 +269,7 @@ def _owned_fd(fd: int) -> Iterator[int]:
         os.close(fd)
 
 
-def _open_project_parent(root: Path, parts: tuple[str, ...]) -> int:
+def _open_directory_path(root: Path, parts: tuple[str, ...]) -> int:
     flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
     fd = os.open(root.anchor, flags)
     try:
@@ -284,6 +284,57 @@ def _open_project_parent(root: Path, parts: tuple[str, ...]) -> int:
         except OSError:
             pass
         raise
+
+
+def _open_project_parent(root: Path, parts: tuple[str, ...]) -> int:
+    return _open_directory_path(root, parts)
+
+
+@contextmanager
+def _pin_operation_root(workspace: Workspace) -> Iterator[int]:
+    """Keep the initially selected directory inode alive for the operation."""
+    with _owned_fd(_open_directory_path(workspace.root, ())) as root_fd:
+        yield root_fd
+
+
+def _check_operation_root(workspace: Workspace, root_fd: int, prefix: str) -> None:
+    try:
+        with _owned_fd(_open_directory_path(workspace.root, ())) as named_root:
+            if not os.path.samestat(os.fstat(root_fd), os.fstat(named_root)):
+                _fail(f"{prefix}_changed")
+    except OSError as error:
+        if isinstance(error, (FileNotFoundError, NotADirectoryError)) or error.errno == errno.ELOOP:
+            _fail(f"{prefix}_changed")
+        _fail(f"{prefix}_read_failed")
+
+
+def _open_bound_parent(root_fd: int, parts: tuple[str, ...]) -> int:
+    """Walk only below the pinned root; no replacement-root payload opens."""
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
+    fd = os.dup(root_fd)
+    try:
+        for part in parts:
+            child = os.open(part, flags, dir_fd=fd)
+            old, fd = fd, child
+            os.close(old)
+        return fd
+    except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise
+
+
+def _check_bound_parent(root_fd: int, parts: tuple[str, ...], parent: int, prefix: str) -> None:
+    try:
+        with _owned_fd(_open_bound_parent(root_fd, parts)) as bound_parent:
+            if not os.path.samestat(os.fstat(parent), os.fstat(bound_parent)):
+                _fail(f"{prefix}_changed")
+    except OSError as error:
+        if isinstance(error, (FileNotFoundError, NotADirectoryError)) or error.errno == errno.ELOOP:
+            _fail(f"{prefix}_changed")
+        _fail(f"{prefix}_read_failed")
 
 
 def _same_file(before: os.stat_result, after: os.stat_result) -> bool:
@@ -331,9 +382,12 @@ def _read_selected(
     manifest: bool,
     file_cap: int,
     aggregate_remaining: int,
+    root_fd: int | None = None,
 ) -> bytes:
     """Read only a fixed/declared selected file through pinned local directories."""
     prefix = "manifest" if manifest else "asset"
+    if root_fd is not None:
+        _check_operation_root(workspace, root_fd, prefix)
     try:
         # Reuse workspace protected-path / symlink policy. This performs
         # no content read. The descriptor chain below independently prevents
@@ -344,6 +398,9 @@ def _read_selected(
     parts = tuple(relative.split("/"))
     try:
         with _owned_fd(_open_project_parent(workspace.root, parts[:-1])) as parent:
+            if root_fd is not None:
+                _check_bound_parent(root_fd, parts[:-1], parent, prefix)
+                _check_operation_root(workspace, root_fd, prefix)
             before = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
             if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
                 _fail(f"{prefix}_not_regular")
@@ -380,6 +437,8 @@ def _read_selected(
                 ):
                     _fail(f"{prefix}_changed")
                 _recheck_selected_binding(workspace.root, parts, parent, after, prefix)
+                if root_fd is not None:
+                    _check_operation_root(workspace, root_fd, prefix)
                 return bytes(raw)
     except AssetIntegrityError:
         raise
@@ -637,12 +696,24 @@ def verify_local_assets(root: str | Path) -> dict[str, Any]:
     except MemoryError:
         return _result(None, 0, AssetIntegrityError("resource_limit"))
     try:
+        with _pin_operation_root(workspace) as root_fd:
+            return _verify_bound_assets(workspace, root_fd)
+    except OSError:
+        return _result(None, 0, AssetIntegrityError("workspace_unavailable"))
+    except MemoryError:
+        return _result(None, 0, AssetIntegrityError("resource_limit"))
+
+
+def _verify_bound_assets(workspace: Workspace, root_fd: int) -> dict[str, Any]:
+    try:
         manifest = _read_selected(
             workspace, MANIFEST_NAME, manifest=True,
             file_cap=MAX_MANIFEST_BYTES, aggregate_remaining=MAX_MANIFEST_BYTES,
+            root_fd=root_fd,
         )
         specs = parse_asset_manifest(manifest)
         del manifest
+        _check_operation_root(workspace, root_fd, "manifest")
     except AssetIntegrityError as error:
         return _result(None, 0, error)
     except MemoryError:
@@ -654,11 +725,12 @@ def verify_local_assets(root: str | Path) -> dict[str, Any]:
         try:
             raw = _read_selected(
                 workspace, spec.relative_path, manifest=False,
-                file_cap=MAX_FILE_BYTES, aggregate_remaining=raw_remaining,
+                file_cap=MAX_FILE_BYTES, aggregate_remaining=raw_remaining, root_fd=root_fd,
             )
             raw_remaining -= len(raw)
             decoded_remaining -= _verify_png_profile(raw, spec, decoded_remaining)
             del raw
+            _check_operation_root(workspace, root_fd, "asset")
             verified += 1
         except AssetIntegrityError as error:
             return _result(len(specs), verified, AssetIntegrityError(error.code, position))

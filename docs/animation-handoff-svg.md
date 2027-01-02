@@ -4,7 +4,7 @@ The [animation metadata handoff](animation-handoff.md) records a proposed sprite
 
 ## Generate one artist page
 
-The input uses the same bounded `pixelforge.animation-handoff.v1` shape and explicit stdin parser as the metadata handoff:
+The input uses the same bounded `pixelforge.animation-handoff.v1` shape and explicit stdin parser as the metadata handoff. Use fresh output filenames in all examples: ordinary shell `>` can truncate an existing schematic even on failure. Bash-only `set -C` (noclobber) can refuse an existing regular destination, but is not an atomic publication guarantee:
 
 ```sh
 python -m pixelforge.animation_handoff_svg --stdin < animation-plan.json > schematic.svg

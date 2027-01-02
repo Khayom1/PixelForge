@@ -13,7 +13,10 @@ pixelforge brief --profile sprite-animation --asset-source undecided \
 
 That produces a planning checklist, not the animation handoff schema. Decide proposed sheet/frame dimensions, identifiers, playback, timing and transition behavior in the checklist. If using a configured model for a separate request, ask it for a draft following the explicit handoff contract below. Read and correct the draft before supplying it to the offline reviewer. No provider is needed to create the blank template or review the resulting metadata.
 
-Print an editable skeleton:
+Print an editable skeleton to a fresh filename. Ordinary shell `>` can truncate
+an existing file even when the command fails; in Bash only, use a fresh name or
+an appropriate `set -C` (noclobber) subshell. This is not an atomic publication
+guarantee:
 
 ```sh
 python -m pixelforge.animation_handoff --template > animation-plan.json

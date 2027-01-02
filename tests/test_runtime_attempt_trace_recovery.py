@@ -437,7 +437,7 @@ def test_native_trace_open_transfers_or_reclaims_each_owned_descriptor(tmp_path,
         closed.append(label)
         target = (
             stage == "final_parent_close" and label == "directory"
-            or stage == "intermediate_parent_close" and label == "tmp"
+            or stage == "intermediate_parent_close" and label == tmp_path.parent.name
             or stage == "validation_interrupt" and label == "trace.jsonl"
         )
         if target and not faulted:

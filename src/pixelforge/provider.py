@@ -192,6 +192,13 @@ def _parse_chat_reply(data: Any) -> ModelReply:
             raise TypeError("finish_reason must be text")
         if not isinstance(message, dict):
             raise TypeError("message must be an object")
+        # Old compatible endpoints may omit role metadata. An explicitly
+        # supplied role must identify an assistant response, not a user,
+        # system, tool or malformed message masquerading as a completion.
+        if "role" in message and (
+            type(message["role"]) is not str or message["role"] != "assistant"
+        ):
+            raise TypeError("message role must be assistant")
         content = message.get("content")
         tool_calls = message.get("tool_calls")
         # Optional fields may be absent or null, but a falsey wrong type
